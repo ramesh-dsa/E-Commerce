@@ -841,7 +841,7 @@ export default function AdminReturnsPage() {
           <div className="overflow-x-auto admin-scroll">
             <table className="w-full min-w-0 table-auto text-left border-collapse md:min-w-[700px] md:table-fixed xl:min-w-full" role="table">
               <thead>
-                <tr className="border-b border-[var(--admin-border)] text-[11px] font-semibold uppercase tracking-wider text-[var(--admin-text-muted)] bg-[var(--admin-surface-2)]">
+                <tr className="border-b border-[var(--admin-border-strong)] text-[11px] font-bold uppercase tracking-[0.06em] text-[var(--admin-text-primary)]/80 bg-[var(--admin-surface-2)] select-none">
                   <th className="hidden pl-5 pr-2.5 py-3 w-[130px] whitespace-nowrap md:table-cell">Return</th>
                   <th className="hidden px-2.5 py-3 w-[130px] whitespace-nowrap xl:table-cell">Customer</th>
                   <th className="pl-2 pr-2 py-3 whitespace-nowrap md:px-2.5 md:w-[240px] xl:w-[260px]">Item</th>
@@ -854,13 +854,13 @@ export default function AdminReturnsPage() {
                   </th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-black/5">
+              <tbody className="divide-y divide-[var(--admin-border)]">
                 {displayedReturns.map((ret) => {
                   return (
                     <tr
                       key={ret.id}
                       onClick={() => setSelectedReturn(ret)}
-                      className="h-16 border-b border-[var(--admin-border)] hover:bg-black/[0.03] transition-colors duration-150 cursor-pointer group"
+                      className="h-14 border-b border-[var(--admin-border)] hover:bg-[var(--admin-surface-hover)] transition-colors duration-150 cursor-pointer group"
                     >
                       {/* 1. Return: ID in font-mono white, below it order number in muted mono 11px */}
                       <td className="hidden pl-5 pr-2.5 py-3 align-middle md:table-cell">

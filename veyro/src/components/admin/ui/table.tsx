@@ -70,8 +70,8 @@ export function TH({
   return (
     <th
       className={cn(
-        "whitespace-nowrap text-left text-[11px] font-semibold uppercase tracking-[0.04em] text-[var(--admin-text-muted)]",
-        density === "compact" ? "h-9 px-3" : density === "roomy" ? "h-14 px-5" : "h-12 px-4",
+        "whitespace-nowrap text-left text-[11px] font-bold uppercase tracking-[0.06em] text-[var(--admin-text-primary)]/80 select-none",
+        density === "compact" ? "h-9 px-3" : density === "roomy" ? "h-12 px-5" : "h-11 px-4",
         className
       )}
       {...rest}
@@ -91,7 +91,7 @@ export function TD({
     <td
       className={cn(
         "text-[13px] leading-[1.35] text-[var(--admin-text-primary)] align-middle",
-        density === "compact" ? "h-9 px-3" : density === "roomy" ? "h-[76px] px-5" : "h-12 px-4",
+        density === "compact" ? "h-9 px-3 py-1.5" : density === "roomy" ? "h-14 px-5 py-2.5" : "h-11 px-4 py-2",
         className
       )}
       {...rest}

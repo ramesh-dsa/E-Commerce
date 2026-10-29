@@ -1342,7 +1342,7 @@ export default function AdminOrdersPage() {
         <div className="overflow-x-auto admin-scroll">
           <table className="w-full min-w-0 table-fixed text-sm text-left border-collapse xl:min-w-[900px] xl:table-fixed min-[1440px]:min-w-[1040px]" role="table">
             <thead>
-              <tr className="border-b border-[var(--admin-border-strong)] bg-[var(--admin-surface-2)] text-[11px] uppercase tracking-wider text-[var(--admin-text-muted)] font-semibold">
+              <tr className="border-b border-[var(--admin-border-strong)] bg-[var(--admin-surface-2)] text-[11px] uppercase tracking-[0.06em] text-[var(--admin-text-primary)]/80 font-bold select-none">
                 <th className="hidden w-[150px] pl-6 pr-4 py-3.5 text-left lg:table-cell xl:w-[170px]">Order ID</th>
                 <th className="hidden w-[220px] px-4 py-3.5 text-left xl:table-cell">Customer</th>
                 <th className="w-auto px-3 py-3.5 text-left xl:min-w-[240px] xl:px-4">Items</th>
