@@ -149,7 +149,7 @@ export function AdminSelect({
         aria-expanded={open}
         aria-controls={open ? listboxId : undefined}
         aria-label={ariaLabel || (prefixText ? `${prefixText} ${selectedOption?.label || placeholder}` : undefined)}
-        className={`w-full ${triggerClassName || "h-9"} rounded-[14px] bg-[var(--admin-surface-2)] border border-white/10 hover:border-white/20 focus:outline-none focus-visible:ring-1 focus-visible:ring-[var(--admin-primary)] focus-visible:border-[var(--admin-primary)] px-3 text-xs font-semibold text-white flex items-center justify-between gap-2 transition-colors cursor-pointer select-none disabled:opacity-50 disabled:cursor-not-allowed disabled:pointer-events-none`}
+        className={`w-full ${triggerClassName || "h-9"} rounded-[8px] bg-[var(--admin-surface)] border border-[var(--admin-border-strong)] hover:border-[var(--admin-border-hover)] focus:outline-none focus-visible:ring-2 focus-visible:ring-[var(--admin-focus-ring)] px-3 text-[12px] font-medium text-[var(--admin-text-primary)] flex items-center justify-between gap-2 transition-colors cursor-pointer select-none disabled:opacity-50 disabled:cursor-not-allowed disabled:pointer-events-none`}
       >
         <div className="flex items-center min-w-0 truncate text-left">
           {prefixText && (
@@ -159,7 +159,7 @@ export function AdminSelect({
           )}
           <span
             className={`truncate ${
-              selectedOption ? "text-white" : "text-[var(--admin-text-muted)] font-normal"
+              selectedOption ? "text-[var(--admin-text-primary)]" : "text-[var(--admin-text-muted)] font-normal"
             }`}
           >
             {selectedOption ? selectedOption.label : placeholder}
@@ -197,7 +197,7 @@ export function AdminSelect({
                 visibility: position ? "visible" : "hidden",
                 zIndex: 100020,
               }}
-              className="bg-[var(--admin-surface)] border border-white/10 rounded-[14px] p-1.5 shadow-2xl shadow-black/60 overflow-y-auto admin-scroll overscroll-contain space-y-0.5"
+              className="bg-[var(--admin-surface)] border border-[var(--admin-border-strong)] rounded-[8px] p-1.5 shadow-[var(--admin-shadow-popover)] overflow-y-auto admin-scroll overscroll-contain space-y-0.5"
               onClick={(e) => e.stopPropagation()}
             >
               {options.map((opt) => {
@@ -219,8 +219,8 @@ export function AdminSelect({
                         handleSelect(opt.value, opt.disabled);
                       }
                     }}
-                    className={`w-full h-8 px-2.5 rounded-[var(--admin-radius-item,10px)] text-xs text-white flex items-center justify-between gap-2 transition-colors cursor-pointer text-left select-none focus:outline-none focus-visible:bg-white/[0.08] ${
-                      isSelected ? "bg-white/10 font-bold" : "hover:bg-white/[0.06] font-medium"
+                    className={`w-full h-8 px-2.5 rounded-[var(--admin-radius-item,6px)] text-[12px] text-[var(--admin-text-primary)] flex items-center justify-between gap-2 transition-colors cursor-pointer text-left select-none focus:outline-none focus-visible:bg-[var(--admin-surface-hover)] ${
+                      isSelected ? "bg-black/10 font-bold" : "hover:bg-black/[0.06] font-medium"
                     } ${opt.disabled ? "opacity-40 cursor-not-allowed pointer-events-none" : ""}`}
                   >
                     <span className="truncate flex-1">{opt.label}</span>

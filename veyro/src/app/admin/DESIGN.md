@@ -1,49 +1,92 @@
-# VEYRO Admin — Apple Design System
+# VEYRO Admin — Atelier Ops Design System
 
-## Philosophy
-Calm, precise, typographic. Inspired by App Store Connect, macOS Settings, and Apple Store checkout.
+Runtime source of truth: `.admin-theme` in `src/app/globals.css`.
+TypeScript mirror: `src/app/admin/tokens.ts`.
+Primitives: `src/components/admin/ui`.
 
-## Color Palette
-- Canvas: `#f5f5f7`
-- Surface: `#ffffff`
-- Text Primary: `#1d1d1f`
-- Text Muted: `#6e6e73`
-- Border: `#d2d2d7`
-- Border Strong: `#86868b`
-- Accent/Primary: `#0071e3`
-- Primary Hover: `#0066cc`
-- Success: `#34c759`
-- Warning: `#ff9500`
-- Danger: `#ff3b30`
+## Principles
+
+1. One strong idea per screen. Operational density without visual noise.
+2. Ink on paper. Warm neutral canvas, white surfaces, black type, one gold accent.
+3. Gold marks attention and state. It is never a background for large areas.
+4. Borders define structure. Shadows are almost absent.
+5. Motion explains cause and effect only. No page transitions, parallax, or decorative animation.
+
+## Tokens
+
+| Role | Value |
+| --- | --- |
+| Canvas | `#FAFAF9` |
+| Surface | `#FFFFFF` |
+| Sunken / secondary | `#F5F5F4` |
+| Hover | `#F0EFED` |
+| Border | `rgba(17,17,17,0.08)` |
+| Border strong | `rgba(17,17,17,0.12)` |
+| Border hover | `rgba(17,17,17,0.18)` |
+| Text primary | `#111111` |
+| Text muted | `#78716C` |
+| Text faint | `#A8A29E` |
+| Primary | `#111111` |
+| On primary | `#FFFFFF` |
+| Accent | `#FCD017` |
+| Accent ink | `#8A6A00` |
+| Accent soft | `rgba(252,208,23,0.18)` |
+| Success | `#15803D` |
+| Warning | `#B45309` |
+| Danger | `#DC2626` |
+| Info | `#1D4ED8` |
+
+Always consume these through CSS variables (`var(--admin-*)`) or `ADMIN_TOKENS`.
+Never add a new hex value inside a component.
 
 ## Typography
-- UI: "SF Pro Text", -apple-system, BlinkMacSystemFont, Inter, sans-serif
-- Display/Headings: "SF Pro Display", -apple-system, BlinkMacSystemFont, "Inter Tight", Inter, sans-serif
-- Scale: 11, 12, 13, 14, 15, 17, 20, 24, 28, 34px
-- Weights: 400 body, 500 controls, 600 headings/values
-- Tracking: -0.01em body, -0.02em headings
-- Numbers: tabular-nums
 
-## Layout
-- Sidebar: 260px expanded, 72px collapsed, grouped nav with uppercase group labels (11px/600)
-- Top bar: 52px
-- Content: max-width 1280px, 24px padding
-- Cards: 18px radius, 1px border #d2d2d7, subtle shadow
-- Tables: 48px rows, hairline separators, no vertical lines
+- UI/body: Inter. Headings: Plus Jakarta Sans.
+- Allowed sizes: 11, 12, 13, 14, 16, 20, 24, 28px.
+- Weights: 400, 500, 600, 700. `800` is reserved for the wordmark.
+- Headings: `-0.01em` tracking. Micro-labels: 11px, uppercase, `0.08em`–`0.14em`.
+- Tables, metrics, money, dates: `tabular-nums`.
 
-## Components (src/components/admin/ui/)
-- Button (primary/secondary/ghost/destructive/link)
-- Card, CardHeader, CardTitle, CardDescription
-- Input
-- Table primitives
-- Badge
-- PageHeader
+## Shape and spacing
 
-## Anti-Slop Checklist
-- [x] Apple palette only (no gold outside logo)
-- [x] No gradients/glassmorphism/glow
-- [x] Hairline separators over heavy containers
-- [x] Type-driven hierarchy
-- [x] Row actions as quiet buttons
-- [x] Sentence case labels
-- [x] Proper focus states
+- Card radius 12px, input/button/select 8px, inner item 6px, badge full.
+- 1px border on every surface. Card shadow: `0 1px 2px rgba(17,17,17,0.04)`.
+- Popover/dropdown shadow: `0 12px 32px -12px rgba(17,17,17,0.18)`.
+- 4pt spacing grid. Page padding 24px desktop / 16px mobile.
+- Sidebar 240px expanded, 68px collapsed. Table rows 44px. Controls 36px.
+- Radii above 14px are not allowed on cards.
+
+## Components
+
+- `Button` — primary (ink), secondary (bordered), ghost, danger; sizes sm/md/lg; icon support.
+- `IconButton` — 36px, requires `aria-label`.
+- `Badge` — neutral, accent, primary, success, warning, danger, info; optional dot.
+- `Card`, `CardHeader`, `CardBody` — 12px radius, token border, optional card shadow.
+- `PageHeader` — title 24px, muted subtitle 13px, actions on the right, optional back link.
+- `StatCard` — label 11px uppercase, value 24px tabular, optional delta.
+- `Toolbar`, `Tabs`, `SegmentedControl` — 36px controls, 6–8px radii, gold only for active state.
+- `Input`, `Textarea`, `Field`, `Select`, `Checkbox`, `Toggle` — 8px, 36px controls, gold focus ring.
+- `Table` — 44px rows, 12px header, no zebra striping.
+- `Modal`, `Drawer`, `ConfirmDialog` — solid scrim, 12px panel, no glass or blur.
+- `EmptyState`, `Skeleton`, `StatusBadge` — shared, token-only.
+
+## Interaction
+
+- Focus: visible 2px ink ring with a 3px gold soft ring. Never remove focus styles.
+- Hover: border darkening or `--admin-surface-hover` background. No lifts, glows, or scale.
+- Active/selected: ink text plus controlled gold underline or gold soft fill.
+- Icon-only controls: `aria-label` mandatory.
+- Respect `prefers-reduced-motion`; only short opacity/translate feedback is allowed.
+
+## Charts
+
+- Ink line on neutral grid. Flat gold fill at low opacity; no gradients or glows.
+- Legend markers use the same five palette values: ink, gold, warm gray, light gray, deep gold.
+- Tooltips are solid surface, 8px radius, token border and popover shadow.
+
+## Banned
+
+Gradients, glassmorphism/backdrop blur, glow effects, purple/violet/indigo/fuchsia,
+decorative icon colors, emoji, cards above 14px radius, oversized soft shadows,
+zebra tables, rainbow charts, animated page transitions, parallax, filler copy
+("beautiful", "amazing", "powerful"), and any hard-coded color outside the token layer.

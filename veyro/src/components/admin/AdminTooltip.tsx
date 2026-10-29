@@ -101,10 +101,10 @@ export function AdminTooltip({
               transform: "translateY(-50%)",
               zIndex: 99999,
             }}
-            className="px-3 py-1.5 bg-[var(--admin-elevated)] text-white text-xs font-semibold rounded-[14px] border border-white/10 whitespace-nowrap pointer-events-none animate-in fade-in duration-100 flex items-center gap-1.5"
+            className="px-3 py-1.5 bg-[var(--admin-elevated)] text-[var(--admin-text-primary)] text-xs font-semibold rounded-[8px] border border-[var(--admin-border-strong)] shadow-[var(--admin-shadow-popover)] whitespace-nowrap pointer-events-none animate-in fade-in duration-100 flex items-center gap-1.5"
           >
             {content}
-            <div className="absolute -left-1 top-1/2 -translate-y-1/2 w-2 h-2 bg-[var(--admin-elevated)] border-l border-b border-white/10 rotate-45" />
+            <div className="absolute -left-1 top-1/2 -translate-y-1/2 w-2 h-2 bg-[var(--admin-elevated)] border-l border-b border-[var(--admin-border-strong)] rotate-45" />
           </div>,
           document.body
         )}

@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useId, useMemo, useRef, useState, useEffect } from "react";
+import React, { useMemo, useRef, useState, useEffect } from "react";
 import { line as d3Line, area as d3Area, curveMonotoneX } from "d3-shape";
 
 export interface DailySalesChartDayItem {
@@ -46,7 +46,6 @@ export function DailySalesChart({
   onSelectDay,
   className = "",
 }: DailySalesChartProps) {
-  const gradientId = useId();
   const containerRef = useRef<HTMLDivElement>(null);
   const [containerWidth, setContainerWidth] = useState<number>(0);
 
@@ -243,7 +242,7 @@ export function DailySalesChart({
   // Render Case 0: Empty State
   if (days.length === 0) {
     return (
-      <div className={`h-40 sm:h-48 p-4 bg-[var(--admin-surface-2)] rounded-[14px] border border-white/5 flex items-center justify-center text-xs text-[var(--admin-text-muted)] ${className}`}>
+      <div className={`flex h-40 items-center justify-center rounded-[12px] border border-[var(--admin-border)] bg-[var(--admin-surface-2)] p-4 text-[12px] text-[var(--admin-text-muted)] sm:h-48 ${className}`}>
         No sales activity recorded
       </div>
     );
@@ -261,13 +260,6 @@ export function DailySalesChart({
           viewBox={`0 0 ${containerWidth} ${height}`}
           className="w-full h-full overflow-visible pointer-events-none"
         >
-          <defs>
-            <linearGradient id={gradientId} x1="0" y1="0" x2="0" y2="1">
-              <stop offset="0%" stopColor="var(--admin-primary)" stopOpacity="0.25" />
-              <stop offset="100%" stopColor="var(--admin-primary)" stopOpacity="0.0" />
-            </linearGradient>
-          </defs>
-
           {/* 3 Horizontal Grid lines (5% white opacity) */}
           {[0.25, 0.5, 0.75].map((ratio) => {
             const gridY = paddingTop + plotHeight * (1 - ratio);
@@ -278,7 +270,7 @@ export function DailySalesChart({
                 x2={paddingLeft + plotWidth}
                 y1={gridY}
                 y2={gridY}
-                stroke="rgba(255, 255, 255, 0.05)"
+                stroke="rgba(17, 17, 17, 0.06)"
                 strokeWidth={1}
                 strokeDasharray="2 2"
               />
@@ -291,12 +283,12 @@ export function DailySalesChart({
             x2={paddingLeft + plotWidth}
             y1={paddingTop + plotHeight}
             y2={paddingTop + plotHeight}
-            stroke="rgba(255, 255, 255, 0.05)"
+            stroke="rgba(17, 17, 17, 0.06)"
             strokeWidth={1}
           />
 
           {/* Area fill (monotonic curve) */}
-          {areaPath && <path d={areaPath} fill={`url(#${gradientId})`} />}
+          {areaPath && <path d={areaPath} fill="var(--admin-accent)" fillOpacity={0.22} />}
 
           {/* Stroke Line (monotonic curve) */}
           {linePath && (
@@ -322,7 +314,7 @@ export function DailySalesChart({
                   cy={p.y}
                   r={isSelected ? 4 : 3}
                   fill="var(--admin-primary)"
-                  stroke={isSelected ? "#FFFFFF" : "rgba(255, 255, 255, 0.2)"}
+                  stroke={isSelected ? "var(--admin-text-primary)" : "rgba(17, 17, 17, 0.2)"}
                   strokeWidth={isSelected ? 2 : 1}
                 />
               );

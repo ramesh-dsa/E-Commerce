@@ -2,41 +2,92 @@ import React from "react";
 import type { LucideIcon } from "lucide-react";
 
 export type AdminIconBadgeVariant = "kpi" | "section";
+export type AdminIconBadgeTone =
+  | "neutral"
+  | "blue"
+  | "green"
+  | "orange"
+  | "red"
+  | "indigo"
+  | "purple"
+  | "gray";
 
 export interface AdminIconBadgeProps {
   icon?: LucideIcon;
   children?: React.ReactNode;
   variant?: AdminIconBadgeVariant;
+  tone?: AdminIconBadgeTone;
   className?: string;
   iconClassName?: string;
   "aria-hidden"?: boolean;
 }
 
+const TONES: Record<AdminIconBadgeTone, { background: string; color: string }> = {
+  neutral: {
+    background: "var(--admin-surface-2)",
+    color: "var(--admin-text-muted)",
+  },
+  blue: {
+    background: "var(--admin-system-blue-soft)",
+    color: "var(--admin-system-blue)",
+  },
+  green: {
+    background: "var(--admin-system-green-soft)",
+    color: "var(--admin-system-green)",
+  },
+  orange: {
+    background: "var(--admin-system-orange-soft)",
+    color: "var(--admin-system-orange)",
+  },
+  red: {
+    background: "var(--admin-system-red-soft)",
+    color: "var(--admin-system-red)",
+  },
+  indigo: {
+    background: "var(--admin-system-indigo-soft)",
+    color: "var(--admin-system-indigo)",
+  },
+  purple: {
+    background: "var(--admin-system-purple-soft)",
+    color: "var(--admin-system-purple)",
+  },
+  gray: {
+    background: "var(--admin-system-gray-soft)",
+    color: "var(--admin-system-gray)",
+  },
+};
+
 /**
- * Shared Admin Icon Container Badge
- * - kpi: w-9 h-9 rounded-full, bg elevated token, border white/10, icon 18px, muted token color
- * - section: w-9 h-9 rounded-[14px], bg surface-2 token, border white/5, icon 16px, muted token color
+ * Shared Admin Icon Badge.
+ * `kpi` is a 32px rounded square with an optional soft system tint; `section`
+ * stays a neutral 20px glyph so card headers keep their quiet hierarchy.
  */
 export function AdminIconBadge({
   icon: Icon,
   children,
   variant = "kpi",
+  tone = "neutral",
   className = "",
   iconClassName = "",
   "aria-hidden": ariaHidden = true,
 }: AdminIconBadgeProps) {
   const isKpi = variant === "kpi";
-  const size = isKpi ? 18 : 16;
-  const baseClasses = isKpi
-    ? "w-9 h-9 rounded-full bg-[var(--admin-elevated)] border border-white/10 text-[var(--admin-text-muted)]"
-    : "w-9 h-9 rounded-[14px] bg-[var(--admin-surface-2)] border border-white/5 text-[var(--admin-text-muted)]";
+  const size = isKpi ? 17 : 16;
+  const palette = TONES[tone];
 
   return (
     <div
-      className={`${baseClasses} flex items-center justify-center shrink-0 ${className}`}
+      className={`${
+        isKpi ? "h-8 w-8 rounded-[9px]" : "h-5 w-5"
+      } flex shrink-0 items-center justify-center ${className}`}
+      style={
+        isKpi
+          ? { backgroundColor: palette.background, color: palette.color }
+          : { color: "var(--admin-text-muted)" }
+      }
       aria-hidden={ariaHidden}
     >
-      {Icon ? <Icon size={size} strokeWidth={2} className={iconClassName} /> : children}
+      {Icon ? <Icon size={size} strokeWidth={1.8} className={iconClassName} /> : children}
     </div>
   );
 }

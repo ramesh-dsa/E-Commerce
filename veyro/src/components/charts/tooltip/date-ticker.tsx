@@ -77,7 +77,7 @@ const DateTickerCompact = memo(function DateTickerCompact({
   useActiveItemWidth(stackRef, labelItems, 0, width);
 
   return (
-    <div className="overflow-hidden rounded-full bg-white px-3.5 py-0.5 text-zinc-950 shadow-xl border border-white/60">
+    <div className="overflow-hidden rounded-full border border-[var(--admin-border-strong)] bg-[var(--admin-surface)] px-3.5 py-0.5 text-[var(--admin-text-primary)] shadow-[var(--admin-shadow-popover)]">
       <motion.div className="relative h-6" style={{ width }}>
         <motion.div
           className="absolute top-0 left-1/2 flex h-6 items-center"
@@ -85,7 +85,7 @@ const DateTickerCompact = memo(function DateTickerCompact({
           style={{ x: "-50%" }}
         >
           <span
-            className="whitespace-nowrap font-bold text-xs text-zinc-950 leading-none"
+            className="whitespace-nowrap text-[12px] font-semibold leading-none text-[var(--admin-text-primary)]"
             data-ticker-item
           >
             {label}
@@ -184,7 +184,7 @@ const DateTickerInner = memo(function DateTickerInner({
   }, [currentMonthIndex, monthY]);
 
   return (
-    <div className="overflow-hidden rounded-full bg-white px-3.5 py-0.5 text-zinc-950 shadow-xl border border-white/60">
+    <div className="overflow-hidden rounded-full border border-[var(--admin-border-strong)] bg-[var(--admin-surface)] px-3.5 py-0.5 text-[var(--admin-text-primary)] shadow-[var(--admin-shadow-popover)]">
       <div className="relative h-6 overflow-hidden">
         <div className="flex items-center justify-center gap-1">
           {/* Month stack */}
@@ -203,7 +203,7 @@ const DateTickerInner = memo(function DateTickerInner({
                   data-ticker-item
                   key={segment.key}
                 >
-                  <span className="whitespace-nowrap font-bold text-xs text-zinc-950 leading-none">
+                  <span className="whitespace-nowrap text-[12px] font-semibold leading-none text-[var(--admin-text-primary)]">
                     {segment.month}
                   </span>
                 </div>
@@ -227,7 +227,7 @@ const DateTickerInner = memo(function DateTickerInner({
                   data-ticker-item
                   key={label.key}
                 >
-                  <span className="whitespace-nowrap font-bold text-xs text-zinc-950 leading-none">
+                  <span className="whitespace-nowrap text-[12px] font-semibold leading-none text-[var(--admin-text-primary)]">
                     {label.day}
                   </span>
                 </div>

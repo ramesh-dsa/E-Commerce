@@ -54,11 +54,11 @@ export interface TooltipBoxProps {
  * tokens (`border`, `--radius`) and Tailwind utilities.
  */
 const TOOLTIP_PANEL_CLASS_NAME =
-  "relative min-w-[160px] rounded-2xl border border-white/10 bg-[#18181B] text-white shadow-2xl before:pointer-events-none before:absolute before:inset-0 before:rounded-[calc(1rem-1px)]";
+  "relative min-w-[160px] rounded-[8px] border border-[var(--admin-border-strong)] bg-[var(--admin-surface)] text-[var(--admin-text-primary)] shadow-[var(--admin-shadow-popover)] before:pointer-events-none before:absolute before:inset-0 before:rounded-[8px]";
 
 /** Clips content to the panel's inner radius without clipping the edge highlight. */
 const TOOLTIP_PANEL_INNER_CLASS_NAME =
-  "overflow-hidden rounded-[calc(1rem-1px)]";
+  "overflow-hidden rounded-[8px]";
 
 // Inner-only-on-visible so `useSpring` initializes at the cursor's actual x/y
 // instead of (0, 0) on first hover.
@@ -192,7 +192,7 @@ function TooltipBoxInner({
     panelStyle?.backgroundColor === undefined &&
       backgroundColor === chartCssVars.tooltipBackground &&
       "bg-chart-tooltip-background",
-    panelStyle?.backdropFilter === undefined && "backdrop-blur-md"
+    false
   );
   const panelStyleResolved = {
     transformOrigin,

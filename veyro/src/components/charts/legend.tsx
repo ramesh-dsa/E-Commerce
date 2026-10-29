@@ -162,12 +162,12 @@ export function LegendItem({ className = "", selectedClassName = "", children, o
     <button
       type="button"
       className={cn(
-        "w-full cursor-pointer rounded-[14px] px-2.5 py-1.5 transition-all duration-200 text-left outline-none select-none",
+        "w-full cursor-pointer rounded-[8px] px-2.5 py-1.5 transition-all duration-200 text-left outline-none select-none",
         isSelected
-          ? (selectedClassName || "bg-white/10 font-bold border border-white/15")
+          ? (selectedClassName || "bg-black/10 font-bold border border-black/15")
           : isHovered
-          ? "bg-white/[0.04] scale-[1.01]"
-          : "hover:bg-white/[0.02]",
+          ? "bg-black/[0.04] scale-[1.01]"
+          : "hover:bg-black/[0.02]",
         isFaded && "opacity-50",
         className
       )}
@@ -213,16 +213,12 @@ export interface LegendMarkerProps {
 export function LegendMarker({ className = "h-2.5 w-2.5" }: LegendMarkerProps) {
   const { item, isHovered } = useLegendItem();
 
-  const color = item.color || "#10b981";
+  const color = item.color || "var(--admin-text-primary)";
 
   return (
     <span
       className={cn("shrink-0 rounded-full transition-transform duration-200", className)}
-      style={{
-        backgroundColor: color,
-        boxShadow: isHovered ? `0 0 8px ${color}80` : "none",
-        transform: isHovered ? "scale(1.2)" : "scale(1)",
-      }}
+      style={{ backgroundColor: color }}
     />
   );
 }
@@ -241,12 +237,12 @@ export function LegendProgress({
   height = "h-1.5",
 }: LegendProgressProps) {
   const { item, percentage, isHovered } = useLegendItem();
-  const color = item.color || "#10b981";
+  const color = item.color || "var(--admin-text-primary)";
 
   return (
     <div
       className={cn(
-        "w-full overflow-hidden rounded-full bg-neutral-100 mt-1 transition-colors",
+        "mt-1 w-full overflow-hidden rounded-full bg-[var(--admin-surface-hover)] transition-colors",
         height,
         trackClassName
       )}
@@ -256,7 +252,6 @@ export function LegendProgress({
         style={{
           width: `${Math.min(100, Math.max(0, percentage))}%`,
           backgroundColor: color,
-          filter: isHovered ? `drop-shadow(0 0 4px ${color})` : "none",
         }}
       />
     </div>
@@ -276,7 +271,7 @@ export interface LegendValueProps {
 export function LegendValue({
   className = "text-sm tabular-nums",
   showPercentage = true,
-  percentageClassName = "text-xs text-neutral-400 tabular-nums font-normal",
+  percentageClassName = "text-xs text-[var(--admin-text-primary)] tabular-nums font-normal",
   formatValue = (v) => v.toLocaleString(),
   formatPercentage = (p) => `${p.toFixed(1)}%`,
 }: LegendValueProps) {

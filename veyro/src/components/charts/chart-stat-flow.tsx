@@ -114,7 +114,7 @@ export function ChartStatFlow({
           staticValue
         )}
       </span>
-      <span className={cn("mt-0.5 text-neutral-500", labelClassName)}>
+      <span className={cn("mt-0.5 text-[var(--admin-text-muted)]", labelClassName)}>
         {label}
       </span>
     </>

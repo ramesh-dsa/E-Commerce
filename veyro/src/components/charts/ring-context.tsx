@@ -12,25 +12,25 @@ import {
 // CSS variable references for ring chart theming
 export const ringCssVars = {
   background: "var(--chart-background, #ffffff)",
-  foreground: "var(--chart-foreground, #111111)",
-  foregroundMuted: "var(--chart-foreground-muted, #666666)",
-  label: "var(--chart-label, #666666)",
-  ringBackground: "var(--chart-track, #e2e8f0)",
+  foreground: "var(--chart-foreground, #1D1D1F)",
+  foregroundMuted: "var(--chart-foreground-muted, #6E6E73)",
+  label: "var(--chart-label, #6E6E73)",
+  ringBackground: "var(--chart-track, #E8E8ED)",
   // Default ring colors from chart palette
-  ring1: "var(--chart-1, #10b981)",
-  ring2: "var(--chart-2, #f59e0b)",
-  ring3: "var(--chart-3, #6366f1)",
-  ring4: "var(--chart-4, #f43f5e)",
-  ring5: "var(--chart-5, #94a3b8)",
+  ring1: "var(--chart-1, #0071E3)",
+  ring2: "var(--chart-2, #5AC8FA)",
+  ring3: "var(--chart-3, #86868B)",
+  ring4: "var(--chart-4, #D2D2D7)",
+  ring5: "var(--chart-5, #0066CC)",
 };
 
 // Default ring color palette
 export const defaultRingColors = [
-  "#10b981", // Emerald
-  "#f59e0b", // Amber
-  "#6366f1", // Indigo
-  "#f43f5e", // Rose
-  "#94a3b8", // Slate
+  "#0071E3", // Blue
+  "#5AC8FA", // Light blue
+  "#86868B", // Gray
+  "#D2D2D7", // Light gray
+  "#0066CC", // Deep blue
 ];
 
 export interface RingData {

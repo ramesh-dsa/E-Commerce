@@ -82,8 +82,8 @@ export function ChartBrushLayout({
     <div
       className={cn("chart-brush-layout flex flex-col gap-3.5 w-full select-none", className)}
       style={{
-        ["--chart-line-primary" as string]: "#7C3AED",
-        ["--chart-crosshair" as string]: "#7C3AED",
+        ["--chart-line-primary" as string]: "#0071E3",
+        ["--chart-crosshair" as string]: "#86868B",
         ...style,
       }}
     >
@@ -95,7 +95,7 @@ export function ChartBrushLayout({
       {/* 2. Mini timeline overview brush strip */}
       {enabled && brushStrip && (
         <div
-          className="chart-brush-strip w-full min-w-0 relative rounded-[14px] bg-[var(--admin-surface-2)] border border-white/5 overflow-hidden px-2 pt-1 pb-1 [&>div]:!h-full [&>div]:!aspect-auto"
+          className="chart-brush-strip w-full min-w-0 relative rounded-[8px] bg-[var(--admin-surface-2)] border border-black/5 overflow-hidden px-2 pt-1 pb-1 [&>div]:!h-full [&>div]:!aspect-auto"
           style={{ height }}
         >
           {brushStrip(layoutState)}

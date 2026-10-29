@@ -172,7 +172,7 @@ export function ChartBrush({
           y={0}
           width={leftX}
           height={innerHeight}
-          fill="rgba(0, 0, 0, 0.55)"
+          fill="rgba(0, 0, 0, 0.35)"
           className="transition-colors pointer-events-auto cursor-pointer"
           onClick={(e) => {
             const rect = (e.currentTarget.ownerSVGElement as SVGSVGElement).getBoundingClientRect();
@@ -195,7 +195,7 @@ export function ChartBrush({
           y={0}
           width={Math.max(0, innerWidth - rightX)}
           height={innerHeight}
-          fill="rgba(0, 0, 0, 0.55)"
+          fill="rgba(0, 0, 0, 0.35)"
           className="transition-colors pointer-events-auto cursor-pointer"
           onClick={(e) => {
             const rect = (e.currentTarget.ownerSVGElement as SVGSVGElement).getBoundingClientRect();
@@ -217,8 +217,8 @@ export function ChartBrush({
         y={0}
         width={boxWidth}
         height={innerHeight}
-        fill="rgba(124, 58, 237, 0.08)"
-        stroke="#7C3AED"
+        fill="var(--admin-accent)" fillOpacity={0.08}
+        stroke="var(--admin-text-primary)"
         strokeOpacity="0.45"
         strokeWidth="1.5"
         rx="4"
@@ -246,7 +246,7 @@ export function ChartBrush({
           y1={0}
           x2={leftX}
           y2={innerHeight}
-          stroke="#7C3AED"
+          stroke="var(--admin-text-primary)"
           strokeWidth="1.5"
           className="pointer-events-none"
         />
@@ -261,17 +261,17 @@ export function ChartBrush({
             width={10}
             height={handleHeight}
             rx={4}
-            fill="#FFFFFF"
-            stroke="#7C3AED"
+            fill="var(--admin-surface)"
+            stroke="var(--admin-text-primary)"
             strokeWidth="1"
-            className="filter drop-shadow-sm"
+           
           />
           <line
             x1={-1.5}
             y1={-5}
             x2={-1.5}
             y2={5}
-            stroke="#71717A"
+            stroke="var(--admin-text-muted)"
             strokeWidth="1.2"
             strokeLinecap="round"
           />
@@ -280,7 +280,7 @@ export function ChartBrush({
             y1={-5}
             x2={1.5}
             y2={5}
-            stroke="#71717A"
+            stroke="var(--admin-text-muted)"
             strokeWidth="1.2"
             strokeLinecap="round"
           />
@@ -305,7 +305,7 @@ export function ChartBrush({
           y1={0}
           x2={rightX}
           y2={innerHeight}
-          stroke="#7C3AED"
+          stroke="var(--admin-text-primary)"
           strokeWidth="1.5"
           className="pointer-events-none"
         />
@@ -320,17 +320,17 @@ export function ChartBrush({
             width={10}
             height={handleHeight}
             rx={4}
-            fill="#FFFFFF"
-            stroke="#7C3AED"
+            fill="var(--admin-surface)"
+            stroke="var(--admin-text-primary)"
             strokeWidth="1"
-            className="filter drop-shadow-sm"
+           
           />
           <line
             x1={-1.5}
             y1={-5}
             x2={-1.5}
             y2={5}
-            stroke="#71717A"
+            stroke="var(--admin-text-muted)"
             strokeWidth="1.2"
             strokeLinecap="round"
           />
@@ -339,7 +339,7 @@ export function ChartBrush({
             y1={-5}
             x2={1.5}
             y2={5}
-            stroke="#71717A"
+            stroke="var(--admin-text-muted)"
             strokeWidth="1.2"
             strokeLinecap="round"
           />

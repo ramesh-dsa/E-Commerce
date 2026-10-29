@@ -396,7 +396,7 @@ export function ImageCropperModal({
 
   return (
     <div
-      className={`fixed inset-0 z-[100000] bg-black/85 backdrop-blur-md flex items-center justify-center p-3 sm:p-5 select-none transition-colors ${
+      className={`fixed inset-0 z-[100000] admin-scrim flex items-center justify-center p-3 sm:p-5 select-none transition-colors ${
         isDragging ? "cursor-grabbing" : ""
       }`}
       onPointerDown={(e) => {
@@ -416,20 +416,20 @@ export function ImageCropperModal({
       }}
     >
       <div
-        className="bg-[#121217] border border-white/10 rounded-2xl w-full max-w-[480px] shadow-2xl flex flex-col text-white overflow-hidden animate-in fade-in zoom-in-95 duration-200"
+        className="bg-[var(--admin-surface)] border border-[var(--admin-border-strong)] rounded-[12px] w-full max-w-[480px] flex flex-col text-[var(--admin-text-primary)] overflow-hidden animate-in fade-in zoom-in-95 duration-200"
         onPointerDown={(e) => e.stopPropagation()}
         onMouseDown={(e) => e.stopPropagation()}
         onMouseUp={(e) => e.stopPropagation()}
         onClick={(e) => e.stopPropagation()}
       >
         {/* Header */}
-        <div className="relative z-10 flex items-center justify-between px-5 py-4 border-b border-white/10 bg-[#16161d]">
+        <div className="relative z-10 flex items-center justify-between px-5 py-4 border-b border-[var(--admin-border)] bg-[var(--admin-surface-2)]">
           <div>
-            <h3 className="text-sm font-bold uppercase tracking-wider text-white flex items-center gap-2">
-              <Crop size={16} className="text-[#fcd017]" />
+            <h3 className="text-sm font-bold uppercase tracking-wider text-[var(--admin-text-primary)] flex items-center gap-2">
+              <Crop size={16} className="text-[var(--admin-accent-ink)]" />
               {title}
             </h3>
-            <p className="text-[11px] text-neutral-400 mt-0.5">
+            <p className="text-[11px] text-[var(--admin-text-primary)] mt-0.5">
               Drag image to position • Scroll or slider to zoom
             </p>
           </div>
@@ -439,7 +439,7 @@ export function ImageCropperModal({
               e.stopPropagation();
               onClose();
             }}
-            className="p-1.5 rounded-full text-neutral-400 hover:text-white hover:bg-white/10 transition-colors cursor-pointer"
+            className="p-1.5 rounded-full text-[var(--admin-text-primary)] hover:text-[var(--admin-text-primary)] hover:bg-[var(--admin-surface-hover)] transition-colors cursor-pointer"
             aria-label="Close cropper"
           >
             <X size={18} />
@@ -447,19 +447,19 @@ export function ImageCropperModal({
         </div>
 
         {/* Viewport Workspace */}
-        <div className="p-5 flex flex-col items-center bg-[#09090c]">
+        <div className="p-5 flex flex-col items-center bg-[var(--admin-surface)]">
           {/* Architectural Segmented Tab Bar */}
-          <div className="relative z-10 flex items-center gap-1.5 mb-5 bg-[#16161d] p-1.5 rounded-xl border border-white/15 backdrop-blur-sm shadow-inner">
+          <div className="relative z-10 flex items-center gap-1.5 mb-5 bg-[var(--admin-surface-2)] p-1 rounded-[8px] border border-[var(--admin-border)]">
             <button
               type="button"
               onClick={(e) => {
                 e.stopPropagation();
                 handleAspectChange("3/4");
               }}
-              className={`px-3.5 py-1.5 text-xs font-bold uppercase tracking-wider rounded-lg transition-all cursor-pointer ${
+              className={`px-3.5 py-1.5 text-xs font-bold uppercase tracking-wider rounded-[6px] transition-all cursor-pointer ${
                 aspect === "3/4"
-                  ? "bg-[#fcd017] text-neutral-950 font-black shadow-md shadow-[#fcd017]/25 scale-[1.02]"
-                  : "text-neutral-300 hover:text-white hover:bg-white/10"
+                  ? "bg-[var(--admin-primary)] text-[var(--admin-on-primary)] font-semibold"
+                  : "text-[var(--admin-text-primary)] hover:text-[var(--admin-text-primary)] hover:bg-[var(--admin-surface-hover)]"
               }`}
             >
               3:4 STORE CARD
@@ -470,10 +470,10 @@ export function ImageCropperModal({
                 e.stopPropagation();
                 handleAspectChange("1/1");
               }}
-              className={`px-3.5 py-1.5 text-xs font-bold uppercase tracking-wider rounded-lg transition-all cursor-pointer ${
+              className={`px-3.5 py-1.5 text-xs font-bold uppercase tracking-wider rounded-[6px] transition-all cursor-pointer ${
                 aspect === "1/1"
-                  ? "bg-[#fcd017] text-neutral-950 font-black shadow-md shadow-[#fcd017]/25 scale-[1.02]"
-                  : "text-neutral-300 hover:text-white hover:bg-white/10"
+                  ? "bg-[var(--admin-primary)] text-[var(--admin-on-primary)] font-semibold"
+                  : "text-[var(--admin-text-primary)] hover:text-[var(--admin-text-primary)] hover:bg-[var(--admin-surface-hover)]"
               }`}
             >
               1:1 SQUARE
@@ -486,7 +486,7 @@ export function ImageCropperModal({
             style={{ width: `${Vw}px`, height: `${Vh}px` }}
             onPointerDown={handlePointerDown}
             onClick={(e) => e.stopPropagation()}
-            className={`relative overflow-hidden rounded-xl border-2 border-white/90 shadow-2xl shadow-black/90 ring-1 ring-white/20 flex items-center justify-center transition-[width,height] duration-200 select-none touch-none ${
+            className={`relative overflow-hidden rounded-[8px] border border-[var(--admin-border-strong)] bg-[var(--admin-surface-2)] flex items-center justify-center transition-[width,height] duration-200 select-none touch-none ${
               isDragging ? "cursor-grabbing" : "cursor-grab"
             }`}
           >
@@ -508,7 +508,7 @@ export function ImageCropperModal({
                 }}
               />
             ) : (
-              <div className="text-xs text-neutral-500 animate-pulse">Loading image...</div>
+              <div className="text-xs text-[var(--admin-text-muted)] ">Loading image...</div>
             )}
 
             {/* Dynamic Rule-of-Thirds Grid */}
@@ -517,27 +517,27 @@ export function ImageCropperModal({
                 isDragging || isInteracting ? "opacity-60" : "opacity-20"
               }`}
             >
-              <div className="border-r border-b border-white/40" />
-              <div className="border-r border-b border-white/40" />
-              <div className="border-b border-white/40" />
-              <div className="border-r border-b border-white/40" />
-              <div className="border-r border-b border-white/40" />
-              <div className="border-b border-white/40" />
-              <div className="border-r border-b border-white/40" />
-              <div className="border-r border-b border-white/40" />
+              <div className="border-r border-b border-black/40" />
+              <div className="border-r border-b border-black/40" />
+              <div className="border-b border-black/40" />
+              <div className="border-r border-b border-black/40" />
+              <div className="border-r border-b border-black/40" />
+              <div className="border-b border-black/40" />
+              <div className="border-r border-b border-black/40" />
+              <div className="border-r border-b border-black/40" />
               <div />
             </div>
 
             {/* Viewfinder Architectural Corner Brackets */}
-            <div className="absolute top-2 left-2 w-4 h-4 border-t-2 border-l-2 border-[#fcd017] pointer-events-none drop-shadow-[0_1px_2px_rgba(0,0,0,0.8)]" />
-            <div className="absolute top-2 right-2 w-4 h-4 border-t-2 border-r-2 border-[#fcd017] pointer-events-none drop-shadow-[0_1px_2px_rgba(0,0,0,0.8)]" />
-            <div className="absolute bottom-2 left-2 w-4 h-4 border-b-2 border-l-2 border-[#fcd017] pointer-events-none drop-shadow-[0_1px_2px_rgba(0,0,0,0.8)]" />
-            <div className="absolute bottom-2 right-2 w-4 h-4 border-b-2 border-r-2 border-[#fcd017] pointer-events-none drop-shadow-[0_1px_2px_rgba(0,0,0,0.8)]" />
+            <div className="absolute top-2 left-2 w-4 h-4 border-t-2 border-l-2 border-[var(--admin-accent)] pointer-events-none drop-shadow-[0_1px_2px_rgba(0,0,0,0.8)]" />
+            <div className="absolute top-2 right-2 w-4 h-4 border-t-2 border-r-2 border-[var(--admin-accent)] pointer-events-none drop-shadow-[0_1px_2px_rgba(0,0,0,0.8)]" />
+            <div className="absolute bottom-2 left-2 w-4 h-4 border-b-2 border-l-2 border-[var(--admin-accent)] pointer-events-none drop-shadow-[0_1px_2px_rgba(0,0,0,0.8)]" />
+            <div className="absolute bottom-2 right-2 w-4 h-4 border-b-2 border-r-2 border-[var(--admin-accent)] pointer-events-none drop-shadow-[0_1px_2px_rgba(0,0,0,0.8)]" />
           </div>
 
           {/* Floating Dock Zoom Strip */}
           <div
-            className="relative z-10 w-full max-w-[360px] mt-5 flex items-center gap-3 bg-[#16161d] border border-white/15 px-4 py-2.5 rounded-xl shadow-lg backdrop-blur-sm"
+            className="relative z-10 w-full max-w-[360px] mt-5 flex items-center gap-3 bg-[var(--admin-surface-2)] border border-[var(--admin-border)] px-4 py-2.5 rounded-[8px]"
             onClick={(e) => e.stopPropagation()}
           >
             <button
@@ -547,7 +547,7 @@ export function ImageCropperModal({
                 handleZoomUpdate(zoom - 0.15);
               }}
               disabled={zoom <= 1}
-              className="text-neutral-300 hover:text-white disabled:opacity-30 disabled:hover:text-neutral-500 transition-all active:scale-95 cursor-pointer p-1 rounded-lg hover:bg-white/10"
+              className="text-[var(--admin-text-primary)] hover:text-[var(--admin-text-primary)] disabled:opacity-30 disabled:hover:text-[var(--admin-text-muted)] transition-all cursor-pointer p-1 rounded-[6px] hover:bg-[var(--admin-surface-hover)]"
               title="Zoom Out"
               aria-label="Zoom Out"
             >
@@ -569,7 +569,7 @@ export function ImageCropperModal({
                 triggerInteraction();
               }}
               onChange={(e) => handleZoomUpdate(parseFloat(e.target.value))}
-              className="flex-1 h-1.5 bg-neutral-700/80 rounded-lg appearance-none cursor-pointer accent-[#fcd017]"
+              className="flex-1 h-1.5 bg-[var(--admin-border-strong)] rounded-full appearance-none cursor-pointer accent-[var(--admin-text-primary)]"
               aria-label="Zoom level"
             />
 
@@ -580,18 +580,18 @@ export function ImageCropperModal({
                 handleZoomUpdate(zoom + 0.15);
               }}
               disabled={zoom >= 3}
-              className="text-neutral-300 hover:text-white disabled:opacity-30 disabled:hover:text-neutral-500 transition-all active:scale-95 cursor-pointer p-1 rounded-lg hover:bg-white/10"
+              className="text-[var(--admin-text-primary)] hover:text-[var(--admin-text-primary)] disabled:opacity-30 disabled:hover:text-[var(--admin-text-muted)] transition-all cursor-pointer p-1 rounded-[6px] hover:bg-[var(--admin-surface-hover)]"
               title="Zoom In"
               aria-label="Zoom In"
             >
               <ZoomIn size={16} />
             </button>
 
-            <span className="text-xs font-mono tabular-nums text-white w-12 text-right select-none font-bold">
+            <span className="text-xs font-mono tabular-nums text-[var(--admin-text-primary)] w-12 text-right select-none font-bold">
               {Math.round(zoom * 100)}%
             </span>
 
-            <div className="h-4 w-px bg-white/15" />
+            <div className="h-4 w-px bg-black/15" />
 
             <button
               type="button"
@@ -599,7 +599,7 @@ export function ImageCropperModal({
                 e.stopPropagation();
                 handleReset();
               }}
-              className="p-1.5 rounded-lg text-neutral-300 hover:text-white hover:bg-white/10 transition-all active:scale-95 cursor-pointer"
+              className="p-1.5 rounded-[6px] text-[var(--admin-text-primary)] hover:text-[var(--admin-text-primary)] hover:bg-[var(--admin-surface-hover)] transition-all cursor-pointer"
               title="Reset Framing & Zoom"
               aria-label="Reset Framing & Zoom"
             >
@@ -609,14 +609,14 @@ export function ImageCropperModal({
         </div>
 
         {/* Footer Actions */}
-        <div className="relative z-10 p-4 border-t border-white/10 bg-[#16161d] flex items-center gap-3" onClick={(e) => e.stopPropagation()}>
+        <div className="relative z-10 p-4 border-t border-[var(--admin-border)] bg-[var(--admin-surface-2)] flex items-center gap-3" onClick={(e) => e.stopPropagation()}>
           <button
             type="button"
             onClick={(e) => {
               e.stopPropagation();
               onClose();
             }}
-            className="flex-1 px-4 py-2.5 text-xs font-bold uppercase tracking-wider text-neutral-200 hover:text-white bg-white/10 hover:bg-white/15 border border-white/20 hover:border-white/30 rounded-xl transition-all active:scale-[0.98] cursor-pointer text-center shadow-sm"
+            className="flex-1 px-4 py-2.5 text-xs font-bold uppercase tracking-wider text-[var(--admin-text-primary)] hover:text-[var(--admin-text-primary)] bg-[var(--admin-surface)] hover:bg-[var(--admin-surface-hover)] border border-[var(--admin-border-strong)] hover:border-[var(--admin-border-hover)] rounded-[8px] transition-all cursor-pointer text-center"
           >
             Cancel
           </button>
@@ -626,7 +626,7 @@ export function ImageCropperModal({
               e.stopPropagation();
               handleApplyCrop();
             }}
-            className="flex-1 flex items-center justify-center gap-2 px-4 py-2.5 text-xs font-black uppercase tracking-wider text-neutral-950 bg-[#fcd017] hover:bg-[#ffe043] rounded-xl transition-all active:scale-[0.98] cursor-pointer shadow-lg shadow-[#fcd017]/25"
+            className="flex-1 flex items-center justify-center gap-2 px-4 py-2.5 text-xs font-semibold uppercase tracking-wider text-[var(--admin-on-primary)] bg-[var(--admin-primary)] hover:bg-[var(--admin-primary-hover)] rounded-[8px] transition-colors cursor-pointer"
           >
             <Check size={16} className="stroke-[2.5]" />
             Apply &amp; Set Image

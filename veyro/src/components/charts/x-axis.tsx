@@ -77,7 +77,7 @@ function XAxisLabel({
       }}
     >
       <span
-        className={cn("whitespace-nowrap text-zinc-200 font-semibold text-xs")}
+        className={cn("whitespace-nowrap text-[var(--admin-text-primary)] font-semibold text-xs")}
         style={{
           opacity,
           transition: "opacity 0.4s ease-in-out",

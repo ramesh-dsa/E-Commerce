@@ -406,7 +406,7 @@ export function AdminDateRangePicker({
         <button
           type="button"
           onClick={() => setIsOpen(!isOpen)}
-          className="w-9 h-9 rounded-full bg-[var(--admin-surface)] hover:bg-[var(--admin-elevated)] border border-white/10 text-[var(--admin-text-muted)] hover:text-white flex items-center justify-center transition-all cursor-pointer"
+          className="w-9 h-9 rounded-full bg-[var(--admin-surface)] hover:bg-[var(--admin-elevated)] border border-black/10 text-[var(--admin-text-muted)] hover:text-[var(--admin-text-primary)] flex items-center justify-center transition-all cursor-pointer"
           aria-label="Open Calendar Date Range Picker"
           aria-expanded={isOpen}
           title="Open Calendar Date Range Picker"
@@ -417,7 +417,7 @@ export function AdminDateRangePicker({
         <button
           type="button"
           onClick={() => setIsOpen(!isOpen)}
-          className={`flex items-center gap-1.5 font-semibold transition-all cursor-pointer rounded-full bg-[var(--admin-surface)] hover:bg-[var(--admin-elevated)] border border-white/10 text-white ${
+          className={`flex items-center gap-1.5 font-semibold transition-all cursor-pointer rounded-[8px] bg-[var(--admin-surface)] hover:bg-[var(--admin-surface-hover)] border border-[var(--admin-border-strong)] text-[var(--admin-text-primary)] ${
             compact ? "px-3 py-1.5 text-xs" : "px-3.5 py-2 text-xs"
           }`}
           aria-label="Select Period and Date Range"
@@ -443,36 +443,36 @@ export function AdminDateRangePicker({
       {/* Popover */}
       {isOpen && (
         <div
-          className={`absolute top-full mt-2 w-[320px] sm:w-[410px] z-50 text-xs overflow-hidden animate-in fade-in zoom-in-95 duration-150 bg-[var(--admin-elevated)] text-white rounded-[28px] border border-white/10 p-5 ${
+          className={`absolute top-full mt-2 w-[320px] sm:w-[410px] z-50 text-xs overflow-hidden animate-in fade-in zoom-in-95 duration-150 bg-[var(--admin-surface)] text-[var(--admin-text-primary)] rounded-[12px] border border-[var(--admin-border-strong)] p-5 shadow-[var(--admin-shadow-popover)] ${
             align === "left" ? "left-0" : "right-0"
           }`}
           onClick={(e) => e.stopPropagation()}
         >
           {/* Header */}
-          <div className="flex items-center justify-between pb-3 mb-3 border-b border-white/5">
+          <div className="flex items-center justify-between pb-3 mb-3 border-b border-black/5">
             <div>
-              <h3 className="font-heading font-bold text-sm text-white">Select Period & Date Range</h3>
+              <h3 className="font-heading font-bold text-sm text-[var(--admin-text-primary)]">Select Period & Date Range</h3>
               <p className="text-[11px] text-[var(--admin-text-muted)] mt-0.5">
-                Current Store Date: <strong className="text-white">{todayDisplay}</strong>
+                Current Store Date: <strong className="text-[var(--admin-text-primary)]">{todayDisplay}</strong>
               </p>
             </div>
             <button
               onClick={() => setIsOpen(false)}
-              className="w-7 h-7 rounded-full hover:bg-white/10 text-[var(--admin-text-muted)] hover:text-white flex items-center justify-center cursor-pointer transition-colors"
+              className="w-7 h-7 rounded-full hover:bg-black/10 text-[var(--admin-text-muted)] hover:text-[var(--admin-text-primary)] flex items-center justify-center cursor-pointer transition-colors"
             >
               <X size={14} />
             </button>
           </div>
 
           {/* Navigation Mode Tabs */}
-          <div className="grid grid-cols-3 gap-1 p-1 rounded-full mb-3 text-xs font-semibold bg-[var(--admin-surface-2)] border border-white/5">
+          <div className="grid grid-cols-3 gap-1 p-1 rounded-full mb-3 text-xs font-semibold bg-[var(--admin-surface-2)] border border-black/5">
             <button
               type="button"
               onClick={() => setActiveTab("preset")}
               className={`py-1.5 rounded-full transition-all cursor-pointer text-center ${
                 activeTab === "preset"
-                  ? "bg-[var(--admin-surface)] text-white font-bold border border-white/10"
-                  : "text-[var(--admin-text-muted)] hover:text-white"
+                  ? "bg-[var(--admin-surface)] text-[var(--admin-text-primary)] font-bold border border-black/10"
+                  : "text-[var(--admin-text-muted)] hover:text-[var(--admin-text-primary)]"
               }`}
             >
               Quick Periods
@@ -482,8 +482,8 @@ export function AdminDateRangePicker({
               onClick={() => setActiveTab("day")}
               className={`py-1.5 rounded-full transition-all cursor-pointer text-center ${
                 activeTab === "day"
-                  ? "bg-[var(--admin-surface)] text-white font-bold border border-white/10"
-                  : "text-[var(--admin-text-muted)] hover:text-white"
+                  ? "bg-[var(--admin-surface)] text-[var(--admin-text-primary)] font-bold border border-black/10"
+                  : "text-[var(--admin-text-muted)] hover:text-[var(--admin-text-primary)]"
               }`}
             >
               Day-Wise
@@ -493,8 +493,8 @@ export function AdminDateRangePicker({
               onClick={() => setActiveTab("custom")}
               className={`py-1.5 rounded-full transition-all cursor-pointer text-center ${
                 activeTab === "custom"
-                  ? "bg-[var(--admin-surface)] text-white font-bold border border-white/10"
-                  : "text-[var(--admin-text-muted)] hover:text-white"
+                  ? "bg-[var(--admin-surface)] text-[var(--admin-text-primary)] font-bold border border-black/10"
+                  : "text-[var(--admin-text-muted)] hover:text-[var(--admin-text-primary)]"
               }`}
             >
               Custom Range
@@ -529,13 +529,13 @@ export function AdminDateRangePicker({
                       }}
                       className={`w-full text-left p-2.5 rounded-[14px] flex items-center justify-between transition-all cursor-pointer ${
                         isActive
-                          ? "bg-[var(--admin-surface)] text-white font-semibold border border-white/10"
-                          : "hover:bg-white/[0.06] text-white/90"
+                          ? "bg-[var(--admin-surface)] text-[var(--admin-text-primary)] font-semibold border border-black/10"
+                          : "hover:bg-black/[0.06] text-[var(--admin-text-primary)]/90"
                       }`}
                     >
                       <div>
                         <div className="font-semibold text-xs leading-tight">{preset.label}</div>
-                        <div className={`text-[10px] mt-0.5 ${isActive ? "text-white/80" : "text-[var(--admin-text-muted)]"}`}>
+                        <div className={`text-[10px] mt-0.5 ${isActive ? "text-[var(--admin-text-primary)]/80" : "text-[var(--admin-text-muted)]"}`}>
                           {preset.sub}
                         </div>
                       </div>
@@ -559,25 +559,25 @@ export function AdminDateRangePicker({
                         onClick={() => handleSelectDay(item.dayStr)}
                         className={`w-full text-left p-2.5 rounded-[14px] flex items-center justify-between border transition-all cursor-pointer ${
                           isSelected
-                            ? "bg-[var(--admin-surface)] text-white border-white/20 font-bold"
-                            : "bg-[var(--admin-surface-2)] border-white/5 hover:bg-white/[0.06] text-white/90"
+                            ? "bg-[var(--admin-surface)] text-[var(--admin-text-primary)] border-black/20 font-bold"
+                            : "bg-[var(--admin-surface-2)] border-black/5 hover:bg-black/[0.06] text-[var(--admin-text-primary)]/90"
                         }`}
                       >
                         <div className="flex items-center gap-2">
                           <CalendarDays size={13} className={isSelected ? "text-[var(--admin-success)]" : "text-[var(--admin-text-muted)]"} />
                           <div>
                             <span className="font-semibold text-xs">{formatDayDisplay(item.dayStr)}</span>
-                            <span className={`block text-[10px] ${isSelected ? "text-white/80" : "text-[var(--admin-text-muted)]"}`}>
+                            <span className={`block text-[10px] ${isSelected ? "text-[var(--admin-text-primary)]/80" : "text-[var(--admin-text-muted)]"}`}>
                               {item.rawDate}
                             </span>
                           </div>
                         </div>
 
                         <div className="text-right">
-                          <span className={`text-xs font-heading font-bold tabular-nums block ${isSelected ? "text-[var(--admin-success)]" : "text-white"}`}>
+                          <span className={`text-xs font-heading font-bold tabular-nums block ${isSelected ? "text-[var(--admin-success)]" : "text-[var(--admin-text-primary)]"}`}>
                             ₹{item.revenue.toLocaleString("en-IN")}
                           </span>
-                          <span className={`text-[10px] ${isSelected ? "text-white/80" : "text-[var(--admin-text-muted)]"}`}>
+                          <span className={`text-[10px] ${isSelected ? "text-[var(--admin-text-primary)]/80" : "text-[var(--admin-text-muted)]"}`}>
                             {item.count} {item.count === 1 ? "order" : "orders"}
                           </span>
                         </div>
@@ -592,17 +592,17 @@ export function AdminDateRangePicker({
           {activeTab === "custom" && (
             <div className="space-y-3">
               {/* Range Preview Bar */}
-              <div className="flex items-center justify-between p-2.5 rounded-[14px] text-xs bg-[var(--admin-surface-2)] border border-white/5 text-white">
+              <div className="flex items-center justify-between p-2.5 rounded-[8px] text-xs bg-[var(--admin-surface-2)] border border-black/5 text-[var(--admin-text-primary)]">
                 <div>
                   <span className="text-[10px] uppercase font-semibold text-[var(--admin-text-muted)] block">Start Date</span>
-                  <strong className="font-mono text-xs text-white">
+                  <strong className="font-mono text-xs text-[var(--admin-text-primary)]">
                     {customStart ? customStart : "Click day"}
                   </strong>
                 </div>
                 <ArrowRight size={14} className="text-[var(--admin-text-muted)]" />
                 <div className="text-right">
                   <span className="text-[10px] uppercase font-semibold text-[var(--admin-text-muted)] block">End Date</span>
-                  <strong className="font-mono text-xs text-white">
+                  <strong className="font-mono text-xs text-[var(--admin-text-primary)]">
                     {customEnd ? customEnd : customStart ? customStart : "Click day"}
                   </strong>
                 </div>
@@ -610,21 +610,21 @@ export function AdminDateRangePicker({
 
               {/* Month Navigation */}
               <div className="flex items-center justify-between px-1">
-                <span className="font-heading font-bold text-sm text-white">
+                <span className="font-heading font-bold text-sm text-[var(--admin-text-primary)]">
                   {monthNames[currentMonth]} {currentYear}
                 </span>
                 <div className="flex items-center gap-1">
                   <button
                     type="button"
                     onClick={handlePrevMonth}
-                    className="w-7 h-7 rounded-full flex items-center justify-center transition-colors cursor-pointer hover:bg-white/10 text-[var(--admin-text-muted)] hover:text-white"
+                    className="w-7 h-7 rounded-full flex items-center justify-center transition-colors cursor-pointer hover:bg-black/10 text-[var(--admin-text-muted)] hover:text-[var(--admin-text-primary)]"
                   >
                     <ChevronLeft size={14} />
                   </button>
                   <button
                     type="button"
                     onClick={handleNextMonth}
-                    className="w-7 h-7 rounded-full flex items-center justify-center transition-colors cursor-pointer hover:bg-white/10 text-[var(--admin-text-muted)] hover:text-white"
+                    className="w-7 h-7 rounded-full flex items-center justify-center transition-colors cursor-pointer hover:bg-black/10 text-[var(--admin-text-muted)] hover:text-[var(--admin-text-primary)]"
                   >
                     <ChevronRight size={14} />
                   </button>
@@ -659,19 +659,19 @@ export function AdminDateRangePicker({
                       onClick={() => handleCalendarDayClick(dateString)}
                       className={`h-8 w-full rounded-full text-xs font-semibold flex flex-col items-center justify-center relative transition-all cursor-pointer ${
                         isSelected
-                          ? "bg-[var(--admin-primary)] text-white font-bold"
+                          ? "bg-[var(--admin-primary)] text-[var(--admin-on-primary)] font-bold"
                           : isInRange
-                          ? "bg-[var(--admin-primary)]/25 text-white font-bold rounded-none"
+                          ? "bg-[var(--admin-accent-soft)] text-[var(--admin-text-primary)] font-bold rounded-none"
                           : isToday
-                          ? "ring-1 ring-white/20 font-bold text-white bg-white/5"
-                          : "hover:bg-white/[0.06] text-white/90"
+                          ? "ring-1 ring-black/20 font-bold text-[var(--admin-text-primary)] bg-black/5"
+                          : "hover:bg-black/[0.06] text-[var(--admin-text-primary)]/90"
                       }`}
                     >
                       <span>{dayNum}</span>
                       {hasOrders && (
                         <span
                           className={`w-1 h-1 rounded-full absolute bottom-1 ${
-                            isSelected ? "bg-white" : "bg-[var(--admin-success)]"
+                            isSelected ? "bg-[var(--admin-surface)]" : "bg-[var(--admin-success)]"
                           }`}
                         />
                       )}
@@ -681,7 +681,7 @@ export function AdminDateRangePicker({
               </div>
 
               {/* Range Confirmation Button */}
-              <div className="pt-2 border-t border-white/5 flex items-center justify-between gap-2">
+              <div className="pt-2 border-t border-black/5 flex items-center justify-between gap-2">
                 <span className="text-[11px] truncate text-[var(--admin-text-muted)]">
                   {customStart && customEnd
                     ? `${customStart} → ${customEnd}`
@@ -693,7 +693,7 @@ export function AdminDateRangePicker({
                   type="button"
                   onClick={handleApplyCustomRange}
                   disabled={!customStart}
-                  className="px-3.5 py-1.5 rounded-full text-xs font-semibold disabled:opacity-40 transition-colors cursor-pointer bg-[var(--admin-primary)] hover:bg-[var(--admin-primary-hover)] text-white"
+                  className="px-3.5 py-1.5 rounded-full text-xs font-semibold disabled:opacity-40 transition-colors cursor-pointer bg-[var(--admin-primary)] hover:bg-[var(--admin-primary-hover)] text-[var(--admin-on-primary)]"
                 >
                   Apply Range
                 </button>
@@ -702,7 +702,7 @@ export function AdminDateRangePicker({
           )}
 
           {/* Popover Footer */}
-          <div className="pt-3 mt-3 border-t border-white/5 flex items-center justify-between text-xs text-[var(--admin-text-muted)]">
+          <div className="pt-3 mt-3 border-t border-black/5 flex items-center justify-between text-xs text-[var(--admin-text-muted)]">
             <button
               type="button"
               onClick={() => {
@@ -722,7 +722,7 @@ export function AdminDateRangePicker({
             <button
               type="button"
               onClick={() => setIsOpen(false)}
-              className="px-3.5 py-1.5 rounded-full font-medium cursor-pointer transition-colors bg-[var(--admin-surface-2)] hover:bg-[var(--admin-surface)] text-[var(--admin-text-muted)] hover:text-white border border-white/5"
+              className="px-3.5 py-1.5 rounded-full font-medium cursor-pointer transition-colors bg-[var(--admin-surface-2)] hover:bg-[var(--admin-surface)] text-[var(--admin-text-muted)] hover:text-[var(--admin-text-primary)] border border-black/5"
             >
               Close
             </button>

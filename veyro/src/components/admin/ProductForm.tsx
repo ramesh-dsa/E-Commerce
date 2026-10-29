@@ -14,15 +14,13 @@ import {
   Layers,
   ShoppingBag,
   Crop,
-  Check,
-  RotateCcw,
-  Boxes,
   IndianRupee,
 } from "lucide-react";
 import { ImageCropperModal } from "./ImageCropperModal";
 import { AdminIconBadge } from "./AdminIconBadge";
 import { StatusBadge } from "./StatusBadge";
 import { AdminSelect } from "./AdminSelect";
+import { Badge, Button, Field, Input, Textarea } from "./ui";
 
 /* ─── Form Data Shape (string-based for inputs) ─────────────────────────── */
 interface ProductFormData {
@@ -536,11 +534,11 @@ export function ProductForm({
           {/* ── LEFT COLUMN: ALL STRUCTURED INPUT SECTIONS (8 COLS) ──────────── */}
           <div className="xl:col-span-8 space-y-7">
             {/* 1. Basic Information */}
-            <div className="bg-[var(--admin-surface)] rounded-[28px] border border-white/5 p-6 space-y-5">
-              <div className="flex items-center gap-3 pb-3 border-b border-white/5">
+            <div className="rounded-[var(--admin-radius-card)] border border-[var(--admin-border)] bg-[var(--admin-surface)] p-5 shadow-[var(--admin-shadow-card)] space-y-5">
+              <div className="flex items-center gap-3 pb-3 border-b border-[var(--admin-border)]">
                 <AdminIconBadge variant="section" icon={Tag} />
                 <div>
-                  <h2 className="text-sm font-bold uppercase tracking-wider text-white font-heading">
+                  <h2 className="text-[13px] font-semibold tracking-[-0.01em] text-[var(--admin-text-primary)] font-heading">
                     Basic Information
                   </h2>
                   <p className="text-xs text-[var(--admin-text-muted)]">
@@ -594,8 +592,8 @@ export function ProductForm({
                           onClick={() => update("subcategory", sc)}
                           className={`text-[10px] px-2.5 py-0.5 rounded-full border transition-all cursor-pointer ${
                             form.subcategory === sc
-                              ? "bg-[var(--admin-primary)] text-white border-transparent"
-                              : "bg-[var(--admin-elevated)] hover:bg-white/10 border-white/5 text-[var(--admin-text-muted)] hover:text-white"
+                              ? "bg-[var(--admin-primary)] text-[var(--admin-on-primary)] border-transparent"
+                              : "bg-[var(--admin-elevated)] hover:bg-[var(--admin-surface-hover)] border-[var(--admin-border)] text-[var(--admin-text-muted)] hover:text-[var(--admin-text-primary)]"
                           }`}
                         >
                           {sc}
@@ -623,8 +621,8 @@ export function ProductForm({
                           onClick={() => update("subcategoryTag", tg)}
                           className={`text-[10px] px-2.5 py-0.5 rounded-full border transition-all cursor-pointer ${
                             form.subcategoryTag === tg
-                              ? "bg-[var(--admin-primary)] text-white border-transparent"
-                              : "bg-[var(--admin-elevated)] hover:bg-white/10 border-white/5 text-[var(--admin-text-muted)] hover:text-white"
+                              ? "bg-[var(--admin-primary)] text-[var(--admin-on-primary)] border-transparent"
+                              : "bg-[var(--admin-elevated)] hover:bg-[var(--admin-surface-hover)] border-[var(--admin-border)] text-[var(--admin-text-muted)] hover:text-[var(--admin-text-primary)]"
                           }`}
                         >
                           {tg}
@@ -649,8 +647,8 @@ export function ProductForm({
                           onClick={() => update("fit", ft)}
                           className={`text-[10px] px-2.5 py-0.5 rounded-full border transition-all cursor-pointer ${
                             form.fit === ft
-                              ? "bg-[var(--admin-primary)] text-white border-transparent"
-                              : "bg-[var(--admin-elevated)] hover:bg-white/10 border-white/5 text-[var(--admin-text-muted)] hover:text-white"
+                              ? "bg-[var(--admin-primary)] text-[var(--admin-on-primary)] border-transparent"
+                              : "bg-[var(--admin-elevated)] hover:bg-[var(--admin-surface-hover)] border-[var(--admin-border)] text-[var(--admin-text-muted)] hover:text-[var(--admin-text-primary)]"
                           }`}
                         >
                           {ft}
@@ -671,11 +669,11 @@ export function ProductForm({
             </div>
 
             {/* 2. Color & Pricing (Clean 3x2 Grid) */}
-            <div className="bg-[var(--admin-surface)] rounded-[28px] border border-white/5 p-6 space-y-5">
-              <div className="flex items-center gap-3 pb-3 border-b border-white/5">
+            <div className="rounded-[var(--admin-radius-card)] border border-[var(--admin-border)] bg-[var(--admin-surface)] p-5 shadow-[var(--admin-shadow-card)] space-y-5">
+              <div className="flex items-center gap-3 pb-3 border-b border-[var(--admin-border)]">
                 <AdminIconBadge variant="section" icon={IndianRupee} />
                 <div>
-                  <h2 className="text-sm font-bold uppercase tracking-wider text-white font-heading">
+                  <h2 className="text-[13px] font-semibold tracking-[-0.01em] text-[var(--admin-text-primary)] font-heading">
                     Color, Pricing &amp; Merchandising
                   </h2>
                   <p className="text-xs text-[var(--admin-text-muted)]">
@@ -699,12 +697,12 @@ export function ProductForm({
 
                   {/* Unified Swatch & Hex Input - Single Sleek Luxury Container */}
                   <div>
-                    <label className="block text-xs font-semibold text-[#A1A1AA] mb-1.5">
-                      Color Swatch &amp; Hex <span className="text-[#FF4B55] ml-0.5">*</span>
+                    <label className="block text-xs font-semibold text-[var(--admin-text-muted)] mb-1.5">
+                      Color Swatch &amp; Hex <span className="text-[var(--admin-danger)] ml-0.5">*</span>
                     </label>
-                    <div className="relative flex items-center h-11 px-3 bg-[var(--admin-surface-2)] border border-white/10 rounded-[14px] focus-within:border-[var(--admin-primary)] transition-colors">
+                    <div className="relative flex items-center h-11 px-3 bg-[var(--admin-surface-2)] border border-[var(--admin-border-strong)] rounded-[8px] focus-within:border-[var(--admin-primary)] transition-colors">
                       <label
-                        className="relative w-6.5 h-6.5 rounded-full border border-white/20 shadow-sm shrink-0 cursor-pointer transition-transform hover:scale-110 overflow-hidden mr-2.5 ring-1 ring-black/40"
+                        className="relative w-6.5 h-6.5 rounded-full border border-[var(--admin-border-strong)] shadow-sm shrink-0 cursor-pointer transition-transform hover:scale-110 overflow-hidden mr-2.5 ring-1 ring-[var(--admin-border-strong)]"
                         style={{ backgroundColor: form.colorHex || "#111111" }}
                         title="Click to pick swatch color"
                       >
@@ -724,7 +722,7 @@ export function ProductForm({
                           handleColorChange(`#${val}`);
                         }}
                         placeholder="111111"
-                        className="flex-1 bg-transparent border-0 outline-none font-mono uppercase text-xs tracking-wider text-white pl-1"
+                        className="flex-1 bg-transparent border-0 outline-none font-mono uppercase text-xs tracking-wider text-[var(--admin-text-primary)] pl-1"
                       />
                     </div>
                   </div>
@@ -753,12 +751,12 @@ export function ProductForm({
                         }}
                         className={`inline-flex items-center gap-1.5 text-[10px] px-2.5 py-1 rounded-full border transition-all cursor-pointer ${
                           isSelected
-                            ? "bg-[var(--admin-elevated)] text-white border-[var(--admin-primary)] shadow-sm font-semibold"
-                            : "bg-[var(--admin-surface)] hover:bg-[var(--admin-elevated)] border-white/10 text-[var(--admin-text-muted)] hover:text-white"
+                            ? "bg-[var(--admin-elevated)] text-[var(--admin-text-primary)] border-[var(--admin-primary)] shadow-sm font-semibold"
+                            : "bg-[var(--admin-surface)] hover:bg-[var(--admin-elevated)] border-[var(--admin-border-strong)] text-[var(--admin-text-muted)] hover:text-[var(--admin-text-primary)]"
                         }`}
                       >
                         <span
-                          className="w-2.5 h-2.5 rounded-full border border-white/20 shrink-0"
+                          className="w-2.5 h-2.5 rounded-full border border-[var(--admin-border-strong)] shrink-0"
                           style={{ backgroundColor: p.hex }}
                         />
                         <span>{p.name}</span>
@@ -798,7 +796,7 @@ export function ProductForm({
                     {form.price &&
                       form.originalPrice &&
                       parseFloat(form.originalPrice) > parseFloat(form.price) && (
-                        <span className="text-[10px] text-[#00F59B] font-semibold mt-1 block">
+                        <span className="text-[10px] text-[var(--admin-success)] font-semibold mt-1 block">
                           ✓ Auto-calculated from MRP
                         </span>
                       )}
@@ -808,12 +806,12 @@ export function ProductForm({
             </div>
 
             {/* 3. Images with Interactive Cropper Feature */}
-            <div className="bg-[var(--admin-surface)] rounded-[28px] border border-white/5 p-6 space-y-5">
-              <div className="flex items-center justify-between pb-3 border-b border-white/5">
+            <div className="rounded-[var(--admin-radius-card)] border border-[var(--admin-border)] bg-[var(--admin-surface)] p-5 shadow-[var(--admin-shadow-card)] space-y-5">
+              <div className="flex items-center justify-between pb-3 border-b border-[var(--admin-border)]">
                 <div className="flex items-center gap-3">
                   <AdminIconBadge variant="section" icon={ImageIcon} />
                   <div>
-                    <h2 className="text-sm font-bold uppercase tracking-wider text-white font-heading">
+                    <h2 className="text-[13px] font-semibold tracking-[-0.01em] text-[var(--admin-text-primary)] font-heading">
                       Product Photography &amp; Framing
                     </h2>
                     <p className="text-xs text-[var(--admin-text-muted)]">
@@ -870,10 +868,10 @@ export function ProductForm({
               </div>
 
               {/* Additional Gallery Angles (Up to 4 images, Total max 6 with Hero & Hover) */}
-              <div className="pt-5 border-t border-white/5 space-y-3.5">
+              <div className="pt-5 border-t border-[var(--admin-border)] space-y-3.5">
                 <div className="flex items-center justify-between flex-wrap gap-2">
                   <div>
-                    <h3 className="text-xs font-bold uppercase tracking-wider text-white flex items-center gap-2">
+                    <h3 className="text-xs font-bold uppercase tracking-wider text-[var(--admin-text-primary)] flex items-center gap-2">
                       <span>Additional Gallery Angles &amp; Detail Shots</span>
                       <span className="text-[10px] font-normal normal-case text-[var(--admin-text-muted)]">
                         (PDP Gallery Rail)
@@ -919,12 +917,12 @@ export function ProductForm({
             </div>
 
             {/* 4. Sizes & Inventory */}
-            <div className="bg-[var(--admin-surface)] rounded-[28px] border border-white/5 p-6 space-y-5">
-              <div className="flex items-center justify-between pb-3 border-b border-white/5 flex-wrap gap-2">
+            <div className="rounded-[var(--admin-radius-card)] border border-[var(--admin-border)] bg-[var(--admin-surface)] p-5 shadow-[var(--admin-shadow-card)] space-y-5">
+              <div className="flex items-center justify-between pb-3 border-b border-[var(--admin-border)] flex-wrap gap-2">
                 <div className="flex items-center gap-3">
                   <AdminIconBadge variant="section" icon={Layers} />
                   <div>
-                    <h2 className="text-sm font-bold uppercase tracking-wider text-white font-heading">
+                    <h2 className="text-[13px] font-semibold tracking-[-0.01em] text-[var(--admin-text-primary)] font-heading">
                       Sizes &amp; Inventory Status
                     </h2>
                     <p className="text-xs text-[var(--admin-text-muted)]">
@@ -938,19 +936,19 @@ export function ProductForm({
                   <span
                     className={`inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-semibold tracking-wide border transition-colors ${
                       isOutOfStock
-                        ? "bg-[#FF4B55]/15 text-[#FF4B55] border-[#FF4B55]/20"
+                        ? "bg-[var(--admin-danger-soft)] text-[var(--admin-danger)] border-transparent"
                         : isLowStock
-                        ? "bg-[#F59E0B]/15 text-[#F59E0B] border-[#F59E0B]/20"
-                        : "bg-[#00F59B]/15 text-[#00F59B] border-[#00F59B]/20"
+                        ? "bg-[var(--admin-warning-soft)] text-[var(--admin-warning)] border-transparent"
+                        : "bg-[var(--admin-success-soft)] text-[var(--admin-success)] border-transparent"
                     }`}
                   >
                     <span
                       className={`w-1.5 h-1.5 rounded-full ${
                         isOutOfStock
-                          ? "bg-[#FF4B55]"
+                          ? "bg-[var(--admin-danger)]"
                           : isLowStock
-                          ? "bg-[#F59E0B]"
-                          : "bg-[#00F59B] animate-pulse"
+                          ? "bg-[var(--admin-warning)]"
+                          : "bg-[var(--admin-success)]"
                       }`}
                     />
                     {isOutOfStock
@@ -1009,7 +1007,7 @@ export function ProductForm({
                               update("sizeStock", updatedSizeStock);
                             }
                           }}
-                          className="text-[10px] px-2.5 py-0.5 rounded-full border bg-[var(--admin-surface)] hover:bg-[var(--admin-elevated)] border-white/10 text-[var(--admin-text-muted)] hover:text-white transition-colors cursor-pointer"
+                          className="text-[10px] px-2.5 py-0.5 rounded-full border bg-[var(--admin-surface)] hover:bg-[var(--admin-elevated)] border-[var(--admin-border-strong)] text-[var(--admin-text-muted)] hover:text-[var(--admin-text-primary)] transition-colors cursor-pointer"
                         >
                           +{sz}
                         </button>
@@ -1031,11 +1029,11 @@ export function ProductForm({
                 </div>
 
                 {/* Warehouse Inventory Management Box - Professional Luxury Layout */}
-                <div className="p-4 sm:p-5 rounded-[18px] border border-white/5 bg-[var(--admin-surface-2)] space-y-4">
+                <div className="p-4 sm:p-5 rounded-[var(--admin-radius-card)] border border-[var(--admin-border)] bg-[var(--admin-surface-2)] space-y-4">
                   {/* Header Row with Clean Actions */}
-                  <div className="flex items-center justify-between pb-2.5 border-b border-white/5 flex-wrap gap-2">
+                  <div className="flex items-center justify-between pb-2.5 border-b border-[var(--admin-border)] flex-wrap gap-2">
                     <div className="flex items-center gap-2">
-                      <span className="text-xs font-bold uppercase tracking-wider text-white font-heading">
+                      <span className="text-xs font-bold uppercase tracking-wider text-[var(--admin-text-primary)] font-heading">
                         Warehouse Inventory
                       </span>
                       <span className="text-[11px] text-[var(--admin-text-muted)] font-normal hidden sm:inline">
@@ -1049,7 +1047,7 @@ export function ProductForm({
                           update("stock", "0");
                           update("inStock", false);
                         }}
-                        className="text-xs font-semibold px-2.5 py-1 rounded-full border border-white/10 text-[var(--admin-text-muted)] hover:text-[#FF4B55] hover:border-[#FF4B55]/30 hover:bg-[#FF4B55]/5 transition-colors cursor-pointer"
+                        className="text-xs font-semibold px-2.5 py-1 rounded-full border border-[var(--admin-border-strong)] text-[var(--admin-text-muted)] hover:text-[var(--admin-danger)] hover:border-transparent hover:bg-[var(--admin-danger-soft)] transition-colors cursor-pointer"
                       >
                         Mark Sold Out (0)
                       </button>
@@ -1078,7 +1076,7 @@ export function ProductForm({
                             update("sizeStock", nextStock);
                           }
                         }}
-                        className="text-xs font-semibold px-2.5 py-1 rounded-full border border-white/10 text-[var(--admin-text-muted)] hover:text-white hover:bg-white/5 transition-colors cursor-pointer"
+                        className="text-xs font-semibold px-2.5 py-1 rounded-full border border-[var(--admin-border-strong)] text-[var(--admin-text-muted)] hover:text-[var(--admin-text-primary)] hover:bg-[var(--admin-surface-hover)] transition-colors cursor-pointer"
                       >
                         Default Stock (25)
                       </button>
@@ -1089,10 +1087,10 @@ export function ProductForm({
                   <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
                     {/* Total Units Input + Stepper */}
                     <div className="flex items-center gap-2.5 flex-wrap">
-                      <span className="text-xs font-bold text-white whitespace-nowrap">
+                      <span className="text-xs font-bold text-[var(--admin-text-primary)] whitespace-nowrap">
                         Total Units:
                       </span>
-                      <div className="inline-flex items-center h-9 border border-white/10 rounded-full bg-[var(--admin-surface)] overflow-hidden focus-within:border-[var(--admin-primary)] transition-colors">
+                      <div className="inline-flex items-center h-9 border border-[var(--admin-border-strong)] rounded-full bg-[var(--admin-surface)] overflow-hidden focus-within:border-[var(--admin-primary)] transition-colors">
                         <button
                           type="button"
                           onClick={() => {
@@ -1101,7 +1099,7 @@ export function ProductForm({
                             update("stock", next.toString());
                             if (next === 0) update("inStock", false);
                           }}
-                          className="w-9 h-9 flex items-center justify-center text-[var(--admin-text-muted)] hover:text-white hover:bg-white/5 active:bg-white/10 border-r border-white/10 transition-colors cursor-pointer"
+                          className="w-9 h-9 flex items-center justify-center text-[var(--admin-text-muted)] hover:text-[var(--admin-text-primary)] hover:bg-[var(--admin-surface-hover)] active:bg-[var(--admin-surface-hover)] border-r border-[var(--admin-border-strong)] transition-colors cursor-pointer"
                           aria-label="Decrease stock"
                         >
                           <Minus size={13} />
@@ -1119,7 +1117,7 @@ export function ProductForm({
                               else if (!form.inStock && num > 0) update("inStock", true);
                             }
                           }}
-                          className="w-16 h-9 text-center text-xs font-mono font-bold text-white outline-none tabular-nums bg-transparent"
+                          className="w-16 h-9 text-center text-xs font-mono font-bold text-[var(--admin-text-primary)] outline-none tabular-nums bg-transparent"
                           placeholder="0"
                         />
                         <button
@@ -1130,7 +1128,7 @@ export function ProductForm({
                             update("stock", next.toString());
                             if (!form.inStock && next > 0) update("inStock", true);
                           }}
-                          className="w-9 h-9 flex items-center justify-center text-[var(--admin-text-muted)] hover:text-white hover:bg-white/5 active:bg-white/10 border-l border-white/10 transition-colors cursor-pointer"
+                          className="w-9 h-9 flex items-center justify-center text-[var(--admin-text-muted)] hover:text-[var(--admin-text-primary)] hover:bg-[var(--admin-surface-hover)] active:bg-[var(--admin-surface-hover)] border-l border-[var(--admin-border-strong)] transition-colors cursor-pointer"
                           aria-label="Increase stock"
                         >
                           <Plus size={13} />
@@ -1149,7 +1147,7 @@ export function ProductForm({
                               update("stock", next.toString());
                               if (!form.inStock && next > 0) update("inStock", true);
                             }}
-                            className="h-8 px-2.5 rounded-full text-xs font-mono font-medium text-[var(--admin-text-muted)] bg-[var(--admin-surface)] border border-white/10 hover:bg-[var(--admin-primary)] hover:text-white hover:border-[var(--admin-primary)] transition-colors cursor-pointer active:scale-95 flex items-center justify-center"
+                            className="h-8 px-2.5 rounded-full text-xs font-mono font-medium text-[var(--admin-text-muted)] bg-[var(--admin-surface)] border border-[var(--admin-border-strong)] hover:bg-[var(--admin-primary)] hover:text-white hover:border-[var(--admin-primary)] transition-colors cursor-pointer flex items-center justify-center"
                           >
                             +{delta}
                           </button>
@@ -1169,7 +1167,7 @@ export function ProductForm({
                           max={100}
                           value={form.lowStockThreshold}
                           onChange={(e) => update("lowStockThreshold", e.target.value)}
-                          className="w-14 h-8 px-2 text-center text-xs font-mono font-semibold border border-white/10 rounded-[10px] outline-none focus:border-[var(--admin-primary)] bg-[var(--admin-surface)] text-white"
+                          className="w-14 h-8 px-2 text-center text-xs font-mono font-semibold border border-[var(--admin-border-strong)] rounded-[8px] outline-none focus:border-[var(--admin-primary)] bg-[var(--admin-surface)] text-[var(--admin-text-primary)]"
                           placeholder="10"
                         />
                         <span className="text-xs text-[var(--admin-text-muted)]">units</span>
@@ -1190,17 +1188,17 @@ export function ProductForm({
                     const isBalanced = allocatedSum === stockNum;
 
                     return (
-                      <div className="pt-3 border-t border-white/5 space-y-2.5">
+                      <div className="pt-3 border-t border-[var(--admin-border)] space-y-2.5">
                         <div className="flex items-center justify-between flex-wrap gap-2">
                           <div className="flex items-center gap-2">
-                            <span className="text-xs font-bold uppercase tracking-wider text-white">
+                            <span className="text-xs font-bold uppercase tracking-wider text-[var(--admin-text-primary)]">
                               Size Variant Allocation
                             </span>
                             <span
                               className={`text-[11px] font-mono px-2.5 py-0.5 rounded-full ${
                                 isBalanced
-                                  ? "bg-white/5 text-[var(--admin-text-muted)] font-semibold"
-                                  : "bg-[#F59E0B]/15 text-[#F59E0B] font-semibold"
+                                  ? "bg-black/5 text-[var(--admin-text-muted)] font-semibold"
+                                  : "bg-[var(--admin-warning-soft)] text-[var(--admin-warning)] font-semibold"
                               }`}
                             >
                               Allocated: {allocatedSum} / {stockNum} units
@@ -1220,7 +1218,7 @@ export function ProductForm({
                                 });
                                 update("sizeStock", nextStock);
                               }}
-                              className="text-xs font-semibold text-white bg-[var(--admin-surface)] hover:bg-[var(--admin-elevated)] border border-white/10 px-3 py-1 rounded-full transition-colors cursor-pointer"
+                              className="text-xs font-semibold text-[var(--admin-text-primary)] bg-[var(--admin-surface)] hover:bg-[var(--admin-elevated)] border border-[var(--admin-border-strong)] px-3 py-1 rounded-full transition-colors cursor-pointer"
                             >
                               Distribute Evenly
                             </button>
@@ -1235,7 +1233,7 @@ export function ProductForm({
                                 if (sum === 0) update("inStock", false);
                                 else if (!form.inStock && sum > 0) update("inStock", true);
                               }}
-                              className="text-xs font-semibold text-white bg-[var(--admin-surface)] hover:bg-[var(--admin-elevated)] border border-white/10 px-3 py-1 rounded-full transition-colors cursor-pointer"
+                              className="text-xs font-semibold text-[var(--admin-text-primary)] bg-[var(--admin-surface)] hover:bg-[var(--admin-elevated)] border border-[var(--admin-border-strong)] px-3 py-1 rounded-full transition-colors cursor-pointer"
                             >
                               Sync Total to Sizes
                             </button>
@@ -1258,16 +1256,16 @@ export function ProductForm({
                                 key={sz}
                                 className={`p-2.5 rounded-[10px] border transition-all focus-within:border-[var(--admin-primary)] ${
                                   isSoldOut
-                                    ? "bg-[var(--admin-surface)]/50 border-white/5 text-[var(--admin-text-muted)]"
-                                    : "bg-[var(--admin-surface)] border-white/10 hover:border-white/20 text-white"
+                                    ? "bg-[var(--admin-surface)]/50 border-[var(--admin-border)] text-[var(--admin-text-muted)]"
+                                    : "bg-[var(--admin-surface)] border-[var(--admin-border-strong)] hover:border-[var(--admin-border-strong)] text-[var(--admin-text-primary)]"
                                 }`}
                               >
                                 <div className="flex items-center justify-between mb-1 gap-1">
-                                  <span className="text-xs font-black tracking-wider text-white uppercase truncate">
+                                  <span className="text-xs font-black tracking-wider text-[var(--admin-text-primary)] uppercase truncate">
                                     {sz}
                                   </span>
                                   {isSoldOut ? (
-                                    <span className="text-[9px] font-bold text-[#FF4B55] uppercase tracking-wider shrink-0">
+                                    <span className="text-[9px] font-bold text-[var(--admin-danger)] uppercase tracking-wider shrink-0">
                                       OOS
                                     </span>
                                   ) : (
@@ -1287,7 +1285,7 @@ export function ProductForm({
                                       [sz]: val,
                                     });
                                   }}
-                                  className="w-full text-center text-sm font-mono font-bold bg-transparent outline-none text-white py-0.5 tabular-nums"
+                                  className="w-full text-center text-sm font-mono font-bold bg-transparent outline-none text-[var(--admin-text-primary)] py-0.5 tabular-nums"
                                 />
                               </div>
                             );
@@ -1300,7 +1298,7 @@ export function ProductForm({
 
                 {/* Toggles */}
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5 pt-1">
-                  <label className="flex items-start gap-3 p-4 rounded-[14px] border border-white/5 bg-[var(--admin-surface-2)] hover:bg-white/[0.03] cursor-pointer select-none transition-colors">
+                  <label className="flex items-start gap-3 p-4 rounded-[8px] border border-[var(--admin-border)] bg-[var(--admin-surface-2)] hover:bg-black/[0.03] cursor-pointer select-none transition-colors">
                     <input
                       type="checkbox"
                       checked={form.inStock}
@@ -1317,7 +1315,7 @@ export function ProductForm({
                       className="w-4.5 h-4.5 rounded cursor-pointer accent-[var(--admin-primary)] mt-0.5 shrink-0"
                     />
                     <div>
-                      <span className="block text-xs font-bold text-white">
+                      <span className="block text-xs font-bold text-[var(--admin-text-primary)]">
                         Mark as In Stock
                       </span>
                       <span className="block text-[11px] text-[var(--admin-text-muted)]">
@@ -1328,7 +1326,7 @@ export function ProductForm({
                     </div>
                   </label>
 
-                  <label className="flex items-start gap-3 p-4 rounded-[14px] border border-white/5 bg-[var(--admin-surface-2)] hover:bg-white/[0.03] cursor-pointer select-none transition-colors">
+                  <label className="flex items-start gap-3 p-4 rounded-[8px] border border-[var(--admin-border)] bg-[var(--admin-surface-2)] hover:bg-black/[0.03] cursor-pointer select-none transition-colors">
                     <input
                       type="checkbox"
                       checked={form.isNewArrival}
@@ -1336,7 +1334,7 @@ export function ProductForm({
                       className="w-4.5 h-4.5 rounded cursor-pointer accent-[var(--admin-primary)] mt-0.5 shrink-0"
                     />
                     <div>
-                      <span className="block text-xs font-bold text-white">
+                      <span className="block text-xs font-bold text-[var(--admin-text-primary)]">
                         Tag as New Arrival
                       </span>
                       <span className="block text-[11px] text-[var(--admin-text-muted)]">
@@ -1349,11 +1347,11 @@ export function ProductForm({
             </div>
 
             {/* 5. Descriptions & Details */}
-            <div className="bg-[var(--admin-surface)] rounded-[28px] border border-white/5 p-6 space-y-5">
-              <div className="flex items-center gap-3 pb-3 border-b border-white/5">
+            <div className="rounded-[var(--admin-radius-card)] border border-[var(--admin-border)] bg-[var(--admin-surface)] p-5 shadow-[var(--admin-shadow-card)] space-y-5">
+              <div className="flex items-center gap-3 pb-3 border-b border-[var(--admin-border)]">
                 <AdminIconBadge variant="section" icon={Info} />
                 <div>
-                  <h2 className="text-sm font-bold uppercase tracking-wider text-white font-heading">
+                  <h2 className="text-[13px] font-semibold tracking-[-0.01em] text-[var(--admin-text-primary)] font-heading">
                     Descriptions &amp; Garment Care
                   </h2>
                   <p className="text-xs text-[var(--admin-text-muted)]">
@@ -1397,11 +1395,11 @@ export function ProductForm({
             </div>
 
             {/* 6. Collections & Related */}
-            <div className="bg-[var(--admin-surface)] rounded-[28px] border border-white/5 p-6 space-y-5">
-              <div className="flex items-center gap-3 pb-3 border-b border-white/5">
+            <div className="rounded-[var(--admin-radius-card)] border border-[var(--admin-border)] bg-[var(--admin-surface)] p-5 shadow-[var(--admin-shadow-card)] space-y-5">
+              <div className="flex items-center gap-3 pb-3 border-b border-[var(--admin-border)]">
                 <AdminIconBadge variant="section" icon={Sparkles} />
                 <div>
-                  <h2 className="text-sm font-bold uppercase tracking-wider text-white font-heading">
+                  <h2 className="text-[13px] font-semibold tracking-[-0.01em] text-[var(--admin-text-primary)] font-heading">
                     Collections &amp; Search Tags
                   </h2>
                   <p className="text-xs text-[var(--admin-text-muted)]">
@@ -1437,23 +1435,17 @@ export function ProductForm({
 
           {/* ── RIGHT COLUMN: STICKY PUBLICATION STATUS CARD (4 COLS) ───── */}
           <div className="xl:col-span-4 space-y-6 xl:sticky xl:top-6">
-            <div className="bg-[var(--admin-surface)] rounded-[28px] border border-white/5 p-6 space-y-5">
-              <div className="flex items-center justify-between pb-3 border-b border-white/5">
+            <div className="rounded-[var(--admin-radius-card)] border border-[var(--admin-border)] bg-[var(--admin-surface)] p-5 shadow-[var(--admin-shadow-card)] space-y-5">
+              <div className="flex items-center justify-between pb-3 border-b border-[var(--admin-border)]">
                 <div className="flex items-center gap-3">
                   <AdminIconBadge variant="section" icon={ShoppingBag} />
-                  <span className="text-xs font-bold uppercase tracking-wider text-white font-heading">
-                    Publication Action
+                  <span className="text-[13px] font-semibold tracking-[-0.01em] text-[var(--admin-text-primary)] font-heading">
+                    Publication
                   </span>
                 </div>
-                <span
-                  className={`text-[11px] font-semibold px-2.5 py-0.5 rounded-full border transition-colors ${
-                    isFormComplete
-                      ? "bg-[#00F59B]/15 text-[#00F59B] border-[#00F59B]/20"
-                      : "bg-white/5 text-[var(--admin-text-muted)] border-white/10"
-                  }`}
-                >
-                  {isFormComplete ? "Ready to Launch" : "Draft"}
-                </span>
+                <Badge variant={isFormComplete ? "success" : "neutral"}>
+                  {isFormComplete ? "Ready to launch" : "Draft"}
+                </Badge>
               </div>
 
               {/* Requirement Checklist */}
@@ -1463,15 +1455,15 @@ export function ProductForm({
                   <span
                     className={
                       isNameValid
-                        ? "text-[#00F59B] font-semibold flex items-center gap-1"
-                        : "text-amber-400/90 font-medium flex items-center gap-1.5"
+                        ? "text-[var(--admin-success)] font-semibold flex items-center gap-1"
+                        : "text-[var(--admin-warning)] font-medium flex items-center gap-1.5"
                     }
                   >
                     {isNameValid ? (
                       "✓ Set"
                     ) : (
                       <>
-                        <span className="w-1.5 h-1.5 rounded-full bg-amber-400" />
+                        <span className="w-1.5 h-1.5 rounded-full bg-[var(--admin-accent)]" />
                         Required
                       </>
                     )}
@@ -1482,15 +1474,15 @@ export function ProductForm({
                   <span
                     className={
                       isPriceValid
-                        ? "text-[#00F59B] font-semibold flex items-center gap-1 font-mono"
-                        : "text-amber-400/90 font-medium flex items-center gap-1.5"
+                        ? "text-[var(--admin-success)] font-semibold flex items-center gap-1 font-mono"
+                        : "text-[var(--admin-warning)] font-medium flex items-center gap-1.5"
                     }
                   >
                     {isPriceValid ? (
                       `✓ ₹${parseFloat(form.price).toLocaleString("en-IN")}`
                     ) : (
                       <>
-                        <span className="w-1.5 h-1.5 rounded-full bg-amber-400" />
+                        <span className="w-1.5 h-1.5 rounded-full bg-[var(--admin-accent)]" />
                         Required
                       </>
                     )}
@@ -1501,7 +1493,7 @@ export function ProductForm({
                   <span
                     className={
                       isImageValid
-                        ? "text-[#00F59B] font-semibold flex items-center gap-1"
+                        ? "text-[var(--admin-success)] font-semibold flex items-center gap-1"
                         : "text-[var(--admin-text-muted)] font-medium"
                     }
                   >
@@ -1510,25 +1502,25 @@ export function ProductForm({
                 </div>
                 <div className="flex items-center justify-between">
                   <span className="text-[var(--admin-text-muted)]">Media Kit</span>
-                  <span className="text-white font-mono font-medium flex items-center gap-1">
+                  <span className="text-[var(--admin-text-primary)] font-mono font-medium flex items-center gap-1">
                     {totalActiveImages} / 6 Active
                   </span>
                 </div>
               </div>
 
               {/* Concise Product Metrics Summary - Unified Single Surface */}
-              <div className="pt-3 border-t border-white/5 space-y-2.5 text-xs">
+              <div className="pt-3 border-t border-[var(--admin-border)] space-y-2.5 text-xs">
                 <div className="flex items-center justify-between">
                   <span className="text-[var(--admin-text-muted)]">Taxonomy</span>
-                  <span className="font-medium text-white">
+                  <span className="font-medium text-[var(--admin-text-primary)]">
                     {form.category} · {form.subcategory || "General"}
                   </span>
                 </div>
                 <div className="flex items-center justify-between">
                   <span className="text-[var(--admin-text-muted)]">Color Swatch</span>
-                  <span className="font-medium text-white flex items-center gap-2">
+                  <span className="font-medium text-[var(--admin-text-primary)] flex items-center gap-2">
                     <span
-                      className="w-3.5 h-3.5 rounded-full border border-white/20 shadow-sm shrink-0"
+                      className="w-3.5 h-3.5 rounded-full border border-[var(--admin-border-strong)] shadow-sm shrink-0"
                       style={{ backgroundColor: form.colorHex || "#111111" }}
                     />
                     {form.colorName || "Default"}
@@ -1539,19 +1531,19 @@ export function ProductForm({
                   <span
                     className={`font-medium flex items-center gap-1.5 ${
                       isOutOfStock
-                        ? "text-[#FF4B55]"
+                        ? "text-[var(--admin-danger)]"
                         : isLowStock
-                        ? "text-[#F59E0B]"
-                        : "text-[#00F59B]"
+                        ? "text-[var(--admin-warning)]"
+                        : "text-[var(--admin-success)]"
                     }`}
                   >
                     <span
                       className={`w-1.5 h-1.5 rounded-full ${
                         isOutOfStock
-                          ? "bg-[#FF4B55]"
+                          ? "bg-[var(--admin-danger)]"
                           : isLowStock
-                          ? "bg-[#F59E0B]"
-                          : "bg-[#00F59B]"
+                          ? "bg-[var(--admin-warning)]"
+                          : "bg-[var(--admin-success)]"
                       }`}
                     />
                     {isOutOfStock
@@ -1564,32 +1556,33 @@ export function ProductForm({
                 {form.badge && (
                   <div className="flex items-center justify-between">
                     <span className="text-[var(--admin-text-muted)]">Badge</span>
-                    <span className="text-[10px] font-extrabold uppercase px-2 py-0.5 rounded-full bg-white/10 text-white border border-white/10">
+                    <Badge variant="neutral" className="uppercase">
                       {form.badge}
-                    </span>
+                    </Badge>
                   </div>
                 )}
               </div>
 
-              <div className="pt-3 border-t border-white/5 space-y-2.5">
-                <button
+              <div className="space-y-2.5 border-t border-[var(--admin-border)] pt-3">
+                <Button
                   type="submit"
+                  size="lg"
                   disabled={!isNameValid || !isPriceValid}
-                  className="w-full flex items-center justify-center gap-2 bg-[var(--admin-primary)] hover:bg-[var(--admin-primary-hover)] text-white disabled:opacity-35 disabled:cursor-not-allowed py-3 px-5 rounded-full font-bold text-sm transition-all cursor-pointer active:scale-[0.98]"
+                  className="w-full"
                 >
                   <Plus size={16} />
-                  <span>{submitLabel}</span>
-                </button>
-                {isFormComplete ? (
-                  <p className="text-[11px] text-[var(--admin-text-muted)] text-center flex items-center justify-center gap-1.5">
-                    <span className="w-1.5 h-1.5 rounded-full bg-[#00F59B] animate-pulse" />
-                    Live update takes effect immediately on storefront
-                  </p>
-                ) : (
-                  <p className="text-[11px] text-[var(--admin-text-muted)] text-center">
-                    Fill in required fields to publish product
-                  </p>
-                )}
+                  {submitLabel}
+                </Button>
+                <p className="flex items-center justify-center gap-1.5 text-center text-[11px] text-[var(--admin-text-faint)]">
+                  {isFormComplete ? (
+                    <>
+                      <span className="h-1.5 w-1.5 rounded-full bg-[var(--admin-success)]" />
+                      Changes take effect on the storefront immediately
+                    </>
+                  ) : (
+                    "Fill in required fields to publish"
+                  )}
+                </p>
               </div>
             </div>
           </div>
@@ -1665,9 +1658,9 @@ function ImageUploadCropCard({
 
   return (
     <div>
-      <label className="block text-xs font-semibold text-[#A1A1AA] mb-1.5">
+      <label className="block text-xs font-semibold text-[var(--admin-text-muted)] mb-1.5">
         {label}
-        {required && <span className="text-[#FF4B55] ml-0.5">*</span>}
+        {required && <span className="text-[var(--admin-danger)] ml-0.5">*</span>}
       </label>
 
       <input
@@ -1685,8 +1678,8 @@ function ImageUploadCropCard({
 
       {imageUrl ? (
         /* Image is active: Show 3:4 aspect preview with interactive Crop & Replace controls */
-        <div className="rounded-[20px] border border-white/5 overflow-hidden bg-[var(--admin-surface-2)] p-3 space-y-3">
-          <div className="relative aspect-[3/4] w-full rounded-[14px] overflow-hidden border border-white/5 bg-[var(--admin-surface)] group">
+        <div className="rounded-[var(--admin-radius-card)] border border-[var(--admin-border)] overflow-hidden bg-[var(--admin-surface-2)] p-3 space-y-3">
+          <div className="relative aspect-[3/4] w-full rounded-[8px] overflow-hidden border border-[var(--admin-border)] bg-[var(--admin-surface)] group">
             {/* eslint-disable-next-line @next/next/no-img-element */}
             <img
               src={imageUrl}
@@ -1699,17 +1692,17 @@ function ImageUploadCropCard({
               <button
                 type="button"
                 onClick={onAdjustCrop}
-                className="flex items-center gap-1 px-2.5 py-1.5 bg-[#09090C]/90 hover:bg-[#09090C] text-white rounded-full text-xs font-bold transition-all border border-white/10 hover:border-white/20 cursor-pointer hover:scale-105 active:scale-95"
+                className="flex items-center gap-1 px-2.5 py-1.5 bg-[var(--admin-surface)]/95 hover:bg-[var(--admin-surface)] text-[var(--admin-text-primary)] rounded-full text-xs font-bold transition-all border border-[var(--admin-border-strong)] hover:border-[var(--admin-border-strong)] cursor-pointer"
                 title="Adjust crop & framing"
                 aria-label="Adjust crop"
               >
-                <Crop size={13} className="text-white" />
+                <Crop size={13} className="text-[var(--admin-text-primary)]" />
                 <span>Crop</span>
               </button>
               <button
                 type="button"
                 onClick={onRemove}
-                className="p-1.5 bg-[#FF4B55] hover:bg-[#FF4B55]/90 text-white rounded-full transition-colors border border-white/10 cursor-pointer hover:scale-105 active:scale-95"
+                className="p-1.5 bg-[var(--admin-danger)] hover:bg-[var(--admin-danger)]/90 text-white rounded-full transition-colors border border-[var(--admin-border-strong)] cursor-pointer"
                 title="Remove image"
                 aria-label="Remove image"
               >
@@ -1723,7 +1716,7 @@ function ImageUploadCropCard({
             <button
               type="button"
               onClick={onAdjustCrop}
-              className="flex-1 flex items-center justify-center gap-1.5 text-xs font-bold text-white bg-[var(--admin-surface)] border border-white/10 px-3 py-2 rounded-full hover:bg-[var(--admin-elevated)] transition-colors cursor-pointer"
+              className="flex-1 flex items-center justify-center gap-1.5 text-xs font-bold text-[var(--admin-text-primary)] bg-[var(--admin-surface)] border border-[var(--admin-border-strong)] px-3 py-2 rounded-full hover:bg-[var(--admin-elevated)] transition-colors cursor-pointer"
             >
               <Crop size={14} className="text-[var(--admin-text-muted)]" />
               <span>Adjust Crop / Framing</span>
@@ -1731,7 +1724,7 @@ function ImageUploadCropCard({
             <button
               type="button"
               onClick={() => fileInputRef.current?.click()}
-              className="text-xs font-semibold text-[var(--admin-text-muted)] hover:text-white bg-[var(--admin-surface)] border border-white/10 px-3 py-2 rounded-full hover:bg-[var(--admin-elevated)] transition-colors cursor-pointer"
+              className="text-xs font-semibold text-[var(--admin-text-muted)] hover:text-[var(--admin-text-primary)] bg-[var(--admin-surface)] border border-[var(--admin-border-strong)] px-3 py-2 rounded-full hover:bg-[var(--admin-elevated)] transition-colors cursor-pointer"
             >
               Replace File
             </button>
@@ -1749,30 +1742,30 @@ function ImageUploadCropCard({
           className={`flex flex-col items-center justify-center p-5 border-2 border-dashed rounded-[14px] transition-all duration-200 ${
             isDragging
               ? "border-[var(--admin-primary)] bg-[var(--admin-primary)]/5 scale-[1.01]"
-              : "border-white/10 hover:border-white/20 bg-[var(--admin-surface-2)]"
+              : "border-[var(--admin-border-strong)] hover:border-[var(--admin-border-strong)] bg-[var(--admin-surface-2)]"
           }`}
         >
-          <div className="w-10 h-10 bg-[var(--admin-surface)] rounded-full border border-white/10 flex items-center justify-center mb-2.5 text-[var(--admin-text-muted)]">
+          <div className="w-10 h-10 bg-[var(--admin-surface)] rounded-full border border-[var(--admin-border-strong)] flex items-center justify-center mb-2.5 text-[var(--admin-text-muted)]">
             <Upload size={18} />
           </div>
-          <p className="text-xs font-bold text-white mb-0.5">Drag &amp; drop image here</p>
+          <p className="text-xs font-bold text-[var(--admin-text-primary)] mb-0.5">Drag &amp; drop image here</p>
           <p className="text-[11px] text-[var(--admin-text-muted)] mb-3">
             Will automatically open crop editor
           </p>
           <button
             type="button"
             onClick={() => fileInputRef.current?.click()}
-            className="text-xs font-bold text-white bg-[var(--admin-surface)] border border-white/10 px-4 py-2 rounded-full hover:bg-[var(--admin-elevated)] transition-colors inline-flex items-center gap-1.5 cursor-pointer active:scale-95"
+            className="text-xs font-bold text-[var(--admin-text-primary)] bg-[var(--admin-surface)] border border-[var(--admin-border-strong)] px-4 py-2 rounded-full hover:bg-[var(--admin-elevated)] transition-colors inline-flex items-center gap-1.5 cursor-pointer"
           >
             <ImageIcon size={14} /> Select File
           </button>
 
           <div className="mt-3.5 flex items-center gap-2.5 w-full">
-            <div className="h-px bg-white/10 flex-1" />
+            <div className="h-px bg-[var(--admin-surface-hover)] flex-1" />
             <span className="text-[9px] uppercase font-bold text-[var(--admin-text-muted)] tracking-wider">
               or paste image URL
             </span>
-            <div className="h-px bg-white/10 flex-1" />
+            <div className="h-px bg-[var(--admin-surface-hover)] flex-1" />
           </div>
 
           <div className="flex gap-2 w-full mt-2.5">
@@ -1790,7 +1783,7 @@ function ImageUploadCropCard({
                 }
               }}
               placeholder="https://example.com/product.webp"
-              className="admin-input flex-1 text-xs font-mono h-9 bg-[var(--admin-surface)] border border-white/10 rounded-[14px] text-white placeholder:text-[var(--admin-text-muted)] focus:border-[var(--admin-primary)]"
+              className="admin-input flex-1 text-xs font-mono h-9 bg-[var(--admin-surface)] border border-[var(--admin-border-strong)] rounded-[8px] text-[var(--admin-text-primary)] placeholder:text-[var(--admin-text-muted)] focus:border-[var(--admin-primary)]"
             />
             <button
               type="button"
@@ -1829,7 +1822,7 @@ function GalleryImageCard({
   const fileInputRef = useRef<HTMLInputElement>(null);
 
   return (
-    <div className="rounded-[20px] border border-white/5 overflow-hidden bg-[var(--admin-surface-2)] p-2.5 space-y-2 group/card transition-all duration-200 hover:border-white/10">
+    <div className="rounded-[var(--admin-radius-card)] border border-[var(--admin-border)] overflow-hidden bg-[var(--admin-surface-2)] p-2.5 space-y-2 group/card transition-all duration-200 hover:border-[var(--admin-border-strong)]">
       <input
         ref={fileInputRef}
         type="file"
@@ -1843,7 +1836,7 @@ function GalleryImageCard({
         className="hidden"
       />
 
-      <div className="relative aspect-[3/4] w-full rounded-[14px] overflow-hidden border border-white/5 bg-[var(--admin-surface)] group">
+      <div className="relative aspect-[3/4] w-full rounded-[8px] overflow-hidden border border-[var(--admin-border)] bg-[var(--admin-surface)] group">
         {/* eslint-disable-next-line @next/next/no-img-element */}
         <img
           src={imageUrl}
@@ -1853,7 +1846,7 @@ function GalleryImageCard({
 
         {/* Top Badges & Controls */}
         <div className="absolute top-2 left-2 z-10">
-          <span className="text-[10px] font-medium px-2 py-0.5 rounded-full bg-[#09090C]/80 text-white backdrop-blur-xs border border-white/10">
+          <span className="text-[10px] font-medium px-2 py-0.5 rounded-full bg-[var(--admin-surface)]/90 text-[var(--admin-text-primary)] border border-[var(--admin-border-strong)]">
             Angle {index + 3}
           </span>
         </div>
@@ -1862,16 +1855,16 @@ function GalleryImageCard({
           <button
             type="button"
             onClick={onAdjustCrop}
-            className="p-1.5 bg-[#09090C]/90 hover:bg-[#09090C] text-white rounded-full text-xs font-bold transition-all border border-white/10 cursor-pointer hover:scale-105 active:scale-95"
+            className="p-1.5 bg-[var(--admin-surface)]/95 hover:bg-[var(--admin-surface)] text-[var(--admin-text-primary)] rounded-full text-xs font-bold transition-all border border-[var(--admin-border-strong)] cursor-pointer"
             title="Adjust crop"
             aria-label="Adjust crop"
           >
-            <Crop size={12} className="text-white" />
+            <Crop size={12} className="text-[var(--admin-text-primary)]" />
           </button>
           <button
             type="button"
             onClick={onRemove}
-            className="p-1.5 bg-[#09090C]/80 hover:bg-[#FF4B55] text-white rounded-full transition-colors border border-white/10 cursor-pointer hover:scale-105 active:scale-95"
+            className="p-1.5 bg-white hover:bg-[var(--admin-danger)] text-[var(--admin-danger)] hover:text-white rounded-full transition-colors border border-[var(--admin-border)] cursor-pointer"
             title="Remove image"
             aria-label="Remove image"
           >
@@ -1884,7 +1877,7 @@ function GalleryImageCard({
         <button
           type="button"
           onClick={onAdjustCrop}
-          className="flex-1 flex items-center justify-center gap-1 text-[11px] font-semibold text-white hover:text-white bg-[var(--admin-surface)] border border-white/10 hover:border-white/20 py-1.5 rounded-full hover:bg-[var(--admin-elevated)] transition-all cursor-pointer active:scale-95"
+          className="flex-1 flex items-center justify-center gap-1 text-[11px] font-semibold text-[var(--admin-text-primary)] hover:text-[var(--admin-text-primary)] bg-[var(--admin-surface)] border border-[var(--admin-border-strong)] hover:border-[var(--admin-border-strong)] py-1.5 rounded-full hover:bg-[var(--admin-elevated)] transition-all cursor-pointer"
         >
           <Crop size={12} className="text-[var(--admin-text-muted)]" />
           <span>Crop</span>
@@ -1892,7 +1885,7 @@ function GalleryImageCard({
         <button
           type="button"
           onClick={() => fileInputRef.current?.click()}
-          className="text-[11px] font-medium text-[var(--admin-text-muted)] hover:text-white bg-[var(--admin-surface)] border border-white/10 hover:border-white/20 px-3 py-1.5 rounded-full hover:bg-[var(--admin-elevated)] transition-all cursor-pointer active:scale-95"
+          className="text-[11px] font-medium text-[var(--admin-text-muted)] hover:text-[var(--admin-text-primary)] bg-[var(--admin-surface)] border border-[var(--admin-border-strong)] hover:border-[var(--admin-border-strong)] px-3 py-1.5 rounded-full hover:bg-[var(--admin-elevated)] transition-all cursor-pointer"
         >
           Replace
         </button>
@@ -1944,7 +1937,7 @@ function GalleryImageAddCard({
       className={`group relative aspect-[3/4] flex flex-col items-center justify-center p-4 border-2 border-dashed rounded-[14px] transition-all duration-200 text-center cursor-pointer select-none overflow-hidden ${
         isDragging
           ? "border-[var(--admin-primary)] bg-[var(--admin-primary)]/5 scale-[1.01]"
-          : "border-white/10 hover:border-white/20 bg-[var(--admin-surface-2)] hover:bg-[var(--admin-surface-hover)]"
+          : "border-[var(--admin-border-strong)] hover:border-[var(--admin-border-strong)] bg-[var(--admin-surface-2)] hover:bg-[var(--admin-surface-hover)]"
       }`}
     >
       <input
@@ -1966,8 +1959,8 @@ function GalleryImageAddCard({
           className="w-full h-full flex flex-col justify-between p-2 z-10"
         >
           <div className="space-y-2">
-            <div className="flex items-center justify-between pb-1.5 border-b border-white/5">
-              <span className="text-xs font-semibold text-white">
+            <div className="flex items-center justify-between pb-1.5 border-b border-[var(--admin-border)]">
+              <span className="text-xs font-semibold text-[var(--admin-text-primary)]">
                 Paste Image URL
               </span>
               <button
@@ -1976,7 +1969,7 @@ function GalleryImageAddCard({
                   setShowUrlInput(false);
                   setUrlInput("");
                 }}
-                className="text-[var(--admin-text-muted)] hover:text-white p-0.5 rounded transition-colors cursor-pointer"
+                className="text-[var(--admin-text-muted)] hover:text-[var(--admin-text-primary)] p-0.5 rounded transition-colors cursor-pointer"
                 title="Cancel"
               >
                 <X size={13} />
@@ -1998,7 +1991,7 @@ function GalleryImageAddCard({
                 }
               }}
               placeholder="https://..."
-              className="w-full px-2.5 py-1.5 text-xs border border-white/10 rounded-[14px] bg-[var(--admin-surface)] text-white focus:outline-none focus:border-[var(--admin-primary)] transition-colors placeholder:text-[var(--admin-text-muted)]"
+              className="w-full px-2.5 py-1.5 text-xs border border-[var(--admin-border-strong)] rounded-[8px] bg-[var(--admin-surface)] text-[var(--admin-text-primary)] focus:outline-none focus:border-[var(--admin-primary)] transition-colors placeholder:text-[var(--admin-text-muted)]"
             />
           </div>
 
@@ -2013,7 +2006,7 @@ function GalleryImageAddCard({
                   setShowUrlInput(false);
                 }
               }}
-              className="w-full py-1.5 bg-[var(--admin-primary)] hover:bg-[var(--admin-primary-hover)] text-white rounded-full text-xs font-medium disabled:opacity-40 transition-all cursor-pointer active:scale-95"
+              className="w-full py-1.5 bg-[var(--admin-primary)] hover:bg-[var(--admin-primary-hover)] text-white rounded-full text-xs font-medium disabled:opacity-40 transition-all cursor-pointer"
             >
               Crop &amp; Set
             </button>
@@ -2023,7 +2016,7 @@ function GalleryImageAddCard({
                 setShowUrlInput(false);
                 setUrlInput("");
               }}
-              className="w-full py-1 text-[var(--admin-text-muted)] hover:text-white text-xs font-normal transition-colors cursor-pointer"
+              className="w-full py-1 text-[var(--admin-text-muted)] hover:text-[var(--admin-text-primary)] text-xs font-normal transition-colors cursor-pointer"
             >
               Cancel
             </button>
@@ -2032,12 +2025,12 @@ function GalleryImageAddCard({
       ) : (
         <>
           {/* Centered Minimal Plus Icon */}
-          <div className="w-10 h-10 rounded-full bg-[var(--admin-surface)] border border-white/10 flex items-center justify-center text-[var(--admin-text-muted)] group-hover:text-white group-hover:border-white/20 group-hover:scale-105 active:scale-95 transition-all">
+          <div className="w-10 h-10 rounded-full bg-[var(--admin-surface)] border border-[var(--admin-border-strong)] flex items-center justify-center text-[var(--admin-text-muted)] group-hover:text-[var(--admin-text-primary)] group-hover:border-[var(--admin-border-strong)] transition-all">
             <Plus size={18} strokeWidth={2} />
           </div>
 
           {/* Clean Title & Subtitle */}
-          <p className="text-xs font-semibold text-white mt-2.5 group-hover:text-white transition-colors">
+          <p className="text-xs font-semibold text-[var(--admin-text-primary)] mt-2.5 group-hover:text-[var(--admin-text-primary)] transition-colors">
             Add angle
           </p>
           <p className="text-[11px] text-[var(--admin-text-muted)] mt-0.5">
@@ -2054,7 +2047,7 @@ function GalleryImageAddCard({
               e.stopPropagation();
               setShowUrlInput(true);
             }}
-            className="mt-3 text-[11px] text-[var(--admin-text-muted)] hover:text-white hover:underline transition-colors cursor-pointer"
+            className="mt-3 text-[11px] text-[var(--admin-text-muted)] hover:text-[var(--admin-text-primary)] hover:underline transition-colors cursor-pointer"
           >
             or paste image URL
           </button>
@@ -2083,28 +2076,20 @@ function FormInput({
   placeholder?: string;
   prefix?: string;
 }) {
+  const id = React.useId();
   return (
-    <div>
-      <label className="block text-xs font-semibold text-[#A1A1AA] mb-1.5">
-        {label}
-        {required && <span className="text-[#FF4B55] ml-0.5">*</span>}
-      </label>
-      <div className="relative flex items-center">
-        {prefix && (
-          <span className="absolute left-3.5 text-[var(--admin-text-muted)] font-bold text-xs pointer-events-none">
-            {prefix}
-          </span>
-        )}
-        <input
-          type={type}
-          value={value}
-          onChange={(e) => onChange(e.target.value)}
-          required={required}
-          placeholder={placeholder}
-          className={`admin-input w-full h-10.5 text-xs bg-[var(--admin-surface-2)] border border-white/10 rounded-[14px] text-white placeholder:text-[var(--admin-text-muted)] focus:outline-none focus:border-[var(--admin-primary)] transition-colors ${prefix ? "pl-8" : "pl-3.5"} pr-3.5`}
-        />
-      </div>
-    </div>
+    <Field label={label} required={required} htmlFor={id}>
+      <Input
+        id={id}
+        type={type}
+        value={value}
+        onChange={(e) => onChange(e.target.value)}
+        required={required}
+        placeholder={placeholder}
+        prefixText={prefix}
+        className="h-10 text-[13px]"
+      />
+    </Field>
   );
 }
 
@@ -2123,24 +2108,20 @@ function FormSelect({
 }) {
   const selectOptions = options.map((opt) => ({
     value: opt,
-    label: opt || "— None —",
+    label: opt || "—— None ——",
   }));
 
   return (
-    <div>
-      <label className="block text-xs font-semibold text-[var(--admin-text-muted)] mb-1.5">
-        {label}
-        {required && <span className="text-[var(--admin-danger)] ml-0.5">*</span>}
-      </label>
+    <Field label={label} required={required}>
       <AdminSelect
         value={value}
         onValueChange={onChange}
         options={selectOptions}
         className="w-full"
-        triggerClassName="h-10.5 text-xs"
+        triggerClassName="h-10 text-[13px]"
         aria-label={label}
       />
-    </div>
+    </Field>
   );
 }
 
@@ -2157,17 +2138,18 @@ function FormTextarea({
   rows?: number;
   placeholder?: string;
 }) {
+  const id = React.useId();
   return (
-    <div>
-      <label className="block text-xs font-semibold text-[#A1A1AA] mb-1.5">{label}</label>
-      <textarea
+    <Field label={label} htmlFor={id}>
+      <Textarea
+        id={id}
         value={value}
         onChange={(e) => onChange(e.target.value)}
         rows={rows}
         placeholder={placeholder}
-        className="admin-input resize-y w-full text-xs leading-relaxed p-3 bg-[var(--admin-surface-2)] border border-white/10 rounded-[14px] text-white placeholder:text-[var(--admin-text-muted)] focus:outline-none focus:border-[var(--admin-primary)] transition-colors"
+        className="text-[13px]"
       />
-    </div>
+    </Field>
   );
 }
 
@@ -2205,23 +2187,20 @@ function FormChipInput({
   };
 
   return (
-    <div>
-      <label className="block text-xs font-semibold text-[#A1A1AA] mb-1.5">{label}</label>
-      <div className="admin-input min-h-[44px] h-auto p-1.5 flex flex-wrap gap-1.5 bg-[var(--admin-surface-2)] border border-white/10 rounded-[14px] focus-within:border-[var(--admin-primary)] transition-colors">
+    <Field label={label}>
+      <div className="flex min-h-[44px] flex-wrap items-center gap-1.5 rounded-[8px] border border-[var(--admin-border-strong)] bg-[var(--admin-surface-2)] p-1.5 transition-[border-color,box-shadow] focus-within:border-[var(--admin-primary)] focus-within:shadow-[var(--admin-focus-ring)]">
         {chips.map((chip, i) => (
-          <span
-            key={i}
-            className="flex items-center gap-1.5 bg-[var(--admin-elevated)] border border-white/5 text-white px-2.5 py-0.5 rounded-full text-xs font-medium"
-          >
+          <Badge key={`${chip}-${i}`} variant="neutral" className="gap-1 pr-1">
             {chip}
             <button
               type="button"
               onClick={() => removeChip(i)}
-              className="text-[var(--admin-text-muted)] hover:text-white transition-colors cursor-pointer"
+              className="cursor-pointer rounded-full p-0.5 text-[var(--admin-text-muted)] transition-colors hover:bg-[var(--admin-surface-hover)] hover:text-[var(--admin-text-primary)]"
+              aria-label={`Remove ${chip}`}
             >
-              <X size={12} />
+              <X size={11} />
             </button>
-          </span>
+          </Badge>
         ))}
         <input
           type="text"
@@ -2235,10 +2214,10 @@ function FormChipInput({
             }
           }}
           placeholder={chips.length === 0 ? placeholder : ""}
-          className="flex-1 min-w-[120px] bg-transparent outline-none px-2 py-1 text-xs text-white placeholder:text-[var(--admin-text-muted)]"
+          className="min-w-[120px] flex-1 bg-transparent px-2 py-1 text-[13px] text-[var(--admin-text-primary)] outline-none placeholder:text-[var(--admin-text-faint)]"
         />
       </div>
-    </div>
+    </Field>
   );
 }
 
@@ -2278,40 +2257,41 @@ function FormListInput({
   };
 
   return (
-    <div>
-      <label className="block text-xs font-semibold text-[#A1A1AA] mb-1.5">{label}</label>
-      <div className="flex gap-2 mb-2.5">
-        <input
+    <Field label={label}>
+      <div className="mb-2.5 flex gap-2">
+        <Input
           type="text"
           value={inputValue}
           onChange={(e) => setInputValue(e.target.value)}
           onKeyDown={handleKeyDown}
           placeholder={placeholder}
-          className="admin-input flex-1 h-10 text-xs bg-[var(--admin-surface-2)] border border-white/10 rounded-[14px] text-white placeholder:text-[var(--admin-text-muted)] focus:outline-none focus:border-[var(--admin-primary)] transition-colors"
+          className="flex-1 text-[13px]"
         />
-        <button
-          type="button"
+        <Button
+          variant="secondary"
+          size="md"
           onClick={handleAdd}
           disabled={!inputValue.trim()}
-          className="px-4 py-2 bg-[var(--admin-surface)] border border-white/10 rounded-full text-xs font-bold hover:bg-[var(--admin-elevated)] disabled:opacity-40 disabled:cursor-not-allowed transition-colors text-white flex items-center gap-1 cursor-pointer"
+          className="shrink-0"
         >
           <Plus size={14} />
           Add
-        </button>
+        </Button>
       </div>
       {items.length > 0 && (
         <ul className="space-y-1.5">
           {items.map((item, i) => (
             <li
-              key={i}
-              className="flex items-start gap-2 text-xs text-white bg-[var(--admin-surface-2)] border border-white/5 px-3 py-2 rounded-[14px] group"
+              key={`${item}-${i}`}
+              className="group flex items-start gap-2 rounded-[6px] border border-[var(--admin-border)] bg-[var(--admin-surface-2)] px-3 py-2 text-[13px] text-[var(--admin-text-primary)]"
             >
-              <span className="w-1.5 h-1.5 rounded-full bg-[var(--admin-primary)] mt-1.5 shrink-0" />
-              <span className="flex-1 leading-relaxed">{item}</span>
+              <span className="mt-1.5 h-1.5 w-1.5 shrink-0 rounded-full bg-[var(--admin-primary)]" />
+              <span className="flex-1 leading-5">{item}</span>
               <button
                 type="button"
                 onClick={() => removeItem(i)}
-                className="text-[var(--admin-text-muted)] hover:text-[#FF4B55] opacity-0 group-hover:opacity-100 transition-opacity cursor-pointer"
+                className="cursor-pointer text-[var(--admin-text-muted)] opacity-0 transition-opacity hover:text-[var(--admin-danger)] group-hover:opacity-100"
+                aria-label={`Remove ${item}`}
               >
                 <X size={14} />
               </button>
@@ -2319,6 +2299,6 @@ function FormListInput({
           ))}
         </ul>
       )}
-    </div>
+    </Field>
   );
 }

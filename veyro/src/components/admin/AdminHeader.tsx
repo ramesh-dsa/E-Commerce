@@ -1,10 +1,8 @@
 "use client";
 
 import React, { useState, useRef, useEffect } from "react";
-import { motion } from "motion/react";
 import { ChevronDown, Calendar as CalendarIcon, Check } from "lucide-react";
 import type { OrderRecord } from "@/types";
-import { EASE, DUR_ENTRY, DIST } from "./motion/motion-tokens";
 import {
   AdminDateRangePicker,
   DateFilterSelection,
@@ -172,23 +170,15 @@ export function AdminHeader({
     <header className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 mb-6">
       {/* Left side: Greeting + Subtitle */}
       <div>
-        <motion.h1
-          initial={{ opacity: 0, y: DIST }}
-          animate={{ opacity: 1, y: 0 }}
-          transition={{ duration: DUR_ENTRY, ease: EASE }}
-          className="text-2xl sm:text-[28px] font-bold text-white tracking-tight leading-tight font-heading"
+        <h1
+          className="font-heading text-[24px] font-bold leading-tight tracking-[-0.01em] text-[var(--admin-text-primary)] sm:text-[28px]"
           suppressHydrationWarning
         >
           {resolvedGreeting}
-        </motion.h1>
-        <motion.p
-          initial={{ opacity: 0, y: DIST }}
-          animate={{ opacity: 1, y: 0 }}
-          transition={{ duration: DUR_ENTRY, delay: 0.08, ease: EASE }}
-          className="text-xs sm:text-[13px] text-[var(--admin-text-muted)] mt-1 font-normal"
-        >
+        </h1>
+        <p className="mt-1 text-[13px] font-normal text-[var(--admin-text-muted)]">
           {subtitle}
-        </motion.p>
+        </p>
       </div>
 
       {/* Right side: Range Select Dropdown Pill + Calendar Button */}
@@ -203,16 +193,16 @@ export function AdminHeader({
                 <button
                   type="button"
                   onClick={() => setIsQuickFilterOpen(!isQuickFilterOpen)}
-                  className="flex items-center gap-2 px-4 py-2 bg-[var(--admin-surface)] hover:bg-[var(--admin-elevated)] border border-white/5 hover:border-white/10 text-white rounded-[14px] text-xs font-medium transition-all cursor-pointer shadow-xs"
+                  className="admin-focus flex cursor-pointer items-center gap-2 rounded-[8px] border border-[var(--admin-border)] bg-[var(--admin-surface)] px-3.5 py-2 text-[13px] font-medium text-[var(--admin-text-primary)] transition-colors hover:border-[var(--admin-border-hover)] hover:bg-[var(--admin-surface-hover)]"
                   aria-expanded={isQuickFilterOpen}
                   aria-label="Select date range"
                 >
                   <span>{activeLabel}</span>
-                  <ChevronDown size={14} className="text-[#71717A]" />
+                  <ChevronDown size={14} className="text-[var(--admin-text-muted)]" />
                 </button>
 
                 {isQuickFilterOpen && (
-                  <div className="absolute right-0 top-full mt-2 w-48 bg-[var(--admin-surface)] border border-white/10 rounded-[18px] shadow-2xl p-1.5 z-50 text-xs animate-in fade-in zoom-in-95 duration-150 space-y-0.5">
+                  <div className="admin-popover absolute right-0 top-full z-50 mt-2 w-48 space-y-0.5 p-1.5 text-[13px]">
                     {quickPresets.map((preset) => {
                       const isSelected = activeLabel === preset.label;
                       return (
@@ -225,14 +215,14 @@ export function AdminHeader({
                             }
                             setIsQuickFilterOpen(false);
                           }}
-                          className={`w-full flex items-center justify-between px-3 py-2 rounded-[12px] text-left transition-colors cursor-pointer ${
+                          className={`w-full flex items-center justify-between px-3 py-2 rounded-[6px] text-left transition-colors cursor-pointer ${
                             isSelected
-                              ? "bg-[var(--admin-elevated)] text-white font-semibold"
-                              : "text-[#A1A1AA] hover:text-white hover:bg-white/5"
+                              ? "bg-[var(--admin-surface-hover)] font-semibold text-[var(--admin-text-primary)]"
+                              : "text-[var(--admin-text-muted)] hover:bg-[var(--admin-surface-hover)] hover:text-[var(--admin-text-primary)]"
                           }`}
                         >
                           <span>{preset.label}</span>
-                          {isSelected && <Check size={13} className="text-[#00F59B]" />}
+                          {isSelected && <Check size={13} className="text-[var(--admin-success)]" />}
                         </button>
                       );
                     })}
@@ -255,7 +245,7 @@ export function AdminHeader({
                   <button
                     type="button"
                     onClick={() => setIsCalendarOpen(!isCalendarOpen)}
-                    className="w-9 h-9 rounded-[14px] bg-[var(--admin-surface)] hover:bg-[var(--admin-elevated)] border border-white/5 hover:border-white/10 text-[#A1A1AA] hover:text-white flex items-center justify-center transition-all cursor-pointer shadow-xs"
+                    className="admin-focus flex h-9 w-9 cursor-pointer items-center justify-center rounded-[8px] border border-[var(--admin-border)] bg-[var(--admin-surface)] text-[var(--admin-text-muted)] transition-colors hover:border-[var(--admin-border-hover)] hover:bg-[var(--admin-surface-hover)] hover:text-[var(--admin-text-primary)]"
                     aria-label="Open Calendar Picker"
                   >
                     <CalendarIcon size={15} />
