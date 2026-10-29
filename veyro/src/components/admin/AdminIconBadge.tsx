@@ -59,8 +59,8 @@ const TONES: Record<AdminIconBadgeTone, { background: string; color: string }> =
 
 /**
  * Shared Admin Icon Badge.
- * `kpi` is a 32px rounded square with an optional soft system tint; `section`
- * stays a neutral 20px glyph so card headers keep their quiet hierarchy.
+ * Pure typographic & architectural alignment.
+ * Never renders rainbow pastel squares on KPIs or section headers.
  */
 export function AdminIconBadge({
   icon: Icon,
@@ -71,23 +71,12 @@ export function AdminIconBadge({
   iconClassName = "",
   "aria-hidden": ariaHidden = true,
 }: AdminIconBadgeProps) {
-  const isKpi = variant === "kpi";
-  const size = isKpi ? 17 : 16;
-  const palette = TONES[tone];
-
   return (
     <div
-      className={`${
-        isKpi ? "h-8 w-8 rounded-[9px]" : "h-5 w-5"
-      } flex shrink-0 items-center justify-center ${className}`}
-      style={
-        isKpi
-          ? { backgroundColor: palette.background, color: palette.color }
-          : { color: "var(--admin-text-muted)" }
-      }
+      className={`flex h-5 w-5 shrink-0 items-center justify-center text-[var(--admin-text-muted)] ${className}`}
       aria-hidden={ariaHidden}
     >
-      {Icon ? <Icon size={size} strokeWidth={1.8} className={iconClassName} /> : children}
+      {Icon ? <Icon size={16} strokeWidth={1.8} className={iconClassName} /> : children}
     </div>
   );
 }

@@ -6405,94 +6405,106 @@ export default function AdminDashboard() {
         }
       />
 
-      {/* ── 4 STAT CARDS ────────────────────────────────────────────────────── */}
-      <StaggerGroup className="grid grid-cols-2 xl:grid-cols-4 gap-3 sm:gap-4">
-        {/* Card 1: Total Revenue */}
-        <StaggerItem
-          withHover
-          className="group bg-[var(--admin-surface)] rounded-[var(--admin-radius-card)] border border-[var(--admin-border)] hover:border-[var(--admin-border-strong)] p-6 flex flex-col justify-between transition-colors duration-200 cursor-default"
-        >
-          <div>
+      {/* ── ATELIER MONOLITHIC KPI STRIP (Swiss-grid, 0% Pastel AI Slop) ── */}
+      <div className="w-full rounded-[10px] border border-[var(--admin-border)] bg-[var(--admin-surface)] overflow-hidden shadow-none mb-6">
+        <div className="grid grid-cols-2 divide-y sm:divide-y-0 sm:grid-cols-4 sm:divide-x divide-[var(--admin-border)]">
+          {/* 01: Net Revenue */}
+          <div className="p-5 flex flex-col justify-between">
             <div className="flex items-center justify-between">
-              <span className="text-[13px] font-medium text-[var(--admin-text-muted)]">Total Revenue</span>
-              <AdminIconBadge variant="kpi" tone="green" icon={IndianRupee} />
+              <span className="text-[12px] font-medium uppercase tracking-[0.05em] text-[var(--admin-text-muted)]">
+                Net Revenue
+              </span>
+              <span className="text-[10px] font-mono text-[var(--admin-text-faint)]">[INR/LOC]</span>
             </div>
-            <div className="text-[28px] font-heading font-semibold tracking-[-0.02em] text-[var(--admin-text-primary)] tracking-[-0.01em] leading-none mt-4 mb-2.5 tabular-nums">
+            <div className="my-3 text-[28px] font-heading font-semibold tracking-[-0.02em] text-[var(--admin-text-primary)] tabular-nums leading-none">
               <CountUp value={stats.totalRev} prefix="₹" />
             </div>
-          </div>
-
-          <div className="flex items-center gap-1.5 pt-1 text-xs">
-            <span className="text-[var(--admin-text-muted)] font-normal ml-0.5">
+            <div className="text-[11px] text-[var(--admin-text-muted)]">
               {dateFilter.type === "day" ? `for ${dateFilter.label}` : dateFilter.type === "all" ? "store inception to date" : "in this period"}
-            </span>
-          </div>
-        </StaggerItem>
-
-        {/* Card 2: Total Orders */}
-        <StaggerItem
-          withHover
-          className="group bg-[var(--admin-surface)] rounded-[var(--admin-radius-card)] border border-[var(--admin-border)] hover:border-[var(--admin-border-strong)] p-6 flex flex-col justify-between transition-colors duration-200 cursor-default"
-        >
-          <div>
-            <div className="flex items-center justify-between">
-              <span className="text-[13px] font-medium text-[var(--admin-text-muted)]">Total Orders</span>
-              <AdminIconBadge variant="kpi" tone="blue" icon={ShoppingCart} />
             </div>
-            <div className="text-[28px] font-heading font-semibold tracking-[-0.02em] text-[var(--admin-text-primary)] tracking-[-0.01em] leading-none mt-4 mb-2.5 tabular-nums">
+          </div>
+
+          {/* 02: Total Orders */}
+          <div className="p-5 flex flex-col justify-between">
+            <div className="flex items-center justify-between">
+              <span className="text-[12px] font-medium uppercase tracking-[0.05em] text-[var(--admin-text-muted)]">
+                Order Volume
+              </span>
+              <span className="text-[10px] font-mono text-[var(--admin-text-faint)]">[FULFILLED]</span>
+            </div>
+            <div className="my-3 text-[28px] font-heading font-semibold tracking-[-0.02em] text-[var(--admin-text-primary)] tabular-nums leading-none">
               <CountUp value={stats.totalOrd} />
             </div>
-          </div>
-
-          <div className="flex items-center gap-1.5 pt-1 text-xs">
-            <span className="text-[var(--admin-text-muted)] font-normal ml-0.5">
+            <div className="text-[11px] text-[var(--admin-text-muted)]">
               {dateFilter.type === "day" ? `orders on ${dateFilter.label}` : dateFilter.type === "all" ? "lifetime purchases" : "in this period"}
-            </span>
-          </div>
-        </StaggerItem>
-
-        {/* Card 3: Total Products */}
-        <StaggerItem
-          withHover
-          className="group bg-[var(--admin-surface)] rounded-[var(--admin-radius-card)] border border-[var(--admin-border)] hover:border-[var(--admin-border-strong)] p-6 flex flex-col justify-between transition-colors duration-200 cursor-default"
-        >
-          <div>
-            <div className="flex items-center justify-between">
-              <span className="text-[13px] font-medium text-[var(--admin-text-muted)]">Total Products</span>
-              <AdminIconBadge variant="kpi" tone="orange" icon={Package} />
             </div>
-            <div className="text-[28px] font-heading font-semibold tracking-[-0.02em] text-[var(--admin-text-primary)] tracking-[-0.01em] leading-none mt-4 mb-2.5 tabular-nums">
+          </div>
+
+          {/* 03: Active SKUs */}
+          <div className="p-5 flex flex-col justify-between">
+            <div className="flex items-center justify-between">
+              <span className="text-[12px] font-medium uppercase tracking-[0.05em] text-[var(--admin-text-muted)]">
+                Active Catalog
+              </span>
+              <span className="text-[10px] font-mono text-[var(--admin-text-faint)]">[240GSM]</span>
+            </div>
+            <div className="my-3 text-[28px] font-heading font-semibold tracking-[-0.02em] text-[var(--admin-text-primary)] tabular-nums leading-none">
               <CountUp value={stats.totalProd} />
             </div>
-          </div>
-
-          <div className="flex items-center gap-1.5 pt-1 text-xs">
-            <span className="text-[var(--admin-text-muted)] font-normal ml-0.5">active catalog</span>
-          </div>
-        </StaggerItem>
-
-        {/* Card 4: Avg. Order Value */}
-        <StaggerItem
-          withHover
-          className="group bg-[var(--admin-surface)] rounded-[var(--admin-radius-card)] border border-[var(--admin-border)] hover:border-[var(--admin-border-strong)] p-6 flex flex-col justify-between transition-colors duration-200 cursor-default"
-        >
-          <div>
-            <div className="flex items-center justify-between">
-              <span className="text-[13px] font-medium text-[var(--admin-text-muted)]">Avg. Order Value</span>
-              <AdminIconBadge variant="kpi" tone="purple" icon={BarChart3} />
+            <div className="text-[11px] text-[var(--admin-text-muted)]">
+              active archive SKUs
             </div>
-            <div className="text-[28px] font-heading font-semibold tracking-[-0.02em] text-[var(--admin-text-primary)] tracking-[-0.01em] leading-none mt-4 mb-2.5 tabular-nums">
+          </div>
+
+          {/* 04: Avg Basket Value */}
+          <div className="p-5 flex flex-col justify-between">
+            <div className="flex items-center justify-between">
+              <span className="text-[12px] font-medium uppercase tracking-[0.05em] text-[var(--admin-text-muted)]">
+                Average Basket
+              </span>
+              <span className="text-[10px] font-mono text-[var(--admin-text-faint)]">[AOV]</span>
+            </div>
+            <div className="my-3 text-[28px] font-heading font-semibold tracking-[-0.02em] text-[var(--admin-text-primary)] tabular-nums leading-none">
               <CountUp value={stats.aov} prefix="₹" />
             </div>
-          </div>
-
-          <div className="flex items-center gap-1.5 pt-1 text-xs">
-            <span className="text-[var(--admin-text-muted)] font-normal ml-0.5">
+            <div className="text-[11px] text-[var(--admin-text-muted)]">
               {dateFilter.type === "day" ? `basket avg on ${dateFilter.label}` : dateFilter.type === "all" ? "lifetime basket avg" : "in this period"}
+            </div>
+          </div>
+        </div>
+      </div>
+
+      {/* ── ATELIER TEXTILE & PRODUCTION BATCH MONITOR ── */}
+      <div className="mb-6 rounded-[10px] border border-[var(--admin-border)] bg-[var(--admin-surface)] p-4 sm:p-5">
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-3 border-b border-[var(--admin-border)]">
+          <div className="flex items-center gap-2.5">
+            <div className="h-2 w-2 rounded-full bg-[var(--admin-accent)] ring-4 ring-[var(--admin-accent-soft)]" />
+            <span className="text-[12px] font-mono uppercase tracking-[0.08em] text-[var(--admin-text-primary)] font-semibold">
+              Tirupur Mill Archive Batch Tracker
             </span>
           </div>
-        </StaggerItem>
-      </StaggerGroup>
+          <div className="flex items-center gap-3 text-[11px] font-mono text-[var(--admin-text-muted)]">
+            <span>SPEC: 240+ GSM COMBED COTTON</span>
+            <span className="text-[var(--admin-border-strong)]">|</span>
+            <span>MILL QC: 98.4% PASS</span>
+          </div>
+        </div>
+
+        <div className="grid grid-cols-1 md:grid-cols-3 gap-4 pt-4 text-[12px]">
+          <div className="flex flex-col gap-1">
+            <span className="text-[11px] text-[var(--admin-text-muted)] uppercase">Active Loom Batch</span>
+            <span className="font-medium text-[var(--admin-text-primary)]">BATCH-TYR-2026-08 (Oversized Boxy Silhouette)</span>
+          </div>
+          <div className="flex flex-col gap-1">
+            <span className="text-[11px] text-[var(--admin-text-muted)] uppercase">Knit Density & Weight</span>
+            <span className="font-medium text-[var(--admin-text-primary)]">240 GSM Single Jersey Combed Cotton</span>
+          </div>
+          <div className="flex flex-col gap-1">
+            <span className="text-[11px] text-[var(--admin-text-muted)] uppercase">Direct-to-Consumer Efficiency</span>
+            <span className="font-medium text-[var(--admin-text-primary)]">Zero Middlemen Markup (Direct Atelier)</span>
+          </div>
+        </div>
+      </div>
 
       {/* ── MIDDLE ROW: STORE PERFORMANCE (REVENUE + FULFILMENT) ───────────── */}
       <section className="grid grid-cols-1 items-stretch gap-5 lg:grid-cols-12">

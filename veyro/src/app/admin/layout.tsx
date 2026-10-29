@@ -221,18 +221,21 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
                       {active && (
                         <motion.span
                           layoutId="admin-nav-active"
-                          className="absolute inset-0 rounded-[8px] bg-[var(--admin-surface)] shadow-[var(--admin-shadow-card)]"
+                          className="absolute inset-0 rounded-[8px] bg-[var(--admin-surface)] border border-[var(--admin-border)]"
                           transition={{ type: "spring", stiffness: 420, damping: 34, mass: 0.8 }}
                           aria-hidden="true"
                         />
                       )}
+                      {active && (
+                        <span className="absolute left-1 top-2.5 bottom-2.5 w-0.5 rounded-full bg-[var(--admin-accent)] z-20" aria-hidden="true" />
+                      )}
                       <div className="relative z-10 flex h-10 w-11 shrink-0 items-center justify-center">
                         <item.icon
-                          size={19}
-                          strokeWidth={1.9}
+                          size={18}
+                          strokeWidth={2}
                           className={cn(
                             "shrink-0 transition-colors",
-                            active ? "text-[var(--admin-accent)]" : "text-[var(--admin-text-muted)]"
+                            active ? "text-[var(--admin-text-primary)]" : "text-[var(--admin-text-muted)]"
                           )}
                         />
 
