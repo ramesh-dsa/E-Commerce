@@ -92,40 +92,40 @@ export default function AdminLoginPage() {
               </span>
               <span className="flex flex-col leading-none">
                 <span className="font-heading text-[16px] font-semibold tracking-[-0.01em]">VEYRO</span>
-                <span className="mt-1 text-[11px] font-normal text-white/40">Admin Console</span>
+                <span className="mt-1 text-[11px] font-normal text-white/70">Admin Console</span>
               </span>
             </Link>
-            <span className="text-[12px] text-white/40">Store Admin</span>
+            <span className="text-[12px] text-white/70">Store Admin</span>
           </div>
 
           <div className="max-w-md">
-            <p className="mb-5 inline-flex items-center gap-2 text-[12px] font-medium text-white/55">
-              <span className="h-1.5 w-1.5 rounded-full bg-[#0071E3]" />
+            <p className="mb-5 inline-flex items-center gap-2 text-[12px] font-medium text-white/80">
+              <span className="h-1.5 w-1.5 rounded-full bg-[var(--admin-accent)]" />
               Central Store Management
             </p>
-            <h1 className="font-heading text-[34px] font-semibold leading-[1.1] tracking-[-0.025em]">
+            <h1 className="font-heading text-[34px] font-semibold leading-[1.1] tracking-[-0.025em] text-pretty">
               Everything you need to run your store.
             </h1>
-            <p className="mt-4 text-[14px] leading-6 text-white/50">
+            <p className="mt-4 text-[14px] leading-6 text-white/75 text-pretty">
               Catalogue, orders, returns and storefront sections — without the noise.
             </p>
 
             <div className="mt-10 divide-y divide-white/10 border-y border-white/10">
               {PILLARS.map((pillar) => (
                 <div key={pillar.index} className="flex items-baseline gap-5 py-4">
-                  <span className="text-[12px] tabular-nums text-white/35">
+                  <span className="text-[12px] tabular-nums text-white/70">
                     {pillar.index}
                   </span>
                   <div>
                     <p className="text-[14px] font-semibold">{pillar.title}</p>
-                    <p className="mt-0.5 text-[13px] leading-5 text-white/45">{pillar.copy}</p>
+                    <p className="mt-0.5 text-[13px] leading-5 text-white/75">{pillar.copy}</p>
                   </div>
                 </div>
               ))}
             </div>
           </div>
 
-          <div className="flex items-center justify-between text-[12px] text-white/35">
+          <div className="flex items-center justify-between text-[12px] text-white/70">
             <span>Restricted access</span>
             <span className="tabular-nums">{timeString || "LIVE"} IST</span>
           </div>

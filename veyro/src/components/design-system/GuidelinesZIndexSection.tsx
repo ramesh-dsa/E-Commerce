@@ -6,7 +6,7 @@ export function GuidelinesZIndexSection() {
     {
       tier: "Tier 5: Modals & Dialogs",
       token: "z-50",
-      accent: "border-l-rose-500 bg-rose-500/5",
+      accent: "bg-rose-500/5",
       badge: "bg-rose-100 text-rose-800 border-rose-200",
       role: "Active full overlays, authentication modal (AccountModal), system toasts (Toast.tsx), cancel order dialog",
       files: "AccountModal.tsx, CancelOrderModal.tsx, Toast.tsx",
@@ -14,7 +14,7 @@ export function GuidelinesZIndexSection() {
     {
       tier: "Tier 4: Scrims & Drawers",
       token: "z-40",
-      accent: "border-l-purple-500 bg-purple-500/5",
+      accent: "bg-purple-500/5",
       badge: "bg-purple-100 text-purple-800 border-purple-200",
       role: "Dark backdrop scrims (bg-black/85), cart slide-over drawer backdrop, wishlist panel backdrop",
       files: "CartDrawer.tsx, WishlistDrawer.tsx, ProductSearch.tsx",
@@ -22,7 +22,7 @@ export function GuidelinesZIndexSection() {
     {
       tier: "Tier 3: Sticky Application Shell",
       token: "z-30",
-      accent: "border-l-amber-500 bg-amber-500/5",
+      accent: "bg-amber-500/5",
       badge: "bg-amber-100 text-amber-800 border-amber-200",
       role: "Global sticky navigation bar (Navbar.tsx), global announcement marquee (AnnouncementBar.tsx), checkout progress header",
       files: "Navbar.tsx, AnnouncementBar.tsx, checkout/page.tsx",
@@ -30,7 +30,7 @@ export function GuidelinesZIndexSection() {
     {
       tier: "Tier 2: Popovers & Dropdowns",
       token: "z-20",
-      accent: "border-l-blue-500 bg-blue-500/5",
+      accent: "bg-blue-500/5",
       badge: "bg-blue-100 text-blue-800 border-blue-200",
       role: "Fuzzy search autocomplete suggestions, account dropdown popovers, filter trays, color selector tooltips",
       files: "ProductSearch.tsx, Navbar.tsx, ArchiveFilterSidebar.tsx",
@@ -38,7 +38,7 @@ export function GuidelinesZIndexSection() {
     {
       tier: "Tier 1: Floating Chips & Badges",
       token: "z-10",
-      accent: "border-l-emerald-500 bg-emerald-500/5",
+      accent: "bg-emerald-500/5",
       badge: "bg-emerald-100 text-emerald-800 border-emerald-200",
       role: "Product card status badges (NEW DROP, SAVE ₹500), quick-add buttons, sticky tab bars, carousel navigation arrows",
       files: "ProductCard.tsx, Badge.tsx, HeroPanel.tsx",
@@ -46,7 +46,7 @@ export function GuidelinesZIndexSection() {
     {
       tier: "Base: Document Canvas",
       token: "z-0",
-      accent: "border-l-neutral-400 bg-neutral-500/5",
+      accent: "bg-neutral-500/5",
       badge: "bg-neutral-100 text-neutral-800 border-neutral-200",
       role: "Standard document flow, catalog grid items, decorative backdrop ambient glows, watermark graphics",
       files: "page.tsx, Footer.tsx, Container.tsx",
@@ -92,7 +92,7 @@ export function GuidelinesZIndexSection() {
           {TIERS.map((tier) => (
             <div
               key={tier.token}
-              className={`p-5 rounded-2xl border border-neutral-200 border-l-4 ${tier.accent} transition-transform hover:translate-x-1 duration-200 space-y-2`}
+              className={`p-5 rounded-xl border border-neutral-200 bg-white hover:border-neutral-950 transition-colors space-y-2`}
             >
               <div className="flex flex-wrap items-center justify-between gap-2">
                 <div className="flex items-center gap-2.5">

@@ -967,7 +967,7 @@ export function CartDrawer() {
                     "SELECT ITEMS TO CHECKOUT"
                   ) : isTruckDriving ? (
                     <span className="flex items-center gap-2 text-veyro-yellow tracking-wider">
-                      <Truck size={15} className="animate-bounce" />
+                      <Truck size={15} className="animate-pulse" />
                       DISPATCHING TO CHECKOUT...
                     </span>
                   ) : (
