@@ -6949,8 +6949,8 @@ export default function AdminDashboard() {
 
             <div className="overflow-x-auto overflow-y-auto admin-scroll overscroll-x-contain flex-1 min-h-0">
               <table className="w-full table-fixed text-left border-collapse" role="table">
-                <thead className="sticky top-0 z-10 bg-[var(--admin-surface-2)] ">
-                  <tr className="border-b border-[var(--admin-border)] text-[11px] font-semibold text-[var(--admin-text-muted)] uppercase tracking-wider select-none">
+                <thead className="sticky top-0 z-10 bg-[var(--admin-surface-2)]">
+                  <tr className="border-b border-[var(--admin-border-strong)] text-[11px] font-bold text-[var(--admin-text-primary)]/80 uppercase tracking-[0.06em] select-none">
                     <th className="hidden px-3 py-3.5 text-left md:table-cell md:w-[16%] xl:w-[15%] 2xl:w-[13%]">Order ID</th>
                     <th className="hidden px-3 py-3.5 text-left 2xl:table-cell 2xl:w-[16%]">Customer</th>
                     <th className="w-[55%] px-3 py-3.5 text-left md:w-[38%] xl:w-[40%] 2xl:w-[28%]">Products</th>
