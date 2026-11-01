@@ -104,6 +104,8 @@ export interface ChartTooltipProps {
   backgroundColor?: string;
   /** Whether the tooltip box should vertically follow the hovered point Y position instead of staying pinned to top margin. Default: true */
   followPointY?: boolean;
+  /** Tooltip box placement mode: "top" floats above point, "side" offsets horizontally. Default: "top" for vertical, "side" for horizontal */
+  placement?: "top" | "side";
 }
 
 interface ChartTooltipInnerProps extends ChartTooltipProps {
@@ -138,6 +140,7 @@ const ChartTooltipInner = memo(function ChartTooltipInner({
   panelStyle,
   backgroundColor,
   followPointY = true,
+  placement: placementProp,
 }: ChartTooltipInnerProps) {
   const {
     tooltipData,
@@ -341,7 +344,9 @@ const ChartTooltipInner = memo(function ChartTooltipInner({
         containerHeight={height}
         containerRef={containerRef}
         containerWidth={width}
+        offset={14}
         panelStyle={panelStyle}
+        placement={placementProp ?? (isHorizontal ? "side" : "top")}
         springConfig={boxMotion.springConfig}
         top={isHorizontal || followPointY ? undefined : margin.top}
         visible={visible}

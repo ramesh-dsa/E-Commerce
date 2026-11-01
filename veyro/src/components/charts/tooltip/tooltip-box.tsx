@@ -46,6 +46,12 @@ export interface TooltipBoxProps {
    * Default: `var(--chart-tooltip-background)`.
    */
   backgroundColor?: string;
+  /**
+   * Placement mode:
+   * - "top": centers horizontally over crosshair and floats above the hovered point (default for vertical charts)
+   * - "side": offsets to the right/left of the cursor (default for horizontal bar charts)
+   */
+  placement?: "top" | "side";
 }
 
 /**
@@ -54,11 +60,11 @@ export interface TooltipBoxProps {
  * tokens (`border`, `--radius`) and Tailwind utilities.
  */
 const TOOLTIP_PANEL_CLASS_NAME =
-  "relative min-w-[160px] rounded-[8px] border border-[var(--admin-border-strong)] bg-[var(--admin-surface)] text-[var(--admin-text-primary)] shadow-[var(--admin-shadow-popover)] before:pointer-events-none before:absolute before:inset-0 before:rounded-[8px]";
+  "relative min-w-[160px] rounded-[10px] border border-[var(--admin-border-strong)] bg-[var(--admin-surface)] text-[var(--admin-text-primary)] shadow-[var(--admin-shadow-popover)] before:pointer-events-none before:absolute before:inset-0 before:rounded-[10px]";
 
 /** Clips content to the panel's inner radius without clipping the edge highlight. */
 const TOOLTIP_PANEL_INNER_CLASS_NAME =
-  "overflow-hidden rounded-[8px]";
+  "overflow-hidden rounded-[10px]";
 
 // Inner-only-on-visible so `useSpring` initializes at the cursor's actual x/y
 // instead of (0, 0) on first hover.
@@ -84,7 +90,7 @@ function TooltipBoxInner({
   y,
   containerWidth,
   containerHeight,
-  offset = 16,
+  offset = 14,
   className = "",
   children,
   left: leftOverride,
@@ -96,6 +102,7 @@ function TooltipBoxInner({
   panelStyle,
   backgroundColor = chartCssVars.tooltipBackground,
   container,
+  placement = "top",
 }: Omit<TooltipBoxProps, "visible" | "containerRef"> & {
   container: HTMLElement;
 }) {
@@ -103,18 +110,27 @@ function TooltipBoxInner({
   const effectiveSpring = springConfig ?? tooltipBoxSpring;
 
   const tooltipRef = useRef<HTMLDivElement>(null);
-  const tooltipWidthRef = useRef(180);
-  const tooltipHeightRef = useRef(80);
+  const tooltipWidthRef = useRef(170);
+  const tooltipHeightRef = useRef(76);
   const [staticPosition, setStaticPosition] = useState({ left: x, top: y });
 
+  const isTop = placement === "top";
   const tw = tooltipWidthRef.current;
   const th = tooltipHeightRef.current;
+
   const shouldFlipX = x + tw + offset > containerWidth;
-  const targetX = shouldFlipX ? x - offset - tw : x + offset;
-  const targetY = Math.max(
-    offset,
-    Math.min(y - th / 2, containerHeight - th - offset)
-  );
+  const targetX = isTop
+    ? Math.max(10, Math.min(x - tw / 2, containerWidth - tw - 10))
+    : shouldFlipX
+    ? x - offset - tw
+    : x + offset;
+
+  const fitsAbove = y - th - offset >= 8;
+  const targetY = isTop
+    ? fitsAbove
+      ? y - th - offset
+      : Math.min(containerHeight - th - 8, y + offset + 10)
+    : Math.max(offset, Math.min(y - th / 2, containerHeight - th - offset));
 
   const animatedLeft = useSpring(targetX, effectiveSpring);
   const animatedTop = useSpring(targetY, effectiveSpring);
@@ -141,12 +157,20 @@ function TooltipBoxInner({
     }
     const w2 = tooltipWidthRef.current;
     const h2 = tooltipHeightRef.current;
-    const flip = x + w2 + offset > containerWidth;
-    const tx = flip ? x - offset - w2 : x + offset;
-    const ty = Math.max(
-      offset,
-      Math.min(y - h2 / 2, containerHeight - h2 - offset)
-    );
+
+    const tx = isTop
+      ? Math.max(10, Math.min(x - w2 / 2, containerWidth - w2 - 10))
+      : x + w2 + offset > containerWidth
+      ? x - offset - w2
+      : x + offset;
+
+    const currentFitsAbove = y - h2 - offset >= 8;
+    const ty = isTop
+      ? currentFitsAbove
+        ? y - h2 - offset
+        : Math.min(containerHeight - h2 - 8, y + offset + 10)
+      : Math.max(offset, Math.min(y - h2 / 2, containerHeight - h2 - offset));
+
     if (!animate) {
       setStaticPosition({ left: tx, top: ty });
       return;
@@ -168,37 +192,47 @@ function TooltipBoxInner({
     animate,
     animatedLeft,
     animatedTop,
+    isTop,
   ]);
 
-  const prevFlipRef = useRef(shouldFlipX);
+  const shouldFlip = isTop ? !fitsAbove : shouldFlipX;
+  const prevFlipRef = useRef(shouldFlip);
   const [flipKey, setFlipKey] = useState(0);
 
   useEffect(() => {
-    if (prevFlipRef.current !== shouldFlipX) {
+    if (prevFlipRef.current !== shouldFlip) {
       setFlipKey((k) => k + 1);
-      prevFlipRef.current = shouldFlipX;
+      prevFlipRef.current = shouldFlip;
     }
-  }, [shouldFlipX]);
+  }, [shouldFlip]);
 
   const finalLeft = animate
     ? (leftOverride ?? animatedLeft)
     : staticPosition.left;
   const finalTop = animate ? (topOverride ?? animatedTop) : staticPosition.top;
-  const isFlipped = flippedOverride ?? shouldFlipX;
-  const transformOrigin = isFlipped ? "right top" : "left top";
+  const isFlipped = flippedOverride ?? shouldFlip;
+  const transformOrigin = isTop
+    ? fitsAbove
+      ? "bottom center"
+      : "top center"
+    : isFlipped
+    ? "right top"
+    : "left top";
 
   const panelClassName = cn(
     TOOLTIP_PANEL_CLASS_NAME,
     panelStyle?.backgroundColor === undefined &&
       backgroundColor === chartCssVars.tooltipBackground &&
-      "bg-chart-tooltip-background",
+      "bg-[var(--admin-surface,#ffffff)]",
     false
   );
-  const panelStyleResolved = {
+  const panelStyleResolved: React.CSSProperties = {
     transformOrigin,
-    ...(panelStyle?.backgroundColor === undefined && {
-      backgroundColor,
-    }),
+    backgroundColor:
+      panelStyle?.backgroundColor ??
+      (backgroundColor && backgroundColor !== chartCssVars.tooltipBackground
+        ? backgroundColor
+        : "var(--admin-surface, #ffffff)"),
     ...panelStyle,
   };
 
@@ -228,12 +262,17 @@ function TooltipBoxInner({
       transition={{ duration: 0.1 }}
     >
       <motion.div
-        animate={{ scale: 1, opacity: 1, x: 0 }}
+        animate={{ scale: 1, opacity: 1, y: 0, x: 0 }}
         className={panelClassName}
-        initial={{ scale: 0.85, opacity: 0, x: isFlipped ? 20 : -20 }}
+        initial={{
+          scale: 0.94,
+          opacity: 0,
+          y: isTop ? (fitsAbove ? 6 : -6) : 0,
+          x: !isTop ? (isFlipped ? 16 : -16) : 0,
+        }}
         key={flipKey}
         style={panelStyleResolved}
-        transition={{ type: "spring", stiffness: 300, damping: 25 }}
+        transition={{ duration: 0.18, ease: [0.16, 1, 0.3, 1] }}
       >
         <div className={TOOLTIP_PANEL_INNER_CLASS_NAME}>{children}</div>
       </motion.div>
