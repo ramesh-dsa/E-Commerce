@@ -7,8 +7,6 @@ import {
   Calendar as CalendarIcon,
   Check,
   Bell,
-  Sun,
-  Moon,
   Plus,
   Download,
   LayoutGrid,
@@ -158,19 +156,10 @@ export function AdminHeader({
   onOpenWidgetDrawer,
   rightAction,
 }: AdminHeaderProps) {
-  // Theme state
-  const [isDarkMode, setIsDarkMode] = useState(false);
-  const toggleTheme = () => {
-    setIsDarkMode((prev) => {
-      const next = !prev;
-      if (next) {
-        document.documentElement.classList.add("dark");
-      } else {
-        document.documentElement.classList.remove("dark");
-      }
-      return next;
-    });
-  };
+  // Enforce light mode strictly
+  useEffect(() => {
+    document.documentElement.classList.remove("dark");
+  }, []);
 
   // Notification popover state & filter
   const [isNotifOpen, setIsNotifOpen] = useState(false);
@@ -256,18 +245,8 @@ export function AdminHeader({
           )}
         </div>
 
-        {/* Right: Theme Toggle, Notifications, Admin Profile */}
+        {/* Right: Notifications, Admin Profile */}
         <div className="flex items-center gap-2.5 w-full md:w-auto justify-end shrink-0">
-          {/* Theme Toggle Button */}
-          <button
-            type="button"
-            onClick={toggleTheme}
-            className="flex h-10 w-10 cursor-pointer items-center justify-center rounded-[10px] border border-[var(--admin-border)] bg-[var(--admin-surface)] text-[var(--admin-text-muted)] hover:bg-[var(--admin-surface-hover)] hover:text-[var(--admin-text-primary)] transition-colors shadow-xs"
-            aria-label="Toggle theme mode"
-          >
-            {isDarkMode ? <Sun size={17} /> : <Moon size={17} />}
-          </button>
-
           {/* Notifications Bell with Unread Badge & Dropdown */}
           <div className="relative" ref={notifRef}>
             <button

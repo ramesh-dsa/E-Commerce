@@ -76,6 +76,7 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
 
   useEffect(() => {
     document.body.classList.add("admin-theme");
+    document.documentElement.classList.remove("dark");
     return () => {
       document.body.classList.remove("admin-theme");
     };
