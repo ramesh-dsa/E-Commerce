@@ -79,7 +79,7 @@ export function VisitorsByDeviceCard({
   return (
     <div
       className={cn(
-        "rounded-[18px] border border-[var(--admin-border)] bg-[var(--admin-surface)] p-4 sm:p-5 shadow-xs flex flex-col justify-between transition-all duration-200",
+        "rounded-[20px] border border-[var(--admin-border)] bg-[var(--admin-surface)] p-6 sm:p-7 shadow-xs flex flex-col justify-between transition-all duration-200 h-full",
         className
       )}
     >

@@ -319,45 +319,35 @@ export function TotalProfitChartCard({
   return (
     <div
       className={cn(
-        "rounded-[20px] border border-[var(--admin-border)] bg-[var(--admin-surface)] p-6 sm:p-7 shadow-xs flex flex-col justify-start transition-all duration-200",
+        "rounded-[20px] border border-[var(--admin-border)] bg-[var(--admin-surface)] p-6 sm:p-7 shadow-xs flex flex-col justify-between transition-all duration-200 h-full",
         className
       )}
     >
       {/* ─────────────────────────────────────────────────────────────────── */}
       {/* 1. TOP CARD HEADER: TITLE, CONTROLS & HEADLINE TELEMETRY STRIP     */}
       {/* ─────────────────────────────────────────────────────────────────── */}
-      <div className="flex flex-col gap-4 pb-5 mb-5 border-b border-[var(--admin-border)]/70">
+      <div className="flex flex-col gap-3 pb-4 mb-4 border-b border-[var(--admin-border)]/70">
         {/* Top Control Bar: Title & Horizon Descriptor + Switcher Pills */}
-        <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
+        <div className="flex flex-wrap items-center justify-between gap-3">
           <div>
-            <div className="flex items-center gap-2.5">
-              <h2 className="text-[17px] sm:text-[18px] font-bold text-[var(--admin-text-primary)] leading-tight tracking-tight">
+            <div className="flex items-center gap-2">
+              <h2 className="text-[16px] sm:text-[17px] font-bold text-[var(--admin-text-primary)] leading-tight tracking-tight">
                 Revenue Pulse
               </h2>
-              <span className="inline-flex items-center px-2.5 py-0.5 rounded-[7px] text-[11px] font-mono font-bold bg-[var(--admin-surface-2)] text-[var(--admin-text-muted)] border border-[var(--admin-border)]">
+              <span className="inline-flex items-center px-2 py-0.5 rounded-[6px] text-[10.5px] font-mono font-bold bg-[var(--admin-surface-2)] text-[var(--admin-text-muted)] border border-[var(--admin-border)]">
                 {period.toUpperCase()}
               </span>
-              <span className="text-[var(--admin-border-strong)] text-[12px] hidden md:inline">·</span>
-              <span className="text-[12.5px] font-medium text-[var(--admin-text-muted)] hidden md:inline">
-                {horizonDescriptor.horizon}
-              </span>
             </div>
-            <p className="text-[12px] text-[var(--admin-text-muted)] mt-1">
-              Net revenue trajectory and order volume over time
+            <p className="text-[11.5px] text-[var(--admin-text-muted)] mt-0.5">
+              Net revenue trajectory & order volume
             </p>
           </div>
 
           {/* Unified Executive Controls Cluster */}
-          <div className="flex flex-wrap items-center gap-2 sm:gap-2.5">
-            {/* Live Anchor Timestamp Indicator */}
-            <div className="hidden lg:flex items-center gap-1.5 text-[11px] text-[var(--admin-text-muted)] font-medium mr-1.5">
-              <span className="w-1.5 h-1.5 rounded-full bg-emerald-500/80 animate-pulse" />
-              <span>Oct 31, 2026</span>
-            </div>
-
+          <div className="flex flex-wrap items-center gap-2">
             {/* Metric Mode Switcher: Revenue vs Orders */}
             <div
-              className="inline-flex items-center rounded-[9px] bg-[var(--admin-surface-2)] p-1 border border-[var(--admin-border)] text-[12px] font-semibold select-none"
+              className="inline-flex items-center rounded-[8px] bg-[var(--admin-surface-2)] p-0.5 border border-[var(--admin-border)] text-[11.5px] font-semibold select-none"
               role="group"
               aria-label="Revenue pulse metric mode"
             >
@@ -365,7 +355,7 @@ export function TotalProfitChartCard({
                 type="button"
                 onClick={() => setMetricMode("revenue")}
                 className={cn(
-                  "cursor-pointer rounded-[7px] px-3 py-1.5 transition-all text-[12px] focus-visible:ring-1 focus-visible:ring-[var(--admin-primary)] focus-visible:outline-hidden",
+                  "cursor-pointer rounded-[6px] px-2.5 py-1 transition-all text-[11.5px] focus-visible:ring-1 focus-visible:ring-[var(--admin-primary)] focus-visible:outline-hidden",
                   metricMode === "revenue"
                     ? "bg-[var(--admin-surface)] font-bold text-[var(--admin-primary)] shadow-xs"
                     : "text-[var(--admin-text-muted)] hover:text-[var(--admin-text-primary)] font-medium"
@@ -378,7 +368,7 @@ export function TotalProfitChartCard({
                 type="button"
                 onClick={() => setMetricMode("orders")}
                 className={cn(
-                  "cursor-pointer rounded-[7px] px-3 py-1.5 transition-all text-[12px] focus-visible:ring-1 focus-visible:ring-[var(--admin-primary)] focus-visible:outline-hidden",
+                  "cursor-pointer rounded-[6px] px-2.5 py-1 transition-all text-[11.5px] focus-visible:ring-1 focus-visible:ring-[var(--admin-primary)] focus-visible:outline-hidden",
                   metricMode === "orders"
                     ? "bg-[var(--admin-surface)] font-bold text-[var(--admin-primary)] shadow-xs"
                     : "text-[var(--admin-text-muted)] hover:text-[var(--admin-text-primary)] font-medium"
@@ -389,12 +379,9 @@ export function TotalProfitChartCard({
               </button>
             </div>
 
-            {/* Subtle Vertical Divider */}
-            <div className="h-5 w-px bg-[var(--admin-border)] hidden sm:block" />
-
             {/* Period Selector Tabs: 7D, 30D, 90D, 1Y */}
             <div
-              className="inline-flex items-center rounded-[9px] bg-[var(--admin-surface-2)] p-1 border border-[var(--admin-border)] text-[12px] font-semibold select-none"
+              className="inline-flex items-center rounded-[8px] bg-[var(--admin-surface-2)] p-0.5 border border-[var(--admin-border)] text-[11.5px] font-semibold select-none"
               role="group"
               aria-label="Profit chart period"
             >
@@ -413,7 +400,7 @@ export function TotalProfitChartCard({
                     type="button"
                     onClick={() => handlePeriodClick(tab.id)}
                     className={cn(
-                      "cursor-pointer rounded-[7px] px-3 py-1.5 transition-all text-[12px] focus-visible:ring-1 focus-visible:ring-[var(--admin-primary)] focus-visible:outline-hidden",
+                      "cursor-pointer rounded-[6px] px-2.5 py-1 transition-all text-[11.5px] focus-visible:ring-1 focus-visible:ring-[var(--admin-primary)] focus-visible:outline-hidden",
                       isActive
                         ? "bg-[var(--admin-surface)] font-bold text-[var(--admin-primary)] shadow-xs"
                         : "text-[var(--admin-text-muted)] hover:text-[var(--admin-text-primary)] font-medium"
@@ -430,27 +417,27 @@ export function TotalProfitChartCard({
             <button
               type="button"
               onClick={() => setShowGridlines((prev) => !prev)}
-              className="p-1.5 rounded-[7px] text-[var(--admin-text-muted)] hover:text-[var(--admin-text-primary)] hover:bg-[var(--admin-surface-2)] transition-colors cursor-pointer ml-0.5"
+              className="p-1.5 rounded-[7px] text-[var(--admin-text-muted)] hover:text-[var(--admin-text-primary)] hover:bg-[var(--admin-surface-2)] transition-colors cursor-pointer"
               title="Toggle chart gridlines"
               aria-label="Toggle chart gridlines"
             >
-              <MoreHorizontal size={15} />
+              <MoreHorizontal size={14} />
             </button>
           </div>
         </div>
 
         {/* Second Row: Authentic Financial Headline & Velocity Context */}
-        <div className="flex flex-wrap items-baseline justify-between gap-y-3 pt-1">
-          <div className="flex flex-wrap items-baseline gap-3.5 sm:gap-4">
+        <div className="flex flex-wrap items-baseline justify-between gap-y-2 pt-0.5">
+          <div className="flex items-baseline gap-3">
             {/* Primary Headline Figure */}
-            <span className="font-heading text-[32px] sm:text-[36px] font-extrabold tracking-tight text-[var(--admin-text-primary)] leading-none tabular-nums">
+            <span className="font-heading text-[26px] sm:text-[30px] font-extrabold tracking-tight text-[var(--admin-text-primary)] leading-none tabular-nums">
               <CountUp value={activeMetric.value} prefix={activeMetric.prefix} />
             </span>
 
             {/* Period Growth Delta Pill */}
             <span
               className={cn(
-                "inline-flex items-center gap-1 rounded-full px-2.5 py-0.5 text-[11.5px] font-bold border transition-colors",
+                "inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-[11px] font-bold border transition-colors",
                 activeMetric.positive
                   ? "bg-emerald-50 text-emerald-600 border-emerald-200/50"
                   : "bg-rose-50 text-rose-600 border-rose-200/50"
@@ -458,23 +445,19 @@ export function TotalProfitChartCard({
               aria-label={`Revenue delta: ${activeMetric.growthPct} percent`}
             >
               {activeMetric.positive ? (
-                <TrendingUp size={12} strokeWidth={2.8} />
+                <TrendingUp size={11} strokeWidth={2.8} />
               ) : (
-                <TrendingDown size={12} strokeWidth={2.8} />
+                <TrendingDown size={11} strokeWidth={2.8} />
               )}
               <span>
                 {activeMetric.positive ? "+" : ""}
                 {activeMetric.growthPct}%
               </span>
             </span>
-
-            <span className="text-[12px] text-[var(--admin-text-muted)] font-medium">
-              vs. last period
-            </span>
           </div>
 
-          {/* Secondary Velocity Telemetry Indicators */}
-          <div className="flex items-center gap-3 sm:gap-4 text-[12px] text-[var(--admin-text-muted)]">
+          {/* Secondary Telemetry */}
+          <div className="flex items-center gap-2.5 text-[11.5px] text-[var(--admin-text-muted)]">
             <span>
               Daily avg:{" "}
               <strong className="font-semibold text-[var(--admin-text-primary)]">
@@ -486,13 +469,6 @@ export function TotalProfitChartCard({
               Peak:{" "}
               <strong className="font-semibold text-[var(--admin-text-primary)]">
                 {activeMetric.peakValue}
-              </strong>
-            </span>
-            <span className="text-[var(--admin-border-strong)] hidden sm:inline">·</span>
-            <span className="hidden sm:inline">
-              {activeMetric.secondaryLabel}:{" "}
-              <strong className="font-semibold text-[var(--admin-text-primary)]">
-                {activeMetric.secondaryValue}
               </strong>
             </span>
           </div>
@@ -516,9 +492,9 @@ export function TotalProfitChartCard({
 
         <AreaChart
           data={chartData}
-          aspectRatio="3.2 / 1"
-          className="min-h-[260px] sm:min-h-[300px]"
-          margin={{ top: 38, right: 24, bottom: 38, left: 52 }}
+          aspectRatio="2.2 / 1"
+          className="min-h-[220px] sm:min-h-[250px] w-full"
+          margin={{ top: 28, right: 18, bottom: 34, left: 44 }}
           animationDuration={900}
           animationEasing="cubic-bezier(0.22, 1, 0.36, 1)"
           revealSignature={revealSignature}

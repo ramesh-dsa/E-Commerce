@@ -1522,14 +1522,11 @@ export default function AdminDashboard() {
   const [activeWidgetIds, setActiveWidgetIds] = useState<string[]>([
     "dashboard_overview",
     "visitors_by_device",
-    "orders_performance",
-    "trend_analysis",
-    "inventory_health",
   ]);
 
   useEffect(() => {
     try {
-      const saved = localStorage.getItem("veyro_admin_active_widgets");
+      const saved = localStorage.getItem("veyro_admin_active_widgets_v3");
       if (saved) {
         const parsed = JSON.parse(saved);
         if (Array.isArray(parsed) && parsed.length > 0) {
@@ -1924,16 +1921,14 @@ export default function AdminDashboard() {
     return list;
   }, [dateFilteredOrders, recentOrdersStatusFilter, selectedStatusFilter, searchQuery]);
 
-  const RECENT_ORDERS_PAGE_SIZE = 10;
+  const RECENT_ORDERS_PAGE_SIZE = 5;
   const TOP_PRODUCTS_VISIBLE = 10;
   const totalRecentOrdersPages = Math.max(1, Math.ceil(allFilteredRecentOrders.length / RECENT_ORDERS_PAGE_SIZE));
 
-  // Current page displayed orders
+  // Current page displayed orders (clean 5-order preview on overview dashboard)
   const displayedOrders = useMemo(() => {
-    const safePage = Math.min(recentOrdersPage, totalRecentOrdersPages);
-    const start = (safePage - 1) * RECENT_ORDERS_PAGE_SIZE;
-    return allFilteredRecentOrders.slice(start, start + RECENT_ORDERS_PAGE_SIZE);
-  }, [allFilteredRecentOrders, recentOrdersPage, totalRecentOrdersPages]);
+    return allFilteredRecentOrders.slice(0, 5);
+  }, [allFilteredRecentOrders]);
 
   // Financial & operational metrics for the active orders period
   const recentOrdersMetrics = useMemo(() => {
@@ -2208,33 +2203,35 @@ export default function AdminDashboard() {
         )}
       </AnimatePresence>
 
-      {/* ── LAYER 2: TOTAL PROFIT HERO ANALYTICS WORKBENCH (FULL WIDTH) ────── */}
-      <section className="w-full">
+      {/* ── ROW 2: 2-COLUMN HERO ROW (REVENUE PULSE + VISITORS BY DEVICE) ────── */}
+      <section className="grid grid-cols-1 lg:grid-cols-2 gap-6 items-stretch">
         <TotalProfitChartCard
           orders={orders}
           dateFilter={dateFilter}
           activePeriod={chartPeriod as any}
           onPeriodChange={(p) => setChartPeriod(p as any)}
+          className="h-full"
         />
+
+        {activeWidgetIds.includes("visitors_by_device") && (
+          <VisitorsByDeviceCard className="h-full" />
+        )}
       </section>
 
-      {/* ── LAYER 3: DYNAMIC MODULAR WIDGETS BENTO ROW (AUTO-REFLOWING GRID) ── */}
+      {/* ── DYNAMIC MODULAR WIDGETS (OFF BY DEFAULT; ACTIVATED VIA ADD WIDGET DRAWER) ── */}
       {(() => {
-        const activeWidgets = [
-          activeWidgetIds.includes("visitors_by_device") && "visitors_by_device",
+        const secondaryWidgets = [
           activeWidgetIds.includes("orders_performance") && "orders_performance",
           activeWidgetIds.includes("trend_analysis") && "trend_analysis",
           activeWidgetIds.includes("inventory_health") && "inventory_health",
         ].filter(Boolean) as string[];
 
-        if (activeWidgets.length === 0) return null;
+        if (secondaryWidgets.length === 0) return null;
 
         const gridColClass =
-          activeWidgets.length === 4
-            ? "grid-cols-1 md:grid-cols-2 2xl:grid-cols-4"
-            : activeWidgets.length === 3
+          secondaryWidgets.length === 3
             ? "grid-cols-1 md:grid-cols-3"
-            : activeWidgets.length === 2
+            : secondaryWidgets.length === 2
             ? "grid-cols-1 md:grid-cols-2"
             : "grid-cols-1 md:grid-cols-2 lg:grid-cols-3";
 
@@ -2244,128 +2241,60 @@ export default function AdminDashboard() {
             className={cn("grid gap-6", gridColClass)}
             transition={{ duration: 0.28, ease: [0.16, 1, 0.3, 1] }}
           >
-            {/* Modular Card A: Visitors by Device */}
-            <AnimatePresence>
-              {activeWidgetIds.includes("visitors_by_device") && (
-                <motion.div
-                  layout
-                  key="widget-visitors-device"
-                  initial={{ opacity: 0, scale: 0.98, y: 8 }}
-                  animate={{ opacity: 1, scale: 1, y: 0 }}
-                  exit={{ opacity: 0, scale: 0.98, y: -8 }}
-                  transition={{ duration: 0.24, ease: [0.16, 1, 0.3, 1] }}
+            {activeWidgetIds.includes("orders_performance") && (
+              <motion.div layout key="widget-orders-performance" className="h-full">
+                <MostActiveDaysCard orders={orders} className="h-full" />
+              </motion.div>
+            )}
+            {activeWidgetIds.includes("trend_analysis") && (
+              <motion.div layout key="widget-trend-analysis" className="h-full">
+                <RepeatCustomerRateCard
+                  orders={orders}
+                  stats={stats}
+                  selectedStatus={selectedStatusFilter}
+                  onSelectStatus={(status) => setSelectedStatusFilter(status)}
                   className="h-full"
-                >
-                  <VisitorsByDeviceCard className="h-full" />
-                </motion.div>
-              )}
-            </AnimatePresence>
-
-            {/* Modular Card B: Most Active Days Bar Chart */}
-            <AnimatePresence>
-              {activeWidgetIds.includes("orders_performance") && (
-                <motion.div
-                  layout
-                  key="widget-orders-performance"
-                  initial={{ opacity: 0, scale: 0.98, y: 8 }}
-                  animate={{ opacity: 1, scale: 1, y: 0 }}
-                  exit={{ opacity: 0, scale: 0.98, y: -8 }}
-                  transition={{ duration: 0.24, ease: [0.16, 1, 0.3, 1] }}
+                />
+              </motion.div>
+            )}
+            {activeWidgetIds.includes("inventory_health") && (
+              <motion.div layout key="widget-inventory-health" className="h-full">
+                <InventoryHealthCard
+                  products={unifiedProducts}
                   className="h-full"
-                >
-                  <MostActiveDaysCard orders={orders} className="h-full" />
-                </motion.div>
-              )}
-            </AnimatePresence>
-
-            {/* Modular Card C: Repeat Customer Rate Radial Gauge */}
-            <AnimatePresence>
-              {activeWidgetIds.includes("trend_analysis") && (
-                <motion.div
-                  layout
-                  key="widget-trend-analysis"
-                  initial={{ opacity: 0, scale: 0.98, y: 8 }}
-                  animate={{ opacity: 1, scale: 1, y: 0 }}
-                  exit={{ opacity: 0, scale: 0.98, y: -8 }}
-                  transition={{ duration: 0.24, ease: [0.16, 1, 0.3, 1] }}
-                  className="h-full"
-                >
-                  <RepeatCustomerRateCard
-                    orders={orders}
-                    stats={stats}
-                    selectedStatus={selectedStatusFilter}
-                    onSelectStatus={(status) => setSelectedStatusFilter(status)}
-                    className="h-full"
-                  />
-                </motion.div>
-              )}
-            </AnimatePresence>
-
-            {/* Modular Card D: Inventory Health Telemetry */}
-            <AnimatePresence>
-              {activeWidgetIds.includes("inventory_health") && (
-                <motion.div
-                  layout
-                  key="widget-inventory-health"
-                  initial={{ opacity: 0, scale: 0.98, y: 8 }}
-                  animate={{ opacity: 1, scale: 1, y: 0 }}
-                  exit={{ opacity: 0, scale: 0.98, y: -8 }}
-                  transition={{ duration: 0.24, ease: [0.16, 1, 0.3, 1] }}
-                  className="h-full"
-                >
-                  <InventoryHealthCard
-                    products={unifiedProducts}
-                    className="h-full"
-                    onRestockProduct={(p) => {
-                      const found = activeTopProducts.find((tp) => tp.id === p.id);
-                      if (found) setSelectedTopProduct(found);
-                      else setIsAllProductsModalOpen(true);
-                    }}
-                  />
-                </motion.div>
-              )}
-            </AnimatePresence>
+                  onRestockProduct={(p) => {
+                    const found = activeTopProducts.find((tp) => tp.id === p.id);
+                    if (found) setSelectedTopProduct(found);
+                    else setIsAllProductsModalOpen(true);
+                  }}
+                />
+              </motion.div>
+            )}
           </motion.section>
         );
       })()}
 
-      {/* ── LAYER 4: BEST SELLING PRODUCTS LEADERBOARD (FULL WIDTH) ─────────── */}
-      <section className="w-full">
-        <BestSellingProductsTable
-          products={activeTopProducts}
-          onSelectProduct={(p) => setSelectedTopProduct(p)}
-          onExportCSV={() => downloadAllProductsCSV(activeTopProducts, topProductsTimeframe)}
-          onViewAll={() => setIsAllProductsModalOpen(true)}
-        />
-      </section>
-
-      {/* ── RECENT ORDERS MANAGER ────────────────────────────────────────────── */}
+      {/* ── RECENT ORDERS MANAGER (CLEAN 5-ORDER DASHBOARD PREVIEW) ────────────── */}
       <section className="w-full">
         {/* Recent Orders Table */}
         <div className="admin-card rounded-[20px] flex flex-col overflow-hidden">
           <div className="flex-1 flex flex-col min-h-0">
             {/* Header */}
-            <div className="flex items-center justify-between p-6 sm:p-7 pb-4">
+            <div className="flex items-center justify-between p-6 sm:p-7 pb-4 border-b border-[var(--admin-border)]">
               <div className="flex items-center gap-3 min-w-0">
                 <AdminIconBadge variant="section" icon={ShoppingCart} />
                 <div className="min-w-0">
-                  <h2 className="text-[18px] font-bold text-[var(--admin-text-primary)] leading-tight tracking-tight">
+                  <h2 className="text-[17px] sm:text-[18px] font-bold text-[var(--admin-text-primary)] leading-tight tracking-tight">
                     Recent Orders
                   </h2>
-                  <p className="text-[12.5px] text-[var(--admin-text-muted)] font-normal mt-1 flex items-center gap-1.5 truncate">
-                    <CalendarDays size={13} className="text-[var(--admin-text-muted)] shrink-0" />
-                    <span className="truncate">
-                      {dateFilter.type === "day"
-                        ? `${allFilteredRecentOrders.length} ${allFilteredRecentOrders.length === 1 ? "order" : "orders"} on ${dateFilter.label}`
-                        : dateFilter.type === "custom"
-                        ? `${allFilteredRecentOrders.length} orders · ${dateFilter.startDate} to ${dateFilter.endDate}`
-                        : `${allFilteredRecentOrders.length} latest orders`}
-                    </span>
+                  <p className="text-[12px] text-[var(--admin-text-muted)] font-normal mt-0.5 flex items-center gap-1.5 truncate">
+                    <CalendarDays size={12} className="text-[var(--admin-text-muted)] shrink-0" />
+                    <span>Showing 5 latest orders placed</span>
                   </p>
                 </div>
               </div>
 
-              <div className="flex items-center gap-2.5 shrink-0">
+              <div className="flex items-center gap-2 shrink-0">
                 <button
                   type="button"
                   onClick={() => setIsAllOrdersModalOpen(true)}
@@ -2383,196 +2312,6 @@ export default function AdminDashboard() {
                 </Link>
               </div>
             </div>
-
-            {/* Recent Orders Status & Date Controls Bar */}
-            <div className="flex flex-wrap items-center justify-between gap-3 px-6 sm:px-7 pb-4 border-b border-[var(--admin-border)]">
-              {/* Status Filter Chips */}
-              <div className="flex items-center gap-1.5 overflow-x-auto no-scrollbar">
-                {["All", "Delivered", "Processing", "Shipped", "Returned"].map((status) => {
-                  const isActive = recentOrdersStatusFilter === status;
-                  return (
-                    <button
-                      key={status}
-                      type="button"
-                      onClick={() => setRecentOrdersStatusFilter(status)}
-                      className={`h-9 px-4 rounded-[9px] text-[12.5px] font-semibold transition-colors cursor-pointer whitespace-nowrap flex items-center justify-center shrink-0 ${
-                        isActive
-                          ? "bg-[var(--admin-surface-hover)] text-[var(--admin-text-primary)] font-bold border border-[var(--admin-border-strong)] shadow-xs"
-                          : "text-[var(--admin-text-muted)] hover:text-[var(--admin-text-primary)] hover:bg-[var(--admin-surface-hover)] border border-transparent font-medium"
-                      }`}
-                    >
-                      {status}
-                    </button>
-                  );
-                })}
-              </div>
-
-              {/* Date Scope Control: Compact Date Range Picker */}
-              <div className="flex items-center gap-2">
-                <AdminDateRangePicker
-                  currentFilter={dateFilter}
-                  onSelectFilter={(newFilter) => {
-                    setDateFilter(newFilter);
-                    triggerToast(`Filter applied: ${newFilter.label}`, "info");
-                  }}
-                  orders={orders}
-                  compact={true}
-                  align="right"
-                  customTriggerLabel={
-                    dateFilter.type === "day"
-                      ? `Day: ${dateFilter.singleDay || dateFilter.startDate}`
-                      : dateFilter.type === "custom"
-                      ? `${dateFilter.startDate.slice(5)} → ${dateFilter.endDate.slice(5)}`
-                      : "All-Time to date"
-                  }
-                />
-              </div>
-            </div>
-
-            {/* ── HIGH-DETAIL DATE SCOPE & DAY-WISE NAVIGATION HUB ── */}
-            {dateFilter.type === "day" ? (
-              <div className="mx-5 sm:mx-6 my-2.5 p-3 rounded-[8px] bg-[var(--admin-surface-2)] border border-[var(--admin-border)] flex flex-col gap-2.5 animate-in fade-in duration-150">
-                <div className="flex items-center justify-between gap-2 flex-wrap">
-                  <div className="flex items-center gap-2 min-w-0">
-                    <span className="w-2 h-2 rounded-full bg-[var(--admin-info)] shrink-0" />
-                    <span className="text-xs text-[var(--admin-text-primary)] font-bold truncate">
-                      Day-Wise Breakdown:{" "}
-                      <span className="text-[var(--admin-text-muted)] underline decoration-white/20 font-medium">
-                        {dateFilter.label}
-                      </span>
-                    </span>
-                    <span className="text-[11px] text-[var(--admin-text-primary)] bg-[var(--admin-surface-hover)] font-bold px-2 py-0.5 rounded-full border border-[var(--admin-border-strong)] shrink-0">
-                      {allFilteredRecentOrders.length} {allFilteredRecentOrders.length === 1 ? "order" : "orders"} • ₹{recentOrdersMetrics.totalRev.toLocaleString("en-IN")}
-                    </span>
-                  </div>
-
-                  {/* Day Stepper & Till Date Reset */}
-                  <div className="flex items-center gap-1.5 shrink-0">
-                    <button
-                      type="button"
-                      onClick={() => handleStepDay("prev")}
-                      disabled={currentDayIndex >= availableOrderDays.length - 1}
-                      className="admin-focus flex cursor-pointer items-center gap-1 rounded-[6px] border border-[var(--admin-border-strong)] bg-[var(--admin-surface)] px-2.5 py-1 text-[11px] font-medium text-[var(--admin-text-primary)] transition-colors hover:bg-[var(--admin-surface-hover)] disabled:pointer-events-none disabled:opacity-35"
-                      title="Step to earlier date with orders"
-                    >
-                      <ChevronLeft size={12} />
-                      <span>Earlier Day</span>
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => handleStepDay("next")}
-                      disabled={currentDayIndex <= 0}
-                      className="admin-focus flex cursor-pointer items-center gap-1 rounded-[6px] border border-[var(--admin-border-strong)] bg-[var(--admin-surface)] px-2.5 py-1 text-[11px] font-medium text-[var(--admin-text-primary)] transition-colors hover:bg-[var(--admin-surface-hover)] disabled:pointer-events-none disabled:opacity-35"
-                      title="Step to more recent date"
-                    >
-                      <span>Next Day</span>
-                      <ChevronRight size={12} />
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => {
-                        setDateFilter({
-                          type: "all",
-                          label: "All-Time to date",
-                          startDate: "2026-01-01",
-                          endDate: todayIso,
-                        });
-                        triggerToast("Restored all-time order history", "info");
-                      }}
-                      className="ml-1 text-[11px] font-bold text-[var(--admin-text-primary)] hover:underline cursor-pointer"
-                    >
-                      View All-Time
-                    </button>
-                  </div>
-                </div>
-
-                {/* Quick Day Selector Pills */}
-                <div className="flex items-center gap-1.5 overflow-x-auto no-scrollbar pt-0.5">
-                  <span className="text-[11px] uppercase tracking-wider font-bold text-[var(--admin-text-muted)] shrink-0 mr-1">
-                    Select Day:
-                  </span>
-                  {availableOrderDays.map((dayItem) => {
-                    const isSelected = (dateFilter.singleDay || dateFilter.startDate) === dayItem.date;
-                    return (
-                      <button
-                        key={dayItem.date}
-                        type="button"
-                        onClick={() => {
-                          setDateFilter({
-                            type: "day",
-                            label: dayItem.label,
-                            startDate: dayItem.date,
-                            endDate: dayItem.date,
-                            singleDay: dayItem.date,
-                          });
-                          triggerToast(`Selected ${dayItem.label} (${dayItem.count} ${dayItem.count === 1 ? "order" : "orders"})`, "info");
-                        }}
-                        className={`flex shrink-0 cursor-pointer items-center gap-1.5 whitespace-nowrap rounded-[6px] border px-2.5 py-1 text-[11px] transition-colors ${
-                          isSelected
-                            ? "bg-[var(--admin-elevated)] text-[var(--admin-text-primary)] font-bold border-[var(--admin-border-strong)]"
-                            : "bg-[var(--admin-surface)] hover:bg-[var(--admin-surface-hover)] text-[var(--admin-text-muted)] hover:text-[var(--admin-text-primary)] border-[var(--admin-border)]"
-                        }`}
-                      >
-                        <span>{dayItem.label}</span>
-                        <span
-                          className={`px-1.5 py-0.2 rounded-full text-[11px] font-bold ${
-                            isSelected ? "bg-[var(--admin-surface-hover)] text-[var(--admin-text-primary)]" : "bg-[var(--admin-surface-hover)] text-[var(--admin-text-muted)]"
-                          }`}
-                        >
-                          {dayItem.count}
-                        </span>
-                        <span className={`text-[11px] ${isSelected ? "text-[var(--admin-text-muted)]" : "text-[var(--admin-text-muted)]"}`}>
-                          ₹{Math.round(dayItem.totalRevenue).toLocaleString("en-IN")}
-                        </span>
-                      </button>
-                    );
-                  })}
-                </div>
-              </div>
-            ) : dateFilter.type === "custom" ? (
-              <div className="mx-5 sm:mx-6 my-2 px-3.5 py-2 rounded-[8px] bg-[var(--admin-surface-2)] border border-[var(--admin-border)] flex items-center justify-between text-xs text-[var(--admin-text-muted)] animate-in fade-in duration-150">
-                <div className="flex items-center gap-2">
-                  <CalendarDays size={13} className="text-[var(--admin-text-primary)] shrink-0" />
-                  <span>
-                    <strong className="text-[var(--admin-text-primary)]">Custom Date Range:</strong> {dateFilter.startDate} → {dateFilter.endDate} ({allFilteredRecentOrders.length} orders found • ₹{recentOrdersMetrics.totalRev.toLocaleString("en-IN")})
-                  </span>
-                </div>
-                <button
-                  type="button"
-                  onClick={() => {
-                    setDateFilter({
-                      type: "all",
-                      label: "All-Time to date",
-                      startDate: "2026-01-01",
-                      endDate: todayIso,
-                    });
-                    triggerToast("Reset to All-Time to date", "info");
-                  }}
-                  className="text-[var(--admin-text-primary)] hover:text-[var(--admin-text-primary)] font-bold hover:underline cursor-pointer flex items-center gap-1 shrink-0 ml-2"
-                >
-                  <span>Reset to All-Time</span>
-                  <RotateCcw size={11} />
-                </button>
-              </div>
-            ) : null}
-
-            {/* Active Search & Filter Banner */}
-            {searchQuery.trim() && (
-              <div className="mx-5 sm:mx-6 my-2.5 p-2.5 rounded-[8px] bg-[var(--admin-surface-2)] border border-[var(--admin-border)] flex items-center justify-between text-xs text-[var(--admin-text-muted)] animate-in fade-in duration-150">
-                <div className="flex items-center gap-2">
-                  <Search size={13} className="text-[var(--admin-text-primary)] shrink-0" />
-                  <span>
-                    Showing orders matching <strong className="font-semibold text-[var(--admin-text-primary)]">&quot;{searchQuery}&quot;</strong> ({allFilteredRecentOrders.length} {allFilteredRecentOrders.length === 1 ? "order" : "orders"} found)
-                  </span>
-                </div>
-                <button
-                  onClick={() => setSearchQuery("")}
-                  className="text-[var(--admin-text-primary)] hover:text-[var(--admin-text-primary)] font-semibold flex items-center gap-1 cursor-pointer hover:underline"
-                >
-                  <X size={12} /> Clear search
-                </button>
-              </div>
-            )}
 
             <div className="overflow-x-auto overflow-y-auto admin-scroll overscroll-x-contain flex-1 min-h-0">
               <table className="w-full table-fixed text-left border-collapse" role="table">
@@ -2780,61 +2519,21 @@ export default function AdminDashboard() {
             <div className="flex items-center gap-2 text-xs text-[var(--admin-text-muted)] font-medium">
               <span className="w-1.5 h-1.5 rounded-full bg-[var(--admin-primary)] shrink-0" />
               <span>
-                Showing{" "}
-                <strong className="text-[var(--admin-text-primary)] font-semibold">
-                  {allFilteredRecentOrders.length === 0 ? 0 : (recentOrdersPage - 1) * RECENT_ORDERS_PAGE_SIZE + 1}
-                </strong>
-                –
-                <strong className="text-[var(--admin-text-primary)] font-semibold">
-                  {Math.min(recentOrdersPage * RECENT_ORDERS_PAGE_SIZE, allFilteredRecentOrders.length)}
-                </strong>{" "}
-                of <strong className="text-[var(--admin-text-primary)] font-semibold">{allFilteredRecentOrders.length}</strong> orders
+                Showing 5 most recent orders of{" "}
+                <strong className="text-[var(--admin-text-primary)] font-semibold">{orders.length}</strong> total orders
               </span>
             </div>
 
-            {/* Right: Pagination + Quick Actions */}
+            {/* Right: Hub link + Quick Actions */}
             <div className="flex items-center gap-3">
-              {/* Pagination controls */}
-              {totalRecentOrdersPages > 1 && (
-                <div className="flex items-center gap-1">
-                  <button
-                    type="button"
-                    onClick={() => setRecentOrdersPage((p) => Math.max(1, p - 1))}
-                    disabled={recentOrdersPage === 1}
-                    className="w-7 h-7 rounded-[8px] border border-[var(--admin-border-strong)] text-[var(--admin-text-muted)] hover:text-[var(--admin-text-primary)] hover:bg-[var(--admin-surface-hover)] disabled:opacity-25 disabled:pointer-events-none flex items-center justify-center transition-colors cursor-pointer"
-                    title="Previous Page"
-                  >
-                    <ChevronLeft size={13} />
-                  </button>
-                  {Array.from({ length: totalRecentOrdersPages }).map((_, i) => {
-                    const pageNum = i + 1;
-                    const isActive = recentOrdersPage === pageNum;
-                    return (
-                      <button
-                        key={pageNum}
-                        type="button"
-                        onClick={() => setRecentOrdersPage(pageNum)}
-                        className={`w-7 h-7 rounded-[8px] text-xs font-semibold flex items-center justify-center transition-all cursor-pointer ${
-                          isActive
-                            ? "bg-[var(--admin-elevated)] text-[var(--admin-text-primary)] border border-[var(--admin-border-strong)] font-bold "
-                            : "text-[var(--admin-text-muted)] hover:text-[var(--admin-text-primary)] hover:bg-[var(--admin-surface-hover)]"
-                        }`}
-                      >
-                        {pageNum}
-                      </button>
-                    );
-                  })}
-                  <button
-                    type="button"
-                    onClick={() => setRecentOrdersPage((p) => Math.min(totalRecentOrdersPages, p + 1))}
-                    disabled={recentOrdersPage === totalRecentOrdersPages}
-                    className="w-7 h-7 rounded-[8px] border border-[var(--admin-border-strong)] text-[var(--admin-text-muted)] hover:text-[var(--admin-text-primary)] hover:bg-[var(--admin-surface-hover)] disabled:opacity-25 disabled:pointer-events-none flex items-center justify-center transition-colors cursor-pointer"
-                    title="Next Page"
-                  >
-                    <ChevronRight size={13} />
-                  </button>
-                </div>
-              )}
+              <button
+                type="button"
+                onClick={() => setIsAllOrdersModalOpen(true)}
+                className="text-xs font-semibold text-[var(--admin-primary)] hover:underline cursor-pointer flex items-center gap-1 group mr-1"
+              >
+                <span>Open Full Orders Hub</span>
+                <ChevronRight size={13} className="transition-transform group-hover:translate-x-0.5" />
+              </button>
 
               {/* Batch Actions */}
               <div className="flex items-center gap-2 border-l border-[var(--admin-border-strong)] pl-3">
