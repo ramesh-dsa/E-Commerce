@@ -167,10 +167,10 @@ export default function AdminLoginPage() {
                     admin@veyro.in
                   </span>
                 </span>
-                <span className="inline-flex shrink-0 items-center gap-1 rounded-[6px] border border-[var(--admin-border-strong)] bg-[var(--admin-surface)] px-2.5 py-1 text-[11px] font-semibold text-[var(--admin-text-primary)]">
+                <span className="inline-flex shrink-0 items-center gap-1 text-[12px] font-medium text-[var(--admin-accent)]">
                   {demoLoaded ? (
                     <>
-                      <Check className="h-3.5 w-3.5 text-[var(--admin-success)]" /> Loaded
+                      <Check className="h-3.5 w-3.5" /> Loaded
                     </>
                   ) : (
                     "Autofill"

@@ -13,6 +13,7 @@ import {
   RotateCcw,
 } from "lucide-react";
 import { ScrollArea } from "@/components/ui/ScrollArea";
+import { cn } from "@/components/admin/ui";
 
 export interface DateFilterSelection {
   type: "all" | "preset" | "day" | "custom";
@@ -251,7 +252,7 @@ export function AdminDateRangePicker({
   }[] = [
     {
       id: "all_time",
-      label: "All Time (Till Date)",
+      label: "All-Time to date",
       sub: `Complete store history up to ${todayDisplay}`,
       start: "2026-01-01",
       end: todayIso,
@@ -417,26 +418,29 @@ export function AdminDateRangePicker({
         <button
           type="button"
           onClick={() => setIsOpen(!isOpen)}
-          className={`flex items-center gap-1.5 font-semibold transition-all cursor-pointer rounded-[8px] bg-[var(--admin-surface)] hover:bg-[var(--admin-surface-hover)] border border-[var(--admin-border-strong)] text-[var(--admin-text-primary)] ${
-            compact ? "px-3 py-1.5 text-xs" : "px-3.5 py-2 text-xs"
-          }`}
+          className={cn(
+            "admin-focus flex items-center gap-2 font-semibold transition-all cursor-pointer bg-[var(--admin-surface)] hover:bg-[var(--admin-surface-hover)] border border-[var(--admin-border)] hover:border-[var(--admin-border-hover)] text-[var(--admin-text-primary)] shadow-xs",
+            compact
+              ? "h-8 px-3 text-xs rounded-[8px]"
+              : "h-10 px-3.5 text-xs rounded-[10px]"
+          )}
           aria-label="Select Period and Date Range"
           aria-expanded={isOpen}
         >
           <CalendarDays
-            size={compact ? 12 : 14}
-            className="text-[var(--admin-text-muted)] shrink-0"
+            size={14}
+            className="text-[var(--admin-primary)] shrink-0"
           />
-          <span className={`truncate ${compact ? "max-w-[130px] sm:max-w-[180px]" : "max-w-[210px] sm:max-w-[280px]"}`}>
+          <span className={cn("truncate", compact ? "max-w-[130px] sm:max-w-[180px]" : "max-w-[150px] sm:max-w-[200px]")}>
             {customTriggerLabel || currentFilter.label}
           </span>
           {currentFilter.type !== "all" && (
             <span
-              className="w-1.5 h-1.5 rounded-full shrink-0 bg-[var(--admin-success)]"
+              className="w-1.5 h-1.5 rounded-full shrink-0 bg-[var(--admin-primary)]"
               title="Active date filter"
             />
           )}
-          <ChevronDown size={compact ? 11 : 13} className="text-[var(--admin-text-muted)] shrink-0" />
+          <ChevronDown size={13} className="text-[var(--admin-text-muted)] shrink-0" />
         </button>
       )}
 
@@ -708,7 +712,7 @@ export function AdminDateRangePicker({
               onClick={() => {
                 onSelectFilter({
                   type: "all",
-                  label: "All Time (Till Date)",
+                  label: "All-Time to date",
                   startDate: "2026-01-01",
                   endDate: todayIso,
                 });
@@ -716,7 +720,7 @@ export function AdminDateRangePicker({
               }}
               className="font-semibold flex items-center gap-1 text-[var(--admin-success)] hover:underline cursor-pointer"
             >
-              <RotateCcw size={12} /> Show All Time (Till Date)
+              <RotateCcw size={12} /> Show All-Time to date
             </button>
 
             <button

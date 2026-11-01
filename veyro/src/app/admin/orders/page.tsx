@@ -585,10 +585,10 @@ export default function AdminOrdersPage() {
   const months = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
   const todayDisplay = `${String(now.getDate()).padStart(2, "0")} ${months[now.getMonth()]} ${now.getFullYear()}`;
 
-  // Start in "All Time (Till Date)" mode
+  // Start in "All-Time to date" mode
   const [dateFilter, setDateFilter] = useState<DateFilterSelection>({
     type: "all",
-    label: "All Time (Till Date)",
+    label: "All-Time to date",
     startDate: "2026-01-01",
     endDate: todayIso,
   });
@@ -672,15 +672,15 @@ export default function AdminOrdersPage() {
     triggerToast(`Viewing orders for ${label}`, "info");
   };
 
-  // Switch to Till Date (All Time Cumulative)
+  // Switch to All-Time Cumulative
   const handleSelectTillDate = () => {
     setDateFilter({
       type: "all",
-      label: "All Time (Till Date)",
+      label: "All-Time to date",
       startDate: "2026-01-01",
       endDate: todayIso,
     });
-    triggerToast("Switched to All Time (Till Date) cumulative scope", "info");
+    triggerToast("Switched to All-Time cumulative scope", "info");
   };
 
   // Switch to Day-Wise mode (defaulting to latest order date)

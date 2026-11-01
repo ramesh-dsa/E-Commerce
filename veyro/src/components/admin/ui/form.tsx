@@ -8,7 +8,7 @@ import { cn } from "./cn";
 export const inputStyles = ({ invalid = false, className }: { invalid?: boolean; className?: string } = {}) =>
   cn(
     "h-9 w-full rounded-[8px] border bg-[var(--admin-surface)] px-3 text-[13px] text-[var(--admin-text-primary)]",
-    "placeholder:text-[var(--admin-text-faint)] transition-[border-color,box-shadow]",
+    "placeholder:text-[var(--admin-text-muted)] transition-[border-color,box-shadow]",
     "focus:outline-none focus:border-[var(--admin-primary)] focus:shadow-[var(--admin-focus-ring)]",
     "disabled:cursor-not-allowed disabled:bg-[var(--admin-surface-2)] disabled:opacity-60",
     invalid ? "border-[var(--admin-danger)]" : "border-[var(--admin-border-strong)]",

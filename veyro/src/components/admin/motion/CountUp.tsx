@@ -1,7 +1,7 @@
 "use client";
 
 import React, { useEffect, useState } from "react";
-import NumberFlow from "@number-flow/react";
+import NumberFlow, { usePrefersReducedMotion } from "@number-flow/react";
 
 export interface CountUpProps {
   value: number;
@@ -10,8 +10,9 @@ export interface CountUpProps {
 }
 
 export function CountUp({ value, prefix = "", className = "" }: CountUpProps) {
-  // Mount with 0 so NumberFlow animates from 0 -> value on initial load
-  const [displayValue, setDisplayValue] = useState(0);
+  const prefersReduced = usePrefersReducedMotion();
+  // Mount directly with target value when reduced motion is requested
+  const [displayValue, setDisplayValue] = useState(() => (prefersReduced ? value : 0));
 
   useEffect(() => {
     setDisplayValue(value);
@@ -20,6 +21,7 @@ export function CountUp({ value, prefix = "", className = "" }: CountUpProps) {
   return (
     <NumberFlow
       value={displayValue}
+      animated={!prefersReduced}
       locales="en-IN"
       format={{ maximumFractionDigits: 0 }}
       prefix={prefix}

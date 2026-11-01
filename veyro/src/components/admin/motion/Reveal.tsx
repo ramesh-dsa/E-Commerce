@@ -1,7 +1,7 @@
 "use client";
 
 import React from "react";
-import { motion, type HTMLMotionProps } from "motion/react";
+import { motion, useReducedMotion, type HTMLMotionProps } from "motion/react";
 import { EASE, DUR_ENTRY, DIST } from "./motion-tokens";
 
 export interface RevealProps extends HTMLMotionProps<"div"> {
@@ -20,6 +20,16 @@ export function Reveal({
   className = "",
   ...props
 }: RevealProps) {
+  const shouldReduceMotion = useReducedMotion();
+
+  if (shouldReduceMotion) {
+    return (
+      <div className={className} {...(props as React.HTMLAttributes<HTMLDivElement>)}>
+        {children}
+      </div>
+    );
+  }
+
   return (
     <motion.div
       initial={{ opacity: 0, y: dist }}
@@ -29,7 +39,7 @@ export function Reveal({
         delay,
         ease: EASE,
       }}
-      className={className}
+      className={`transform-gpu will-change-transform ${className}`}
       {...props}
     >
       {children}

@@ -320,19 +320,19 @@ body {
   background-color: rgba(255, 255, 255, 0.45);
 }
 
-/* ─── Admin Panel Scrollbar (Dark Theme Reusable) ───────────────────────── */
+/* ─── Admin Panel Scrollbar (SaaS Luminous Reusable) ───────────────────── */
 .admin-scroll,
 .admin-scroll-container {
   color-scheme: light;
   scrollbar-width: thin;
-  scrollbar-color: rgba(17, 17, 17, 0.18) transparent;
+  scrollbar-color: rgba(15, 23, 42, 0.22) transparent;
   -webkit-overflow-scrolling: touch;
 }
 
 .admin-scroll::-webkit-scrollbar,
 .admin-scroll-container::-webkit-scrollbar {
-  width: 5px;
-  height: 4px;
+  width: 8px;
+  height: 6px;
 }
 .admin-scroll::-webkit-scrollbar-track,
 .admin-scroll-container::-webkit-scrollbar-track {
@@ -340,12 +340,16 @@ body {
 }
 .admin-scroll::-webkit-scrollbar-thumb,
 .admin-scroll-container::-webkit-scrollbar-thumb {
-  background: rgba(17, 17, 17, 0.18);
+  background: rgba(15, 23, 42, 0.22);
   border-radius: 9999px;
+  border: 2px solid transparent;
+  background-clip: padding-box;
 }
 .admin-scroll::-webkit-scrollbar-thumb:hover,
 .admin-scroll-container::-webkit-scrollbar-thumb:hover {
-  background: rgba(17, 17, 17, 0.32);
+  background: rgba(59, 91, 253, 0.55);
+  border: 2px solid transparent;
+  background-clip: padding-box;
 }
 .admin-scroll::-webkit-scrollbar-button,
 .admin-scroll-container::-webkit-scrollbar-button {
@@ -1232,73 +1236,73 @@ footer input:-webkit-autofill:active,
   --color-chart-scale-pattern-color: var(----chart-scale-pattern-color);
 }
 
-/* ─── Admin Panel Theme System (Strictly Scoped) ───────────────────────── */
+/* ─── Admin Panel Dedicated SaaS Theme System (Strictly Scoped) ─────────── */
 .admin-theme {
-  --admin-canvas: #FAFAF9;
+  --admin-canvas: #F8F9FC;
   --admin-rail: #FFFFFF;
-  --admin-sidebar: #FAFAF9;
+  --admin-sidebar: #FFFFFF;
   --admin-surface: #FFFFFF;
-  --admin-surface-2: #F5F5F4;
-  --admin-surface-hover: #F0EFED;
+  --admin-surface-2: #F1F3F9;
+  --admin-surface-hover: #EEF2F6;
   --admin-elevated: #FFFFFF;
-  --admin-border: rgba(17, 17, 17, 0.08);
-  --admin-border-strong: rgba(17, 17, 17, 0.16);
-  --admin-border-hover: rgba(17, 17, 17, 0.24);
-  --admin-accent: #FCD017;
-  --admin-accent-hover: #E5BC05;
-  --admin-accent-ink: #111111;
-  --admin-accent-soft: rgba(252, 208, 23, 0.16);
-  --admin-primary: #111111;
-  --admin-primary-hover: #262626;
+  --admin-border: rgba(15, 23, 42, 0.06);
+  --admin-border-strong: rgba(15, 23, 42, 0.10);
+  --admin-border-hover: #94A3B8;
+  --admin-accent: #3B5BFD;
+  --admin-accent-hover: #2845E0;
+  --admin-accent-ink: #3B5BFD;
+  --admin-accent-soft: rgba(59, 91, 253, 0.08);
+  --admin-primary: #3B5BFD;
+  --admin-primary-hover: #2845E0;
   --admin-on-primary: #FFFFFF;
-  --admin-on-accent: #111111;
-  --admin-text-primary: #111111;
-  --admin-text-muted: #78716C;
-  --admin-text-faint: #717176;
-  --admin-muted-surface: #F5F5F4;
-  --admin-success: #15803D;
-  --admin-danger: #DC2626;
-  --admin-warning: #B45309;
-  --admin-info: #111111;
-  --admin-success-soft: rgba(21, 128, 61, 0.10);
-  --admin-danger-soft: rgba(220, 38, 38, 0.10);
-  --admin-warning-soft: rgba(180, 83, 9, 0.12);
-  --admin-info-soft: rgba(17, 17, 17, 0.06);
+  --admin-on-accent: #FFFFFF;
+  --admin-text-primary: #0F172A;
+  --admin-text-muted: #64748B;
+  --admin-text-faint: #94A3B8;
+  --admin-muted-surface: #F1F3F9;
+  --admin-success: #10B981;
+  --admin-danger: #EF4444;
+  --admin-warning: #F59E0B;
+  --admin-info: #3B5BFD;
+  --admin-success-soft: rgba(16, 185, 129, 0.10);
+  --admin-danger-soft: rgba(239, 68, 68, 0.10);
+  --admin-warning-soft: rgba(245, 158, 11, 0.12);
+  --admin-info-soft: rgba(59, 91, 253, 0.08);
 
-  /* Atelier palette — low-chroma precision markers only (no rainbow tiles) */
-  --admin-system-blue: #111111;
-  --admin-system-green: #15803D;
-  --admin-system-orange: #B45309;
-  --admin-system-red: #DC2626;
-  --admin-system-indigo: #111111;
-  --admin-system-purple: #111111;
-  --admin-system-gray: #78716C;
-  --admin-system-blue-soft: rgba(17, 17, 17, 0.06);
-  --admin-system-green-soft: rgba(21, 128, 61, 0.10);
-  --admin-system-orange-soft: rgba(180, 83, 9, 0.12);
-  --admin-system-red-soft: rgba(220, 38, 38, 0.10);
-  --admin-system-indigo-soft: rgba(17, 17, 17, 0.06);
-  --admin-system-purple-soft: rgba(17, 17, 17, 0.06);
-  --admin-system-gray-soft: rgba(120, 113, 108, 0.10);
+  /* Modern SaaS tint palette for icons and chart accents */
+  --admin-system-blue: #3B5BFD;
+  --admin-system-green: #10B981;
+  --admin-system-orange: #F59E0B;
+  --admin-system-red: #EF4444;
+  --admin-system-indigo: #6366F1;
+  --admin-system-purple: #8B5CF6;
+  --admin-system-gray: #64748B;
+  --admin-system-blue-soft: rgba(59, 91, 253, 0.08);
+  --admin-system-green-soft: rgba(16, 185, 129, 0.10);
+  --admin-system-orange-soft: rgba(245, 158, 11, 0.12);
+  --admin-system-red-soft: rgba(239, 68, 68, 0.10);
+  --admin-system-indigo-soft: rgba(99, 102, 241, 0.10);
+  --admin-system-purple-soft: rgba(139, 92, 246, 0.10);
+  --admin-system-gray-soft: rgba(100, 116, 139, 0.10);
 
   /* Chart chrome */
-  --admin-chart-grid: rgba(17, 17, 17, 0.06);
-  --admin-chart-axis: rgba(120, 113, 108, 0.70);
+  --admin-chart-grid: rgba(15, 23, 42, 0.04);
+  --admin-chart-axis: rgba(100, 116, 139, 0.65);
 
-  --admin-radius-card: 12px;
-  --admin-radius-input: 8px;
-  --admin-radius-inner: 8px;
-  --admin-radius-item: 8px;
+  --admin-radius-card: 18px;
+  --admin-radius-input: 10px;
+  --admin-radius-inner: 12px;
+  --admin-radius-item: 10px;
   --admin-radius-pill: 9999px;
 
-  --admin-shadow-card: 0 1px 2px rgba(17, 17, 17, 0.04);
-  --admin-shadow-popover: 0 12px 32px -8px rgba(17, 17, 17, 0.18);
-  --admin-focus-ring: 0 0 0 2px #111111, 0 0 0 4px rgba(252, 208, 23, 0.40);
+  --admin-shadow-card: 0 1px 3px 0 rgba(0, 0, 0, 0.03), 0 1px 2px -1px rgba(0, 0, 0, 0.02);
+  --admin-shadow-popover: 0 20px 40px -12px rgba(15, 23, 42, 0.14), 0 0 1px rgba(15, 23, 42, 0.08);
+  --admin-focus-ring: 0 0 0 3px rgba(59, 91, 253, 0.18);
 
-  --admin-row-height: 44px;
-  --admin-control-height: 36px;
-  --admin-sidebar-expanded: 240px;
-  --admin-sidebar-collapsed: 68px;
+  --admin-row-height: 48px;
+  --admin-control-height: 38px;
+  --admin-sidebar-expanded: 260px;
+  --admin-sidebar-collapsed: 72px;
 
   /* Sidebar expand/collapse shared timing (duration 250ms, cubic-bezier(0.32, 0.72, 0, 1)) */
   --admin-sidebar-duration: 250ms;
@@ -1307,7 +1311,7 @@ footer input:-webkit-autofill:active,
 
   background-color: var(--admin-canvas);
   color: var(--admin-text-primary);
-  font-family: var(--font-inter), -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  font-family: var(--font-inter), -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
   color-scheme: light;
   -webkit-font-smoothing: antialiased;
 }
@@ -1318,8 +1322,9 @@ footer input:-webkit-autofill:active,
 .admin-theme h4,
 .admin-theme [data-font="heading"],
 .admin-theme .font-heading {
-  font-family: "SF Pro Display", -apple-system, BlinkMacSystemFont, var(--font-inter), "Segoe UI", sans-serif;
-  letter-spacing: -0.02em;
+  font-family: var(--font-inter), -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+  letter-spacing: -0.025em;
+  font-weight: 700;
 }
 
 .admin-theme .tabular-nums {
@@ -1336,7 +1341,7 @@ footer input:-webkit-autofill:active,
 .admin-theme .admin-input:focus {
   outline: none;
   border-color: var(--admin-primary);
-  box-shadow: 0 0 0 3px rgba(0, 113, 227, 0.28);
+  box-shadow: var(--admin-focus-ring);
 }
 .admin-theme .admin-input::placeholder {
   color: var(--admin-text-faint);
@@ -1365,18 +1370,18 @@ footer input:-webkit-autofill:active,
 }
 
 .admin-theme .admin-micro {
-  font-size: 10px;
+  font-size: 11px;
   line-height: 1.35;
   font-weight: 600;
-  letter-spacing: 0.12em;
+  letter-spacing: 0.08em;
   text-transform: uppercase;
   color: var(--admin-text-muted);
 }
 
 .admin-theme .admin-scrim {
-  background-color: rgba(0, 0, 0, 0.28);
-  -webkit-backdrop-filter: blur(10px);
-  backdrop-filter: blur(10px);
+  background-color: rgba(15, 23, 42, 0.35);
+  -webkit-backdrop-filter: blur(8px);
+  backdrop-filter: blur(8px);
 }
 
 .admin-theme .admin-page {
@@ -1398,19 +1403,37 @@ footer input:-webkit-autofill:active,
   border-radius: 4px;
 }
 
+/* Exponential deceleration utility (Rule 13 compliant: zero bouncy overshoots) */
+.ease-out-expo {
+  transition-timing-function: cubic-bezier(0.16, 1, 0.3, 1);
+  animation-timing-function: cubic-bezier(0.16, 1, 0.3, 1);
+}
+
 /* Sidebar shared transition classes */
 .admin-sidebar-animate {
-  transition: width 250ms cubic-bezier(0.32, 0.72, 0, 1);
+  transition: width 250ms cubic-bezier(0.16, 1, 0.3, 1);
 }
 
 .admin-sidebar-item-animate {
-  transition: width 250ms cubic-bezier(0.32, 0.72, 0, 1), background-color 150ms ease, color 150ms ease;
+  transition: width 250ms cubic-bezier(0.16, 1, 0.3, 1), background-color 150ms ease, color 150ms ease;
 }
 
 @media (prefers-reduced-motion: reduce) {
+  .admin-theme *,
+  .admin-theme *::before,
+  .admin-theme *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
   .admin-sidebar-animate,
-  .admin-sidebar-item-animate {
+  .admin-sidebar-item-animate,
+  .admin-scrim,
+  .admin-popover {
     transition: none !important;
+    animation: none !important;
+    transform: none !important;
   }
 }
 
@@ -1472,5 +1495,11 @@ body.admin-theme [data-radix-popper-content-wrapper] [data-highlighted] {
 
 body.admin-theme [data-radix-popper-content-wrapper] [role="option"][data-state="checked"] {
   background-color: rgba(252, 208, 23, 0.18) !important;
+}
+
+/* ─── Suppress Next.js Floating Dev Indicator Badge (Preserves Error Overlay) ─── */
+nextjs-portal:has([data-nextjs-toast]),
+nextjs-portal:has([data-nextjs-indicator]) {
+  display: none !important;
 }
 

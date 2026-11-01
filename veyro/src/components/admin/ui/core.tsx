@@ -8,7 +8,7 @@ export type ButtonVariant = "primary" | "secondary" | "ghost" | "danger" | "acce
 export type ButtonSize = "sm" | "md" | "lg";
 
 const BUTTON_BASE =
-  "inline-flex items-center justify-center gap-2 rounded-[8px] font-medium leading-none transition-colors " +
+  "inline-flex items-center justify-center gap-2 rounded-[10px] font-medium leading-none transition-colors " +
   "focus-visible:outline-none focus-visible:shadow-[var(--admin-focus-ring)] " +
   "disabled:pointer-events-none disabled:opacity-50 select-none";
 
@@ -92,7 +92,7 @@ export function iconButtonStyles({
   className?: string;
 } = {}) {
   return cn(
-    "inline-flex shrink-0 items-center justify-center rounded-[8px] transition-colors",
+    "inline-flex shrink-0 items-center justify-center rounded-[10px] transition-colors",
     "focus-visible:outline-none focus-visible:shadow-[var(--admin-focus-ring)]",
     size === "sm" ? "h-7 w-7" : "h-8 w-8",
     ICON_BUTTON_VARIANTS[variant],
@@ -179,7 +179,7 @@ export function Card({
   return (
     <div
       className={cn(
-        "rounded-[12px] border border-[var(--admin-border)] bg-[var(--admin-surface)] shadow-[var(--admin-shadow-card)]",
+        "rounded-[var(--admin-radius-card,18px)] border border-[var(--admin-border)] bg-[var(--admin-surface)] shadow-[var(--admin-shadow-card)]",
         className
       )}
       {...rest}

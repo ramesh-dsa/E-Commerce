@@ -1,7 +1,7 @@
 "use client";
 
 import React from "react";
-import { motion, type HTMLMotionProps, type Variants } from "motion/react";
+import { motion, useReducedMotion, type HTMLMotionProps, type Variants } from "motion/react";
 import { EASE, DUR_ENTRY, DUR_FAST, STAGGER, DIST } from "./motion-tokens";
 
 const groupVariants: Variants = {
@@ -32,6 +32,16 @@ export interface StaggerGroupProps extends HTMLMotionProps<"div"> {
 }
 
 export function StaggerGroup({ children, className = "", ...props }: StaggerGroupProps) {
+  const shouldReduceMotion = useReducedMotion();
+
+  if (shouldReduceMotion) {
+    return (
+      <div className={className} {...(props as React.HTMLAttributes<HTMLDivElement>)}>
+        {children}
+      </div>
+    );
+  }
+
   return (
     <motion.div
       variants={groupVariants}
@@ -57,6 +67,16 @@ export function StaggerItem({
   withHover = false,
   ...props
 }: StaggerItemProps) {
+  const shouldReduceMotion = useReducedMotion();
+
+  if (shouldReduceMotion) {
+    return (
+      <div className={className} {...(props as React.HTMLAttributes<HTMLDivElement>)}>
+        {children}
+      </div>
+    );
+  }
+
   return (
     <motion.div
       variants={itemVariants}
@@ -68,7 +88,7 @@ export function StaggerItem({
             }
           : undefined
       }
-      className={className}
+      className={`transform-gpu will-change-transform ${className}`}
       {...props}
     >
       {children}
