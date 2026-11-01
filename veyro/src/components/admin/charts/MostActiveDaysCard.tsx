@@ -27,6 +27,7 @@ export function MostActiveDaysCard({
   onSelectDay,
 }: MostActiveDaysCardProps) {
   const [hoveredDay, setHoveredDay] = useState<DayVolume | null>(null);
+  const [selectedDayIndex, setSelectedDayIndex] = useState<number>(1); // Default to Tuesday peak
 
   // Compute 7-day activity telemetry based on orders or canonical Shopeers baseline (ISO Monday-Sunday)
   const daysData: DayVolume[] = useMemo(() => {
@@ -78,12 +79,18 @@ export function MostActiveDaysCard({
     });
   }, [orders]);
 
-  const peakDay = daysData.find((d) => d.isPeak) || daysData[1];
   const maxVolume = Math.max(...daysData.map((d) => d.volume), 8970);
   const totalWeeklyVolume = useMemo(
     () => daysData.reduce((acc, d) => acc + d.volume, 0),
     [daysData]
   );
+
+  const handleSelectDay = (day: DayVolume) => {
+    setSelectedDayIndex(day.dayIndex);
+    onSelectDay?.(day.dayIndex);
+  };
+
+  const activeDay = daysData[selectedDayIndex] || daysData[1];
 
   return (
     <div
@@ -164,6 +171,7 @@ export function MostActiveDaysCard({
               Math.round((day.volume / maxVolume) * 100)
             );
             const isHovered = hoveredDay?.dayIndex === day.dayIndex;
+            const isSelected = selectedDayIndex === day.dayIndex;
 
             return (
               <div
@@ -171,21 +179,22 @@ export function MostActiveDaysCard({
                 className="flex-1 flex flex-col items-center justify-end h-full relative group cursor-pointer focus:outline-hidden"
                 role="button"
                 tabIndex={0}
+                aria-pressed={isSelected}
                 aria-label={`${day.fullName}: ${day.volume.toLocaleString("en-US")} visits, ${day.ordersCount} orders${day.isPeak ? " (Peak Day)" : ""}`}
                 onMouseEnter={() => setHoveredDay(day)}
                 onMouseLeave={() => setHoveredDay(null)}
                 onFocus={() => setHoveredDay(day)}
                 onBlur={() => setHoveredDay(null)}
-                onClick={() => onSelectDay?.(day.dayIndex)}
+                onClick={() => handleSelectDay(day)}
                 onKeyDown={(e) => {
                   if (e.key === "Enter" || e.key === " ") {
                     e.preventDefault();
-                    onSelectDay?.(day.dayIndex);
+                    handleSelectDay(day);
                   }
                 }}
               >
-                {/* Tuesday Peak Floating Pill Badge (Matching Canonical Benchmark) */}
-                {day.isPeak && !hoveredDay && (
+                {/* Active/Selected Day Floating Pill Badge */}
+                {isSelected && !hoveredDay && (
                   <div className="absolute -top-5 flex flex-col items-center pointer-events-none animate-in fade-in duration-200">
                     <span className="rounded-full bg-[var(--admin-surface)] px-2 py-0.5 text-[10px] font-bold font-mono text-[var(--admin-primary)] border border-[var(--admin-border)] shadow-xs tabular-nums">
                       <CountUp value={day.volume} />
@@ -201,10 +210,10 @@ export function MostActiveDaysCard({
                       style={{ height: `${heightPercent}%` }}
                       className={cn(
                         "w-full rounded-full transition-all duration-300 ease-out",
-                        day.isPeak
+                        isSelected
                           ? "bg-[var(--admin-primary)] shadow-xs"
                           : isHovered
-                          ? "bg-[var(--admin-primary)]/65"
+                          ? "bg-[var(--admin-primary)]/75"
                           : "bg-[var(--admin-primary)]/30",
                         hoveredDay && !isHovered && "opacity-40"
                       )}
@@ -226,10 +235,11 @@ export function MostActiveDaysCard({
         >
           {daysData.map((day) => {
             const isHovered = hoveredDay?.dayIndex === day.dayIndex;
+            const isSelected = selectedDayIndex === day.dayIndex;
             return (
               <div
                 key={`label-${day.dayIndex}`}
-                onClick={() => onSelectDay?.(day.dayIndex)}
+                onClick={() => handleSelectDay(day)}
                 onMouseEnter={() => setHoveredDay(day)}
                 onMouseLeave={() => setHoveredDay(null)}
                 className="flex-1 flex justify-center items-center cursor-pointer select-none"
@@ -237,7 +247,7 @@ export function MostActiveDaysCard({
                 <span
                   className={cn(
                     "text-[11px] tabular-nums transition-colors tracking-tight",
-                    day.isPeak
+                    isSelected
                       ? "font-bold text-[var(--admin-primary)]"
                       : isHovered
                       ? "font-bold text-[var(--admin-text-primary)]"
@@ -259,11 +269,13 @@ export function MostActiveDaysCard({
       <div className="mt-2.5 pt-2 border-t border-[var(--admin-border)] flex items-center justify-between text-xs">
         <div className="flex items-center gap-1.5 text-[var(--admin-text-muted)]">
           <Sparkles size={12} className="text-[var(--admin-primary)]" />
-          <span className="text-[11px] font-medium">Traffic index</span>
+          <span className="text-[11px] font-medium">
+            Active: <strong className="text-[var(--admin-text-primary)]">{activeDay.fullName}</strong>
+          </span>
         </div>
         <div className="flex items-center gap-1 text-emerald-600 font-bold text-[11px]">
           <TrendingUp size={12} />
-          <span>+18.4% this week</span>
+          <span>{activeDay.ordersCount} orders ({activeDay.volume.toLocaleString("en-US")} visits)</span>
         </div>
       </div>
     </div>
