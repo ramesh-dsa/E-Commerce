@@ -73,28 +73,43 @@ export function AdminSidebar({
   const router = useRouter();
   const { adminLogout } = useAdmin();
 
-  // Collapsible accordion group open states
-  const [openGroups, setOpenGroups] = useState<Record<string, boolean>>({
-    finances: false,
-    analytics: false,
-    discounts: false,
-  });
+  // Collapsible accordion group open states (FIFO: max 2 concurrently open)
+  const [openGroupOrder, setOpenGroupOrder] = useState<string[]>([]);
 
   useEffect(() => {
+    let currentActiveGroup: string | null = null;
     if (pathname.startsWith("/admin/finances")) {
-      setOpenGroups((prev) => ({ ...prev, finances: true }));
+      currentActiveGroup = "finances";
     } else if (pathname.startsWith("/admin/analytics")) {
-      setOpenGroups((prev) => ({ ...prev, analytics: true }));
+      currentActiveGroup = "analytics";
     } else if (pathname.startsWith("/admin/discounts")) {
-      setOpenGroups((prev) => ({ ...prev, discounts: true }));
+      currentActiveGroup = "discounts";
+    }
+
+    if (currentActiveGroup) {
+      setOpenGroupOrder((prev) => {
+        if (prev.includes(currentActiveGroup)) return prev;
+        if (prev.length >= 2) {
+          // FIFO: close the oldest opened group and append active route group
+          return [prev[prev.length - 1], currentActiveGroup];
+        }
+        return [...prev, currentActiveGroup];
+      });
     }
   }, [pathname]);
 
   const toggleGroup = (groupId: string) => {
-    setOpenGroups((prev) => ({
-      ...prev,
-      [groupId]: !prev[groupId],
-    }));
+    setOpenGroupOrder((prev) => {
+      if (prev.includes(groupId)) {
+        // Toggle off: close this group
+        return prev.filter((id) => id !== groupId);
+      }
+      // Toggle on: if 2 groups are already open, evict the first (oldest) opened group
+      if (prev.length >= 2) {
+        return [prev[prev.length - 1], groupId];
+      }
+      return [...prev, groupId];
+    });
   };
 
   // Keyboard shortcut: Command+B or Ctrl+B or '[' to toggle sidebar expand/collapse
@@ -219,7 +234,7 @@ export function AdminSidebar({
         {/* Top Header / Wordmark + Collapse Toggle */}
         <div
           className={cn(
-            "relative flex h-16 shrink-0 items-center border-b border-[var(--admin-border)] transition-all",
+            "relative flex h-[68px] shrink-0 items-center border-b border-[var(--admin-border)] transition-all",
             isFullWidth ? "justify-between px-4" : "justify-center px-2"
           )}
         >
@@ -230,20 +245,20 @@ export function AdminSidebar({
                 className="flex items-center gap-3 cursor-pointer group"
                 aria-label="VEYRO Admin Dashboard"
               >
-                <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-[10px] bg-[var(--admin-primary)] text-white shadow-sm shadow-blue-500/20 transition-transform duration-200 group-hover:scale-105">
-                  <VeyroMark className="h-4.5 w-4.5 text-white" />
+                <div className="flex h-[38px] w-[38px] shrink-0 items-center justify-center rounded-[10px] bg-[var(--admin-primary)] text-white shadow-xs transition-transform duration-200 group-hover:scale-105">
+                  <VeyroMark className="h-5 w-5 text-white" />
                 </div>
 
                 <div className="overflow-hidden whitespace-nowrap">
                   <div className="flex items-center gap-1.5">
-                    <span className="font-heading text-[15px] font-bold tracking-tight text-[var(--admin-text-primary)]">
+                    <span className="font-heading text-[15.5px] font-bold tracking-tight text-[var(--admin-text-primary)]">
                       VEYRO
                     </span>
-                    <span className="rounded-[6px] bg-blue-50 px-1.5 py-0.5 text-[10px] font-bold text-[var(--admin-primary)] border border-blue-200/50">
+                    <span className="rounded-[6px] bg-[var(--admin-accent-soft)] px-1.5 py-0.5 text-[10.5px] font-bold text-[var(--admin-primary)] border border-[var(--admin-primary)]/15">
                       SaaS
                     </span>
                   </div>
-                  <span className="block text-[11px] font-medium text-[var(--admin-text-muted)]">
+                  <span className="block text-[11.5px] font-medium text-[var(--admin-text-muted)]">
                     Operations Suite
                   </span>
                 </div>
@@ -255,7 +270,7 @@ export function AdminSidebar({
                   <button
                     type="button"
                     onClick={onCloseMobile}
-                    className="cursor-pointer rounded-[8px] p-1.5 text-[var(--admin-text-muted)] hover:bg-[var(--admin-surface-2)] hover:text-[var(--admin-text-primary)] transition-colors lg:hidden"
+                    className="cursor-pointer rounded-[8px] p-2 text-[var(--admin-text-muted)] hover:bg-[var(--admin-surface-2)] hover:text-[var(--admin-text-primary)] transition-colors lg:hidden"
                     aria-label="Close navigation"
                   >
                     <X size={18} />
@@ -269,7 +284,7 @@ export function AdminSidebar({
                       <button
                         type="button"
                         onClick={onToggleExpanded}
-                        className="flex h-8 w-8 cursor-pointer items-center justify-center rounded-[8px] text-[var(--admin-text-muted)] hover:bg-[var(--admin-surface-2)] hover:text-[var(--admin-text-primary)] transition-colors"
+                        className="flex h-8.5 w-8.5 cursor-pointer items-center justify-center rounded-[8px] text-[var(--admin-text-muted)] hover:bg-[var(--admin-surface-2)] hover:text-[var(--admin-text-primary)] transition-colors"
                         aria-label={expanded ? "Collapse sidebar" : "Expand sidebar"}
                       >
                         <ChevronsLeft size={16} />
@@ -284,11 +299,11 @@ export function AdminSidebar({
               <button
                 type="button"
                 onClick={onToggleExpanded}
-                className="group relative flex h-9 w-9 cursor-pointer items-center justify-center rounded-[10px] bg-[var(--admin-primary)] text-white shadow-sm shadow-blue-500/20 transition-all duration-200 hover:scale-105"
+                className="group relative flex h-10 w-10 cursor-pointer items-center justify-center rounded-[10px] bg-[var(--admin-primary)] text-white shadow-xs transition-all duration-200 hover:scale-105"
                 aria-label="Expand sidebar"
               >
-                <VeyroMark className="h-4.5 w-4.5 text-white transition-opacity duration-150 group-hover:opacity-0" />
-                <ChevronsRight size={16} className="absolute text-white opacity-0 transition-opacity duration-150 group-hover:opacity-100" />
+                <VeyroMark className="h-5 w-5 text-white transition-opacity duration-150 group-hover:opacity-0" />
+                <ChevronsRight size={17} className="absolute text-white opacity-0 transition-opacity duration-150 group-hover:opacity-100" />
               </button>
             </AdminTooltip>
           )}
@@ -297,14 +312,14 @@ export function AdminSidebar({
         {/* Scrollable Navigation Items */}
         <nav
           className={cn(
-            "admin-scroll flex min-h-0 w-full flex-1 flex-col gap-1 overflow-y-auto overflow-x-hidden space-y-1 transition-all",
-            isFullWidth ? "p-3" : "px-2 py-3"
+            "admin-scroll flex min-h-0 w-full flex-1 flex-col gap-1 overflow-y-auto overflow-x-hidden transition-all",
+            isFullWidth ? "p-3.5 space-y-1.5" : "px-2 py-3.5 space-y-1"
           )}
         >
           {/* Primary Navigation Section */}
-          <div className="space-y-0.5">
+          <div className="space-y-1">
             {isFullWidth && (
-              <div className="px-3 py-1.5 text-[10px] font-bold uppercase tracking-wider text-[var(--admin-text-faint)] select-none">
+              <div className="px-3.5 py-2 text-[11px] font-bold uppercase tracking-wider text-[var(--admin-text-faint)] select-none">
                 Main Menu
               </div>
             )}
@@ -336,9 +351,9 @@ export function AdminSidebar({
                     target={item.isExternal ? "_blank" : undefined}
                     onClick={() => mobileOpen && onCloseMobile()}
                     className={cn(
-                      "group relative flex items-center rounded-[10px] text-xs transition-colors cursor-pointer",
+                      "group relative flex items-center rounded-[10px] text-[13.5px] transition-colors cursor-pointer select-none",
                       isFullWidth
-                        ? "h-9.5 w-full px-3"
+                        ? "h-10.5 w-full px-3.5 gap-3"
                         : "h-10 w-10 justify-center mx-auto",
                       active
                         ? "bg-[var(--admin-accent-soft)] text-[var(--admin-primary)] font-semibold shadow-xs"
@@ -346,24 +361,19 @@ export function AdminSidebar({
                     )}
                     aria-current={active ? "page" : undefined}
                   >
-                    {/* Active Leading Indicator Accent Dot */}
-                    {active && isFullWidth && (
-                      <span
-                        className="absolute left-1 top-1/2 -translate-y-1/2 w-1 h-4 rounded-full bg-[var(--admin-primary)]"
-                        aria-hidden="true"
-                      />
-                    )}
-
                     <ItemIcon
                       size={18}
+                      strokeWidth={2}
                       className={cn(
                         "shrink-0 transition-colors",
-                        active ? "text-[var(--admin-primary)]" : "text-[var(--admin-text-muted)] group-hover:text-[var(--admin-text-primary)]"
+                        active
+                          ? "text-[var(--admin-primary)]"
+                          : "text-[var(--admin-text-muted)] group-hover:text-[var(--admin-text-primary)]"
                       )}
                     />
 
                     {isFullWidth && (
-                      <span className="ml-3 truncate font-medium">
+                      <span className="truncate">
                         {item.label}
                       </span>
                     )}
@@ -372,10 +382,10 @@ export function AdminSidebar({
                     {item.badge !== undefined && isFullWidth && (
                       <span
                         className={cn(
-                          "ml-auto shrink-0 px-2 py-0.5 text-[11px] font-medium rounded-full transition-colors",
+                          "ml-auto shrink-0 px-2 py-0.5 text-[11px] font-bold rounded-full transition-colors",
                           active
-                            ? "bg-[var(--admin-primary)] text-white font-bold"
-                            : "bg-emerald-50 text-emerald-600 font-semibold"
+                            ? "bg-[var(--admin-primary)] text-white"
+                            : "bg-emerald-500/10 text-emerald-600 border border-emerald-500/20"
                         )}
                       >
                         {item.badge}
@@ -384,7 +394,7 @@ export function AdminSidebar({
 
                     {item.isExternal && isFullWidth && (
                       <ExternalLink
-                        size={12}
+                        size={13}
                         className="ml-auto text-[var(--admin-text-faint)] group-hover:text-[var(--admin-text-muted)]"
                       />
                     )}
@@ -404,17 +414,17 @@ export function AdminSidebar({
             )}
           >
             {isFullWidth && (
-              <div className="px-3 py-1.5 text-[10px] font-bold uppercase tracking-wider text-[var(--admin-text-faint)] select-none">
+              <div className="px-3.5 py-2 text-[11px] font-bold uppercase tracking-wider text-[var(--admin-text-faint)] select-none">
                 Operations
               </div>
             )}
 
             {subNavGroups.map((group) => {
-              const isOpen = openGroups[group.id];
+              const isOpen = openGroupOrder.includes(group.id);
               const GroupIcon = group.icon;
 
               return (
-                <div key={group.id} className="space-y-0.5">
+                <div key={group.id} className="space-y-1">
                   <AdminTooltip
                     content={group.label}
                     enabled={!isFullWidth}
@@ -431,9 +441,9 @@ export function AdminSidebar({
                         }
                       }}
                       className={cn(
-                        "group flex items-center rounded-[10px] text-xs font-medium text-[var(--admin-text-muted)] hover:bg-[var(--admin-surface-hover)] hover:text-[var(--admin-text-primary)] transition-colors cursor-pointer",
+                        "group flex items-center rounded-[10px] text-[13.5px] font-medium text-[var(--admin-text-muted)] hover:bg-[var(--admin-surface-hover)] hover:text-[var(--admin-text-primary)] transition-colors cursor-pointer select-none",
                         isFullWidth
-                          ? "h-9.5 w-full px-3 justify-between"
+                          ? "h-10.5 w-full px-3.5 justify-between gap-3"
                           : "h-10 w-10 justify-center mx-auto"
                       )}
                       aria-expanded={isOpen}
@@ -441,6 +451,7 @@ export function AdminSidebar({
                       <div className="flex items-center gap-3 min-w-0">
                         <GroupIcon
                           size={18}
+                          strokeWidth={2}
                           className="shrink-0 text-[var(--admin-text-muted)] group-hover:text-[var(--admin-text-primary)] transition-colors"
                         />
                         {isFullWidth && (
@@ -450,7 +461,7 @@ export function AdminSidebar({
 
                       {isFullWidth && (
                         <ChevronDown
-                          size={14}
+                          size={15}
                           className={cn(
                             "shrink-0 text-[var(--admin-text-faint)] transition-transform duration-200",
                             isOpen && "rotate-180"
@@ -469,20 +480,24 @@ export function AdminSidebar({
                           animate={{ height: "auto", opacity: 1 }}
                           exit={{ height: 0, opacity: 0 }}
                           transition={{ duration: 0.2, ease: [0.16, 1, 0.3, 1] }}
-                          className="overflow-hidden pl-7 pr-2 space-y-0.5"
+                          className="overflow-hidden pl-8 pr-2 space-y-1 py-0.5"
                         >
                           {group.items.map((sub) => {
-                            const isSubActive = pathname === sub.href || (sub.href.startsWith("/admin/") && !sub.href.includes("?") && pathname.startsWith(sub.href));
+                            const isSubActive =
+                              pathname === sub.href ||
+                              (sub.href.startsWith("/admin/") &&
+                                !sub.href.includes("?") &&
+                                pathname.startsWith(sub.href));
                             return (
                               <Link
                                 key={sub.id}
                                 href={sub.href}
                                 onClick={() => mobileOpen && onCloseMobile()}
                                 className={cn(
-                                  "flex h-8 items-center px-2.5 rounded-[8px] text-[12px] transition-colors cursor-pointer",
+                                  "flex h-8.5 items-center px-3 rounded-[8px] text-[12.5px] transition-colors cursor-pointer select-none",
                                   isSubActive
                                     ? "bg-[var(--admin-surface-2)] text-[var(--admin-primary)] font-semibold"
-                                    : "text-[var(--admin-text-muted)] hover:text-[var(--admin-text-primary)] hover:bg-[var(--admin-surface-hover)]"
+                                    : "text-[var(--admin-text-muted)] hover:text-[var(--admin-text-primary)] hover:bg-[var(--admin-surface-hover)] font-medium"
                                 )}
                               >
                                 <span className="truncate">{sub.label}</span>
@@ -502,8 +517,8 @@ export function AdminSidebar({
         {/* Footer Utilities (Settings, Help, Logout) */}
         <div
           className={cn(
-            "shrink-0 border-t border-[var(--admin-border)] space-y-1 bg-[var(--admin-surface)] transition-all",
-            isFullWidth ? "p-3" : "px-2 py-3"
+            "shrink-0 border-t border-[var(--admin-border)] space-y-1.5 bg-[var(--admin-surface)] transition-all",
+            isFullWidth ? "p-3.5" : "px-2 py-3.5"
           )}
         >
           <AdminTooltip
@@ -514,14 +529,21 @@ export function AdminSidebar({
             <Link
               href="/admin/settings"
               className={cn(
-                "flex items-center rounded-[8px] text-xs font-medium transition-colors cursor-pointer",
+                "flex items-center rounded-[10px] text-[13px] font-medium transition-colors cursor-pointer select-none",
                 pathname === "/admin/settings"
-                  ? "bg-[var(--admin-surface-2)] text-[var(--admin-primary)] font-semibold"
+                  ? "bg-[var(--admin-accent-soft)] text-[var(--admin-primary)] font-semibold shadow-xs"
                   : "text-[var(--admin-text-muted)] hover:bg-[var(--admin-surface-hover)] hover:text-[var(--admin-text-primary)]",
-                isFullWidth ? "h-9 w-full px-3 gap-3" : "h-10 w-10 justify-center mx-auto"
+                isFullWidth ? "h-10 w-full px-3.5 gap-3" : "h-10 w-10 justify-center mx-auto"
               )}
             >
-              <Settings size={18} className="shrink-0" />
+              <Settings
+                size={18}
+                strokeWidth={2}
+                className={cn(
+                  "shrink-0 transition-colors",
+                  pathname === "/admin/settings" ? "text-[var(--admin-primary)]" : "text-[var(--admin-text-muted)]"
+                )}
+              />
               {isFullWidth && <span>Settings</span>}
             </Link>
           </AdminTooltip>
@@ -534,11 +556,11 @@ export function AdminSidebar({
             <Link
               href="/design-guidelines"
               className={cn(
-                "flex items-center rounded-[8px] text-xs font-medium text-[var(--admin-text-muted)] hover:bg-[var(--admin-surface-hover)] hover:text-[var(--admin-text-primary)] transition-colors cursor-pointer",
-                isFullWidth ? "h-9 w-full px-3 gap-3" : "h-10 w-10 justify-center mx-auto"
+                "flex items-center rounded-[10px] text-[13px] font-medium text-[var(--admin-text-muted)] hover:bg-[var(--admin-surface-hover)] hover:text-[var(--admin-text-primary)] transition-colors cursor-pointer select-none",
+                isFullWidth ? "h-10 w-full px-3.5 gap-3" : "h-10 w-10 justify-center mx-auto"
               )}
             >
-              <HelpCircle size={18} className="shrink-0" />
+              <HelpCircle size={18} strokeWidth={2} className="shrink-0" />
               {isFullWidth && <span>Help &amp; Support</span>}
             </Link>
           </AdminTooltip>
@@ -555,11 +577,11 @@ export function AdminSidebar({
                 router.push("/admin/login");
               }}
               className={cn(
-                "flex items-center rounded-[8px] text-xs font-medium text-[var(--admin-danger)] hover:bg-[var(--admin-danger-soft)] transition-colors cursor-pointer",
-                isFullWidth ? "h-9 w-full px-3 gap-3" : "h-10 w-10 justify-center mx-auto"
+                "flex items-center rounded-[10px] text-[13px] font-medium text-[var(--admin-danger)] hover:bg-[var(--admin-danger-soft)] transition-colors cursor-pointer select-none",
+                isFullWidth ? "h-10 w-full px-3.5 gap-3" : "h-10 w-10 justify-center mx-auto"
               )}
             >
-              <LogOut size={18} className="shrink-0" />
+              <LogOut size={18} strokeWidth={2} className="shrink-0" />
               {isFullWidth && <span>Logout</span>}
             </button>
           </AdminTooltip>

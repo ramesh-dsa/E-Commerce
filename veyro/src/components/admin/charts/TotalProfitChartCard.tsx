@@ -516,24 +516,24 @@ export function TotalProfitChartCard({
   return (
     <div
       className={cn(
-        "rounded-[18px] border border-[var(--admin-border)] bg-[var(--admin-surface)] p-5 sm:p-6 pb-6 sm:pb-7 shadow-xs flex flex-col justify-start transition-all duration-200",
+        "rounded-[20px] border border-[var(--admin-border)] bg-[var(--admin-surface)] p-6 sm:p-7 pb-6 sm:pb-7 shadow-xs flex flex-col justify-start transition-all duration-200",
         className
       )}
     >
       {/* ─────────────────────────────────────────────────────────────────── */}
       {/* 1. TOP CARD HEADER: TITLE, TIMEFRAME BADGE & UNIFIED CONTROLS      */}
       {/* ─────────────────────────────────────────────────────────────────── */}
-      <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 pb-4 mb-4 border-b border-[var(--admin-border)]/70">
+      <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 pb-4 mb-5 border-b border-[var(--admin-border)]/70">
         <div>
           <div className="flex items-center gap-2.5">
-            <h2 className="text-[15px] sm:text-[16px] font-bold text-[var(--admin-text-primary)] leading-tight tracking-[-0.01em]">
+            <h2 className="text-[17px] sm:text-[18px] font-bold text-[var(--admin-text-primary)] leading-tight tracking-tight">
               Total Profit
             </h2>
-            <span className="inline-flex items-center px-2 py-0.5 rounded-[6px] text-[10px] font-mono font-bold bg-[var(--admin-surface-2)] text-[var(--admin-text-muted)] border border-[var(--admin-border)]">
+            <span className="inline-flex items-center px-2.5 py-0.5 rounded-[7px] text-[11px] font-mono font-bold bg-[var(--admin-surface-2)] text-[var(--admin-text-muted)] border border-[var(--admin-border)]">
               {period.toUpperCase()}
             </span>
           </div>
-          <p className="text-[11px] text-[var(--admin-text-muted)] mt-0.5">
+          <p className="text-[12.5px] text-[var(--admin-text-muted)] mt-1">
             Revenue trajectory and net margin performance
           </p>
         </div>
@@ -542,7 +542,7 @@ export function TotalProfitChartCard({
         <div className="flex flex-wrap items-center gap-2 sm:gap-2.5">
           {/* View Mode Switcher: Daily vs Cumulative */}
           <div
-            className="inline-flex items-center rounded-[8px] bg-[var(--admin-surface-2)] p-0.5 border border-[var(--admin-border)] text-[11px] font-semibold select-none"
+            className="inline-flex items-center rounded-[9px] bg-[var(--admin-surface-2)] p-1 border border-[var(--admin-border)] text-[12px] font-semibold select-none"
             role="group"
             aria-label="Profit curve visualization mode"
           >
@@ -550,7 +550,7 @@ export function TotalProfitChartCard({
               type="button"
               onClick={() => setViewMode("daily")}
               className={cn(
-                "cursor-pointer rounded-[6px] px-2.5 py-1 transition-all text-[11px] focus-visible:ring-1 focus-visible:ring-[var(--admin-primary)] focus-visible:outline-hidden",
+                "cursor-pointer rounded-[7px] px-3 py-1.5 transition-all text-[12px] focus-visible:ring-1 focus-visible:ring-[var(--admin-primary)] focus-visible:outline-hidden",
                 viewMode === "daily"
                   ? "bg-[var(--admin-surface)] font-bold text-[var(--admin-primary)] shadow-xs"
                   : "text-[var(--admin-text-muted)] hover:text-[var(--admin-text-primary)] font-medium"
@@ -563,7 +563,7 @@ export function TotalProfitChartCard({
               type="button"
               onClick={() => setViewMode("cumulative")}
               className={cn(
-                "cursor-pointer rounded-[6px] px-2.5 py-1 transition-all text-[11px] focus-visible:ring-1 focus-visible:ring-[var(--admin-primary)] focus-visible:outline-hidden",
+                "cursor-pointer rounded-[7px] px-3 py-1.5 transition-all text-[12px] focus-visible:ring-1 focus-visible:ring-[var(--admin-primary)] focus-visible:outline-hidden",
                 viewMode === "cumulative"
                   ? "bg-[var(--admin-surface)] font-bold text-[var(--admin-primary)] shadow-xs"
                   : "text-[var(--admin-text-muted)] hover:text-[var(--admin-text-primary)] font-medium"
@@ -575,11 +575,11 @@ export function TotalProfitChartCard({
           </div>
 
           {/* Subtle Vertical Divider */}
-          <div className="h-4 w-px bg-[var(--admin-border)] hidden sm:block" />
+          <div className="h-5 w-px bg-[var(--admin-border)] hidden sm:block" />
 
           {/* Period Selector Tabs: 7D, 30D, 90D, 1Y */}
           <div
-            className="inline-flex items-center rounded-[8px] bg-[var(--admin-surface-2)] p-0.5 border border-[var(--admin-border)] text-[11px] font-semibold select-none"
+            className="inline-flex items-center rounded-[9px] bg-[var(--admin-surface-2)] p-1 border border-[var(--admin-border)] text-[12px] font-semibold select-none"
             role="group"
             aria-label="Profit chart period"
           >
@@ -598,7 +598,7 @@ export function TotalProfitChartCard({
                   type="button"
                   onClick={() => handlePeriodClick(tab.id)}
                   className={cn(
-                    "cursor-pointer rounded-[6px] px-2.5 py-1 transition-all text-[11px] focus-visible:ring-1 focus-visible:ring-[var(--admin-primary)] focus-visible:outline-hidden",
+                    "cursor-pointer rounded-[7px] px-3 py-1.5 transition-all text-[12px] focus-visible:ring-1 focus-visible:ring-[var(--admin-primary)] focus-visible:outline-hidden",
                     isActive
                       ? "bg-[var(--admin-surface)] font-bold text-[var(--admin-primary)] shadow-xs"
                       : "text-[var(--admin-text-muted)] hover:text-[var(--admin-text-primary)] font-medium"
@@ -614,7 +614,7 @@ export function TotalProfitChartCard({
           {/* Options Menu Button (Bug 6.1: Cross-Card Header Standard) */}
           <button
             type="button"
-            className="p-1 rounded-[6px] text-[var(--admin-text-muted)] hover:text-[var(--admin-text-primary)] hover:bg-[var(--admin-surface-2)] transition-colors cursor-pointer ml-1"
+            className="p-1.5 rounded-[7px] text-[var(--admin-text-muted)] hover:text-[var(--admin-text-primary)] hover:bg-[var(--admin-surface-2)] transition-colors cursor-pointer ml-1"
             aria-label="Profit telemetry options"
           >
             <MoreHorizontal size={15} />
@@ -627,20 +627,20 @@ export function TotalProfitChartCard({
       {/* ─────────────────────────────────────────────────────────────────── */}
       <div className="grid grid-cols-1 md:grid-cols-12 gap-5 items-start">
         {/* Left Column: Metric Headline & Telemetry */}
-        <div className="md:col-span-4 flex flex-col justify-start space-y-3.5 pt-0.5">
+        <div className="md:col-span-4 flex flex-col justify-start space-y-4 pt-0.5">
           <div>
             {/* Headline Figure ($24,564 / $446.7K) */}
             <div className="flex items-baseline">
-              <span className="font-heading text-[32px] sm:text-[36px] font-extrabold tracking-tight text-[var(--admin-text-primary)] leading-none tabular-nums">
+              <span className="font-heading text-[34px] sm:text-[38px] font-extrabold tracking-tight text-[var(--admin-text-primary)] leading-none tabular-nums">
                 <CountUp value={totalRevenue} prefix={currencyPrefix} />
               </span>
             </div>
 
             {/* Delta Comparison Pill (▲ 24.4% vs. last period) */}
-            <div className="mt-2.5 flex items-center gap-2">
+            <div className="mt-3 flex items-center gap-2">
               <span
                 className={cn(
-                  "inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-[11px] font-bold border transition-colors",
+                  "inline-flex items-center gap-1 rounded-full px-2.5 py-0.5 text-[11.5px] font-bold border transition-colors",
                   isGrowthPositive
                     ? "bg-emerald-50 text-emerald-600 border-emerald-200/50"
                     : "bg-rose-50 text-rose-600 border-rose-200/50"
@@ -648,22 +648,22 @@ export function TotalProfitChartCard({
                 aria-label={`Revenue delta: ${growthPercentage} percent`}
               >
                 {isGrowthPositive ? (
-                  <TrendingUp size={11} strokeWidth={2.8} />
+                  <TrendingUp size={12} strokeWidth={2.8} />
                 ) : (
-                  <TrendingDown size={11} strokeWidth={2.8} />
+                  <TrendingDown size={12} strokeWidth={2.8} />
                 )}
                 <span>
                   {isGrowthPositive ? "+" : "-"}
                   {Math.abs(growthPercentage)}%
                 </span>
               </span>
-              <span className="text-[12px] text-[var(--admin-text-muted)] font-medium">
+              <span className="text-[12.5px] text-[var(--admin-text-muted)] font-medium">
                 vs. last period
               </span>
             </div>
 
             {/* Semantic Subtitle: Contextual Velocity Indicators */}
-            <div className="mt-3 flex flex-wrap items-center gap-x-2 gap-y-1 text-[11px] text-[var(--admin-text-muted)] font-medium">
+            <div className="mt-3.5 flex flex-wrap items-center gap-x-2.5 gap-y-1 text-[11.5px] text-[var(--admin-text-muted)] font-medium">
               {viewMode === "daily" ? (
                 <>
                   <span>
@@ -701,23 +701,23 @@ export function TotalProfitChartCard({
             </div>
 
             {/* Executive Velocity Telemetry (Bridges the vertical canvas) */}
-            <div className="mt-4 py-3 px-3.5 rounded-[12px] bg-[var(--admin-surface-2)]/60 border border-[var(--admin-border)] space-y-2">
-              <div className="flex items-center justify-between text-xs">
+            <div className="mt-5 py-3.5 px-4 rounded-[14px] bg-[var(--admin-surface-2)]/60 border border-[var(--admin-border)] space-y-2.5">
+              <div className="flex items-center justify-between text-[12.5px]">
                 <span className="text-[var(--admin-text-muted)] font-medium">Profit Margin</span>
                 <span className="font-mono font-bold text-[var(--admin-text-primary)]">68.2%</span>
               </div>
-              <div className="w-full bg-[var(--admin-surface)] h-1.5 rounded-full overflow-hidden border border-[var(--admin-border)]/60">
+              <div className="w-full bg-[var(--admin-surface)] h-2 rounded-full overflow-hidden border border-[var(--admin-border)]/60">
                 <div className="bg-[#3B5BFD] h-full rounded-full" style={{ width: "68.2%" }} />
               </div>
-              <div className="flex items-center justify-between text-[11px] pt-0.5 text-[var(--admin-text-muted)]">
+              <div className="flex items-center justify-between text-[11.5px] pt-0.5 text-[var(--admin-text-muted)]">
                 <span>Run-rate velocity</span>
                 <span className="font-mono font-semibold text-emerald-600">+$98.2K / mo</span>
               </div>
             </div>
 
             {/* Net Operating Efficiency Pill */}
-            <div className="mt-2.5 p-2.5 rounded-[10px] bg-[var(--admin-surface-2)]/30 border border-[var(--admin-border)]/60 flex items-center justify-between text-[11px]">
-              <span className="text-[var(--admin-text-muted)]">Operating Efficiency</span>
+            <div className="mt-3 p-3 rounded-[12px] bg-[var(--admin-surface-2)]/40 border border-[var(--admin-border)]/70 flex items-center justify-between text-[11.5px]">
+              <span className="text-[var(--admin-text-muted)] font-medium">Operating Efficiency</span>
               <span className="font-mono font-semibold text-emerald-600">Optimal (+4.2%)</span>
             </div>
           </div>
@@ -726,17 +726,17 @@ export function TotalProfitChartCard({
         {/* Right Column: Visx Dual-Line Comparison Chart Canvas */}
         <div className="md:col-span-8 relative w-full flex flex-col justify-between" ref={svgContainerRef}>
           {/* Chart Canvas Header Strip: Trajectory Descriptor */}
-          <div className="flex items-center justify-between mb-2.5">
+          <div className="flex items-center justify-between mb-3">
             <div className="flex items-center gap-2">
-              <span className="text-[12px] font-bold text-[var(--admin-text-primary)] tracking-tight">
+              <span className="text-[13px] font-bold text-[var(--admin-text-primary)] tracking-tight">
                 {trajectoryDescriptor.title}
               </span>
               <span className="text-[var(--admin-border-strong)] text-[11px]">·</span>
-              <span className="text-[11px] font-medium text-[var(--admin-text-muted)]">
+              <span className="text-[12px] font-medium text-[var(--admin-text-muted)]">
                 {trajectoryDescriptor.horizon}
               </span>
             </div>
-            <div className="flex items-center gap-1.5 text-[10px] text-[var(--admin-text-muted)] font-medium hidden sm:flex">
+            <div className="flex items-center gap-1.5 text-[11px] text-[var(--admin-text-muted)] font-medium hidden sm:flex">
               <span className="w-1.5 h-1.5 rounded-full bg-emerald-500/80 animate-pulse" />
               <span>Anchor: Oct 31, 2026</span>
             </div>
@@ -744,7 +744,7 @@ export function TotalProfitChartCard({
 
           {/* Dedicated Interactive Chart Legend Strip */}
           <div
-            className="flex flex-wrap items-center justify-between gap-2.5 py-2 px-3 rounded-[10px] bg-[var(--admin-surface-2)]/60 border border-[var(--admin-border)] mb-2.5 text-[11px]"
+            className="flex flex-wrap items-center justify-between gap-2.5 py-2.5 px-3.5 rounded-[12px] bg-[var(--admin-surface-2)]/60 border border-[var(--admin-border)] mb-3 text-[11.5px]"
             role="region"
             aria-label="Chart series legend"
           >
@@ -1073,14 +1073,14 @@ export function TotalProfitChartCard({
       {/* ─────────────────────────────────────────────────────────────────── */}
       {/* 2. BOTTOM SECTION: SUB-BREAKDOWN STRIP (MATCHING FRAMES 11-12)      */}
       {/* ─────────────────────────────────────────────────────────────────── */}
-      <div className="mt-6 pt-5 pb-2 sm:pb-3 border-t border-[var(--admin-border)]">
+      <div className="mt-7 pt-6 pb-2 sm:pb-3 border-t border-[var(--admin-border)]">
         {/* Sub-Breakdown Header Row with Dimension Switcher Pill */}
-        <div className="flex items-center justify-between mb-3.5">
+        <div className="flex items-center justify-between mb-4">
           <div>
-            <h3 className="text-[13px] font-bold text-[var(--admin-text-primary)] tracking-[-0.01em]">
+            <h3 className="text-[14px] sm:text-[14.5px] font-bold text-[var(--admin-text-primary)] tracking-tight">
               {breakdownMode === "customers" ? "Customer Channels" : "Product Categories"}
             </h3>
-            <p className="text-[11px] text-[var(--admin-text-muted)] mt-0.5">
+            <p className="text-[12px] text-[var(--admin-text-muted)] mt-0.5">
               {breakdownMode === "customers"
                 ? "Volume distribution across customer segments"
                 : "Volume distribution across product categories"}
@@ -1089,7 +1089,7 @@ export function TotalProfitChartCard({
 
           {/* Segment Dimension Switcher Capsule (1:1 Synchronized with Top Header Controls) */}
           <div
-            className="inline-flex items-center rounded-[8px] bg-[var(--admin-surface-2)] p-0.5 border border-[var(--admin-border)] text-[11px] font-semibold select-none"
+            className="inline-flex items-center rounded-[9px] bg-[var(--admin-surface-2)] p-1 border border-[var(--admin-border)] text-[12px] font-semibold select-none"
             role="group"
             aria-label="Breakdown dimension"
           >
@@ -1097,7 +1097,7 @@ export function TotalProfitChartCard({
               type="button"
               onClick={() => setBreakdownMode("customers")}
               className={cn(
-                "cursor-pointer rounded-[6px] px-2.5 py-1 transition-all text-[11px] focus-visible:ring-1 focus-visible:ring-[var(--admin-primary)] focus-visible:outline-hidden",
+                "cursor-pointer rounded-[7px] px-3 py-1.5 transition-all text-[12px] focus-visible:ring-1 focus-visible:ring-[var(--admin-primary)] focus-visible:outline-hidden",
                 breakdownMode === "customers"
                   ? "bg-[var(--admin-surface)] font-bold text-[var(--admin-primary)] shadow-xs"
                   : "text-[var(--admin-text-muted)] hover:text-[var(--admin-text-primary)] font-medium"
@@ -1110,7 +1110,7 @@ export function TotalProfitChartCard({
               type="button"
               onClick={() => setBreakdownMode("categories")}
               className={cn(
-                "cursor-pointer rounded-[6px] px-2.5 py-1 transition-all text-[11px] focus-visible:ring-1 focus-visible:ring-[var(--admin-primary)] focus-visible:outline-hidden",
+                "cursor-pointer rounded-[7px] px-3 py-1.5 transition-all text-[12px] focus-visible:ring-1 focus-visible:ring-[var(--admin-primary)] focus-visible:outline-hidden",
                 breakdownMode === "categories"
                   ? "bg-[var(--admin-surface)] font-bold text-[var(--admin-primary)] shadow-xs"
                   : "text-[var(--admin-text-muted)] hover:text-[var(--admin-text-primary)] font-medium"
@@ -1130,37 +1130,37 @@ export function TotalProfitChartCard({
               <div
                 key={segment.id}
                 className={cn(
-                  "group flex flex-col justify-between py-2 sm:py-1 transition-all duration-200",
-                  idx === 0 ? "sm:pr-4" : idx === 1 ? "sm:px-4" : "sm:pl-4"
+                  "group flex flex-col justify-between py-2 sm:py-1.5 transition-all duration-200",
+                  idx === 0 ? "sm:pr-5" : idx === 1 ? "sm:px-5" : "sm:pl-5"
                 )}
               >
                 {/* Metric + Icon Row */}
                 <div className="flex items-center justify-between">
-                  <div className="flex items-center gap-2">
-                    <div className={cn("p-1.5 rounded-[7px] transition-transform duration-200 group-hover:scale-105", segment.iconBg)}>
-                      <Icon size={14} strokeWidth={2.4} />
+                  <div className="flex items-center gap-2.5">
+                    <div className={cn("p-2 rounded-[9px] transition-transform duration-200 group-hover:scale-105", segment.iconBg)}>
+                      <Icon size={15} strokeWidth={2.4} />
                     </div>
-                    <span className="font-heading text-[18px] sm:text-[20px] font-extrabold text-[var(--admin-text-primary)] tabular-nums leading-tight">
+                    <span className="font-heading text-[20px] sm:text-[22px] font-extrabold text-[var(--admin-text-primary)] tabular-nums leading-tight">
                       <CountUp value={segment.count} />
                     </span>
                   </div>
-                  <span className="text-[11px] font-mono font-bold text-[var(--admin-text-muted)] tabular-nums">
+                  <span className="text-[12px] font-mono font-bold text-[var(--admin-text-muted)] tabular-nums">
                     {segment.share}%
                   </span>
                 </div>
 
                 {/* Title & Share Context */}
-                <div className="mt-2 flex items-center justify-between text-[11px]">
+                <div className="mt-2.5 flex items-center justify-between text-[12px]">
                   <span className="font-medium text-[var(--admin-text-muted)] group-hover:text-[var(--admin-text-primary)] transition-colors">
                     {segment.title}
                   </span>
-                  <span className="text-[10px] text-[var(--admin-text-faint)] font-mono">
+                  <span className="text-[11px] text-[var(--admin-text-faint)] font-mono">
                     volume
                   </span>
                 </div>
 
                 {/* Color-Coded Indicator Track (Clean Telemetry Line, Zero Nested Card Border) */}
-                <div className={cn("mt-2.5 h-[3px] w-full rounded-full overflow-hidden", segment.trackBg)}>
+                <div className={cn("mt-3 h-[3.5px] w-full rounded-full overflow-hidden", segment.trackBg)}>
                   <div className={cn("h-full rounded-full w-full transition-all duration-300", segment.colorClass)} />
                 </div>
               </div>

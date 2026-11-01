@@ -2231,7 +2231,7 @@ export default function AdminDashboard() {
 
         const gridColClass =
           activeWidgets.length === 4
-            ? "grid-cols-1 sm:grid-cols-2 xl:grid-cols-4"
+            ? "grid-cols-1 md:grid-cols-2 2xl:grid-cols-4"
             : activeWidgets.length === 3
             ? "grid-cols-1 md:grid-cols-3"
             : activeWidgets.length === 2
@@ -2241,7 +2241,7 @@ export default function AdminDashboard() {
         return (
           <motion.section
             layout
-            className={cn("grid gap-5", gridColClass)}
+            className={cn("grid gap-6", gridColClass)}
             transition={{ duration: 0.28, ease: [0.16, 1, 0.3, 1] }}
           >
             {/* Modular Card A: Visitors by Device */}
@@ -2342,18 +2342,18 @@ export default function AdminDashboard() {
       {/* ── RECENT ORDERS MANAGER ────────────────────────────────────────────── */}
       <section className="w-full">
         {/* Recent Orders Table */}
-        <div className="admin-card flex flex-col overflow-hidden">
+        <div className="admin-card rounded-[20px] flex flex-col overflow-hidden">
           <div className="flex-1 flex flex-col min-h-0">
             {/* Header */}
-            <div className="flex items-center justify-between p-5 sm:p-6 pb-3">
+            <div className="flex items-center justify-between p-6 sm:p-7 pb-4">
               <div className="flex items-center gap-3 min-w-0">
                 <AdminIconBadge variant="section" icon={ShoppingCart} />
                 <div className="min-w-0">
-                  <h2 className="text-[17px] font-semibold text-[var(--admin-text-primary)] leading-tight tracking-[-0.01em]">
+                  <h2 className="text-[18px] font-bold text-[var(--admin-text-primary)] leading-tight tracking-tight">
                     Recent Orders
                   </h2>
-                  <p className="text-xs text-[var(--admin-text-muted)] font-normal mt-1 flex items-center gap-1.5 truncate">
-                    <CalendarDays size={12} className="text-[var(--admin-text-muted)] shrink-0" />
+                  <p className="text-[12.5px] text-[var(--admin-text-muted)] font-normal mt-1 flex items-center gap-1.5 truncate">
+                    <CalendarDays size={13} className="text-[var(--admin-text-muted)] shrink-0" />
                     <span className="truncate">
                       {dateFilter.type === "day"
                         ? `${allFilteredRecentOrders.length} ${allFilteredRecentOrders.length === 1 ? "order" : "orders"} on ${dateFilter.label}`
@@ -2365,27 +2365,27 @@ export default function AdminDashboard() {
                 </div>
               </div>
 
-              <div className="flex items-center gap-2 shrink-0">
+              <div className="flex items-center gap-2.5 shrink-0">
                 <button
                   type="button"
                   onClick={() => setIsAllOrdersModalOpen(true)}
-                  className="admin-focus group flex cursor-pointer items-center gap-1 rounded-[8px] border border-[var(--admin-border-strong)] bg-[var(--admin-surface-2)] px-3 py-1.5 text-[12px] font-medium text-[var(--admin-text-primary)] transition-colors hover:bg-[var(--admin-surface-hover)]"
+                  className="admin-focus group flex cursor-pointer items-center gap-1.5 rounded-[9px] border border-[var(--admin-border-strong)] bg-[var(--admin-surface-2)] px-3.5 py-1.5 text-[12.5px] font-semibold text-[var(--admin-text-primary)] transition-colors hover:bg-[var(--admin-surface-hover)]"
                 >
                   <span>View All ({orders.length})</span>
                   <ChevronRight size={13} className="transition-transform group-hover:translate-x-0.5" />
                 </button>
                 <Link
                   href="/admin/orders"
-                  className="admin-focus flex h-8 w-8 items-center justify-center rounded-[8px] border border-[var(--admin-border-strong)] bg-[var(--admin-surface-2)] text-[var(--admin-text-muted)] transition-colors hover:bg-[var(--admin-surface-hover)] hover:text-[var(--admin-text-primary)]"
+                  className="admin-focus flex h-9 w-9 items-center justify-center rounded-[9px] border border-[var(--admin-border-strong)] bg-[var(--admin-surface-2)] text-[var(--admin-text-muted)] transition-colors hover:bg-[var(--admin-surface-hover)] hover:text-[var(--admin-text-primary)]"
                   title="Open Dedicated Full Page"
                 >
-                  <ExternalLink size={13} />
+                  <ExternalLink size={14} />
                 </Link>
               </div>
             </div>
 
             {/* Recent Orders Status & Date Controls Bar */}
-            <div className="flex flex-wrap items-center justify-between gap-2.5 px-5 sm:px-6 pb-3.5 border-b border-[var(--admin-border)]">
+            <div className="flex flex-wrap items-center justify-between gap-3 px-6 sm:px-7 pb-4 border-b border-[var(--admin-border)]">
               {/* Status Filter Chips */}
               <div className="flex items-center gap-1.5 overflow-x-auto no-scrollbar">
                 {["All", "Delivered", "Processing", "Shipped", "Returned"].map((status) => {
@@ -2395,9 +2395,9 @@ export default function AdminDashboard() {
                       key={status}
                       type="button"
                       onClick={() => setRecentOrdersStatusFilter(status)}
-                      className={`h-8 px-3.5 rounded-[8px] text-xs font-medium transition-colors cursor-pointer whitespace-nowrap flex items-center justify-center shrink-0 ${
+                      className={`h-9 px-4 rounded-[9px] text-[12.5px] font-semibold transition-colors cursor-pointer whitespace-nowrap flex items-center justify-center shrink-0 ${
                         isActive
-                          ? "bg-[var(--admin-surface-hover)] text-[var(--admin-text-primary)] font-semibold border border-[var(--admin-border-strong)] "
+                          ? "bg-[var(--admin-surface-hover)] text-[var(--admin-text-primary)] font-bold border border-[var(--admin-border-strong)] shadow-xs"
                           : "text-[var(--admin-text-muted)] hover:text-[var(--admin-text-primary)] hover:bg-[var(--admin-surface-hover)] border border-transparent font-medium"
                       }`}
                     >
@@ -2577,14 +2577,14 @@ export default function AdminDashboard() {
             <div className="overflow-x-auto overflow-y-auto admin-scroll overscroll-x-contain flex-1 min-h-0">
               <table className="w-full table-fixed text-left border-collapse" role="table">
                 <thead className="sticky top-0 z-10 bg-[var(--admin-surface-2)]">
-                  <tr className="border-b border-[var(--admin-border-strong)] text-[11px] font-bold text-[var(--admin-text-primary)]/80 uppercase tracking-[0.06em] select-none">
-                    <th className="hidden px-3 py-3.5 text-left md:table-cell md:w-[16%] xl:w-[15%] 2xl:w-[13%]">Order ID</th>
-                    <th className="hidden px-3 py-3.5 text-left 2xl:table-cell 2xl:w-[16%]">Customer</th>
-                    <th className="w-[55%] px-3 py-3.5 text-left md:w-[38%] xl:w-[40%] 2xl:w-[28%]">Products</th>
-                    <th className="w-[28%] px-2 py-3.5 text-right md:w-[18%] xl:w-[17%] 2xl:w-[14%]">Total</th>
-                    <th className="hidden px-2 py-3.5 text-center md:table-cell md:w-[20%] md:px-3 xl:w-[19%] 2xl:w-[12%]">Status</th>
-                    <th className="hidden px-3 py-3.5 text-center 2xl:table-cell 2xl:w-[10%]">Date</th>
-                    <th className="w-[17%] px-1.5 py-3.5 text-center md:w-[8%] xl:w-[9%] 2xl:w-[7%]">Actions</th>
+                  <tr className="border-b border-[var(--admin-border-strong)] text-[11.5px] font-bold text-[var(--admin-text-muted)] uppercase tracking-[0.06em] select-none">
+                    <th className="hidden px-4 py-3.5 text-left md:table-cell md:w-[16%] xl:w-[15%] 2xl:w-[13%]">Order ID</th>
+                    <th className="hidden px-4 py-3.5 text-left 2xl:table-cell 2xl:w-[16%]">Customer</th>
+                    <th className="w-[55%] px-4 py-3.5 text-left md:w-[38%] xl:w-[40%] 2xl:w-[28%]">Products</th>
+                    <th className="w-[28%] px-3 py-3.5 text-right md:w-[18%] xl:w-[17%] 2xl:w-[14%]">Total</th>
+                    <th className="hidden px-3 py-3.5 text-center md:table-cell md:w-[20%] md:px-4 xl:w-[19%] 2xl:w-[12%]">Status</th>
+                    <th className="hidden px-4 py-3.5 text-center 2xl:table-cell 2xl:w-[10%]">Date</th>
+                    <th className="w-[17%] px-2 py-3.5 text-center md:w-[8%] xl:w-[9%] 2xl:w-[7%]">Actions</th>
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-[var(--admin-border)]">
@@ -2634,31 +2634,31 @@ export default function AdminDashboard() {
                           title="Click to deep inspect order"
                         >
                           {/* Order ID: Left-aligned for anchor clarity */}
-                          <td className="hidden px-3 py-3.5 whitespace-nowrap text-left font-mono text-xs md:table-cell">
-                            <span className="font-bold text-[var(--admin-text-primary)] group-hover:text-[var(--admin-primary)] transition-colors select-all">
+                          <td className="hidden px-4 py-4 whitespace-nowrap text-left font-mono text-xs md:table-cell">
+                            <span className="font-bold text-[13px] text-[var(--admin-text-primary)] group-hover:text-[var(--admin-primary)] transition-colors select-all">
                               {order.id}
                             </span>
                           </td>
 
                           {/* Customer: full width, no awkward truncation */}
-                          <td className="hidden px-3 py-3.5 whitespace-nowrap 2xl:table-cell">
+                          <td className="hidden px-4 py-4 whitespace-nowrap 2xl:table-cell">
                             <div className="flex items-center gap-2.5 min-w-0">
                               <div
-                                className={`w-7 h-7 sm:w-8 sm:h-8 rounded-full ${avatar.bg} ${avatar.text} flex items-center justify-center text-xs font-bold shrink-0 border border-[var(--admin-border-strong)]`}
+                                className={`w-8 h-8 rounded-full ${avatar.bg} ${avatar.text} flex items-center justify-center text-xs font-bold shrink-0 border border-[var(--admin-border-strong)]`}
                               >
                                 {avatar.initial}
                               </div>
                               <div className="min-w-0 flex-1">
-                                <span className="text-xs sm:text-[13px] font-semibold text-[var(--admin-text-primary)] truncate block">
+                                <span className="text-[13.5px] font-semibold text-[var(--admin-text-primary)] truncate block">
                                   {customerName}
                                 </span>
                                 {order.shippingAddress?.phone ? (
-                                  <div className="text-[11px] text-[var(--admin-text-muted)] flex items-center gap-1 truncate mt-0.5">
+                                  <div className="text-[11.5px] text-[var(--admin-text-muted)] flex items-center gap-1 font-mono truncate mt-0.5">
                                     <Phone size={10} className="shrink-0 text-[var(--admin-text-muted)]" />
                                     <span className="truncate">{order.shippingAddress.phone}</span>
                                   </div>
                                 ) : (
-                                  <div className="text-[11px] text-[var(--admin-text-muted)] truncate mt-0.5">
+                                  <div className="text-[11.5px] text-[var(--admin-text-muted)] truncate mt-0.5">
                                     Registered Buyer
                                   </div>
                                 )}
@@ -2667,23 +2667,23 @@ export default function AdminDashboard() {
                           </td>
 
                           {/* Products: Thumbnail + Title + Variant pill */}
-                          <td className="min-w-0 px-3 py-3.5">
-                            <div className="flex items-center gap-2.5 min-w-0">
-                              <div className="w-8 h-8 rounded-[8px] bg-[var(--admin-surface-2)] overflow-hidden shrink-0 border border-[var(--admin-border-strong)] flex items-center justify-center">
+                          <td className="min-w-0 px-4 py-4">
+                            <div className="flex items-center gap-3 min-w-0">
+                              <div className="w-9 h-9 rounded-[9px] bg-[var(--admin-surface-2)] overflow-hidden shrink-0 border border-[var(--admin-border-strong)] flex items-center justify-center">
                                 <Image
                                   src={thumbUrl}
                                   alt={primaryProductName}
-                                  width={32}
-                                  height={32}
+                                  width={36}
+                                  height={36}
                                   className="w-full h-full object-cover"
                                 />
                               </div>
                               <div className="min-w-0 flex-1">
-                                <div className="text-xs sm:text-[13px] font-semibold text-[var(--admin-text-primary)] truncate leading-tight group-hover:text-[var(--admin-text-primary)] transition-colors">
+                                <div className="text-[13.5px] font-semibold text-[var(--admin-text-primary)] truncate leading-tight group-hover:text-[var(--admin-primary)] transition-colors">
                                   {primaryProductName}
                                 </div>
                                 <div className="flex items-center gap-1.5 mt-0.5 min-w-0">
-                                  <span className="text-[11px] text-[var(--admin-text-muted)] truncate">
+                                  <span className="text-[11.5px] text-[var(--admin-text-muted)] truncate">
                                     {variantSummary || `${itemCount} item${itemCount === 1 ? "" : "s"}`}
                                   </span>
                                   {otherCount > 0 && (
@@ -2700,12 +2700,12 @@ export default function AdminDashboard() {
                           </td>
 
                           {/* Total: Clear right alignment */}
-                          <td className="px-2 py-3.5 whitespace-nowrap text-right">
+                          <td className="px-3 py-4 whitespace-nowrap text-right">
                             <div className="flex flex-col items-end gap-0.5">
-                              <span className="text-xs sm:text-sm font-bold text-[var(--admin-text-primary)] font-heading tabular-nums">
+                              <span className="text-sm sm:text-[14.5px] font-bold text-[var(--admin-text-primary)] font-heading tabular-nums">
                                 ₹{order.total.toLocaleString("en-IN")}
                               </span>
-                              <span className="inline-block px-1.5 py-0.2 rounded text-[12px] font-medium bg-[var(--admin-surface-hover)] border border-[var(--admin-border-strong)] text-[var(--admin-text-muted)]">
+                              <span className="inline-block px-2 py-0.5 rounded-[6px] text-[11px] font-semibold bg-[var(--admin-surface-hover)] border border-[var(--admin-border-strong)] text-[var(--admin-text-muted)]">
                                 {order.paymentMethod === "upi"
                                   ? "UPI • PAID"
                                   : order.paymentMethod === "card"
@@ -2718,19 +2718,19 @@ export default function AdminDashboard() {
                           </td>
 
                           {/* Status: Centered clean pill */}
-                          <td className="hidden px-2 py-3.5 whitespace-nowrap text-center md:table-cell md:px-3">
+                          <td className="hidden px-3 py-4 whitespace-nowrap text-center md:table-cell md:px-4">
                             <div className="flex items-center justify-center">
                               <StatusPill status={order.status} />
                             </div>
                           </td>
 
                           {/* Date: Centered with clock icon */}
-                          <td className="hidden px-3 py-3.5 whitespace-nowrap text-center 2xl:table-cell">
+                          <td className="hidden px-4 py-4 whitespace-nowrap text-center 2xl:table-cell">
                             <div className="flex flex-col items-center justify-center gap-0.5">
-                              <div className="text-xs font-semibold text-[var(--admin-text-primary)]">
+                              <div className="text-[12.5px] font-semibold text-[var(--admin-text-primary)]">
                                 {order.date.includes(",") ? order.date.split(",")[0].trim() : order.date}
                               </div>
-                              <div className="text-[11px] text-[var(--admin-text-muted)] flex items-center justify-center gap-1">
+                              <div className="text-[11px] text-[var(--admin-text-muted)] flex items-center justify-center gap-1 font-mono">
                                 <Clock size={10} className="text-[var(--admin-text-muted)] shrink-0" />
                                 <span>{order.date.includes(",") ? order.date.split(",")[1].trim() : "Recorded"}</span>
                               </div>
@@ -2738,7 +2738,7 @@ export default function AdminDashboard() {
                           </td>
 
                           {/* Actions: Centered 3-dots */}
-                          <td className="px-2 py-3.5 whitespace-nowrap text-center" onClick={(e) => e.stopPropagation()}>
+                          <td className="px-2 py-4 whitespace-nowrap text-center" onClick={(e) => e.stopPropagation()}>
                             <div className="flex items-center justify-center">
                               <OrderRowMenu
                                 order={order}

@@ -205,7 +205,7 @@ export function AdminKpiCards({
   return (
     <StaggerGroup
       className={cn(
-        "grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-3.5 sm:gap-4",
+        "grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-5 sm:gap-6",
         className
       )}
     >
@@ -219,33 +219,33 @@ export function AdminKpiCards({
           <StaggerItem
             key={card.id}
             withHover
-            className="group relative flex flex-col justify-between rounded-[18px] border border-[var(--admin-border)] bg-[var(--admin-surface)] p-5 sm:p-5.5 shadow-xs transition-transform duration-200 ease-[cubic-bezier(0.16,1,0.3,1)] hover:-translate-y-0.5 active:translate-y-0 motion-reduce:hover:translate-y-0 hover:border-[var(--admin-border-strong)] cursor-default will-change-transform before:absolute before:inset-0 before:rounded-[18px] before:shadow-md before:opacity-0 hover:before:opacity-100 before:transition-opacity before:duration-200 before:pointer-events-none"
+            className="group relative flex flex-col justify-between rounded-[18px] border border-[var(--admin-border)] bg-[var(--admin-surface)] p-6 sm:p-6.5 shadow-xs transition-colors duration-200 hover:border-[var(--admin-border-strong)] cursor-default"
             role="region"
             aria-label={`${card.title} KPI: ${card.value.toLocaleString("en-IN")}, ${card.isPositive ? "up" : "down"} ${card.trendPercentage} percent`}
           >
-            {/* Top Row: Metric Label + Electric Blue Icon */}
+            {/* Top Row: Metric Label + Icon Badge */}
             <div className="flex items-center justify-between">
-              <span className="text-[13px] font-semibold text-[var(--admin-text-muted)] tracking-tight">
+              <span className="text-[13.5px] font-semibold text-[var(--admin-text-muted)] tracking-tight">
                 {card.title}
               </span>
 
-              <div className="flex h-8 w-8 items-center justify-center rounded-[8px] bg-blue-50 text-[var(--admin-primary)] transition-all duration-200 ease-out group-hover:scale-105 group-hover:bg-blue-100/70 motion-reduce:group-hover:scale-100">
-                <CardIcon size={17} strokeWidth={2.2} />
+              <div className="flex h-9.5 w-9.5 items-center justify-center rounded-[10px] bg-[var(--admin-accent-soft)] text-[var(--admin-primary)] transition-transform duration-200 ease-out group-hover:scale-105 motion-reduce:group-hover:scale-100 shadow-2xs">
+                <CardIcon size={18} strokeWidth={2.2} />
               </div>
             </div>
 
             {/* Main Metric & Trend Trajectory Canvas */}
-            <div className="mt-4 flex items-end justify-between gap-3">
+            <div className="mt-5 flex items-end justify-between gap-3">
               {/* Left Column: Metric Value + Prior Comparison Subtext */}
               <div className="flex-1 min-w-0">
                 <div
-                  className="font-heading text-[28px] sm:text-[32px] font-bold tracking-tight text-[var(--admin-text-primary)] leading-none tabular-nums"
+                  className="font-heading text-[32px] sm:text-[34px] font-bold tracking-tight text-[var(--admin-text-primary)] leading-none tabular-nums"
                   aria-live="polite"
                 >
                   <CountUp value={card.value} />
                 </div>
                 <div
-                  className="mt-2 text-[12px] font-normal text-[var(--admin-text-muted)] truncate"
+                  className="mt-2.5 text-[12.5px] font-normal text-[var(--admin-text-muted)] truncate"
                   title={card.comparisonText}
                 >
                   {card.comparisonText}
@@ -253,11 +253,11 @@ export function AdminKpiCards({
               </div>
 
               {/* Right Column: Decoupled Trend Pill + Ambient Micro-Sparkline */}
-              <div className="flex flex-col items-end gap-1.5 shrink-0">
+              <div className="flex flex-col items-end gap-2 shrink-0">
                 {/* Trend Pill Badge */}
                 <span
                   className={cn(
-                    "inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-[11px] font-bold border transition-colors tabular-nums shadow-2xs",
+                    "inline-flex items-center gap-1.5 rounded-full px-2.5 py-0.5 text-[11.5px] font-bold border transition-colors tabular-nums shadow-2xs",
                     card.isPositive
                       ? "bg-emerald-50 text-emerald-600 border-emerald-200/60"
                       : "bg-rose-50 text-rose-600 border-rose-200/60"
@@ -265,9 +265,9 @@ export function AdminKpiCards({
                   aria-label={`${card.isPositive ? "Increased by" : "Decreased by"} ${card.trendPercentage}%`}
                 >
                   {card.isPositive ? (
-                    <TrendingUp size={11} strokeWidth={2.5} />
+                    <TrendingUp size={12} strokeWidth={2.5} />
                   ) : (
-                    <TrendingDown size={11} strokeWidth={2.5} />
+                    <TrendingDown size={12} strokeWidth={2.5} />
                   )}
                   <span>
                     {card.isPositive ? "+" : "-"}
@@ -276,7 +276,7 @@ export function AdminKpiCards({
                 </span>
 
                 {/* 7-Point Ambient SVG Micro-Sparkline */}
-                <div className="w-[76px] h-6" aria-hidden="true">
+                <div className="w-[80px] h-[26px]" aria-hidden="true">
                   <svg
                     className="w-full h-full overflow-visible"
                     viewBox="0 0 76 24"

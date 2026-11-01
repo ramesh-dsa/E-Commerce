@@ -83,19 +83,19 @@ export function BestSellingProductsTable({
   return (
     <div
       className={cn(
-        "rounded-[18px] border border-[var(--admin-border)] bg-[var(--admin-surface)] shadow-xs flex flex-col overflow-hidden transition-all duration-200",
+        "rounded-[20px] border border-[var(--admin-border)] bg-[var(--admin-surface)] shadow-xs flex flex-col overflow-hidden transition-all duration-200",
         className
       )}
     >
       {/* ─────────────────────────────────────────────────────────────────── */}
       {/* 1. TABLE HEADER & CATEGORY FILTER BAR                               */}
       {/* ─────────────────────────────────────────────────────────────────── */}
-      <div className="p-5 sm:p-6 pb-4 border-b border-[var(--admin-border)] flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+      <div className="p-6 sm:p-7 pb-4 border-b border-[var(--admin-border)] flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div>
-          <h2 className="text-[17px] font-bold text-[var(--admin-text-primary)] leading-tight tracking-[-0.01em]">
+          <h2 className="text-[18px] font-bold text-[var(--admin-text-primary)] leading-tight tracking-tight">
             Best Selling Products
           </h2>
-          <p className="text-[12px] text-[var(--admin-text-muted)] mt-0.5">
+          <p className="text-[12.5px] text-[var(--admin-text-muted)] mt-1">
             Top revenue-generating catalog items across active sales channels
           </p>
         </div>
@@ -103,7 +103,7 @@ export function BestSellingProductsTable({
         <div className="flex items-center gap-2.5 flex-wrap self-start sm:self-auto">
           {/* Category Filter Capsule */}
           <div
-            className="inline-flex items-center rounded-[10px] bg-[var(--admin-surface-2)] p-1 border border-[var(--admin-border)] text-xs font-semibold"
+            className="inline-flex items-center rounded-[9px] bg-[var(--admin-surface-2)] p-1 border border-[var(--admin-border)] text-xs font-semibold"
             role="group"
             aria-label="Filter products by category"
           >
@@ -115,7 +115,7 @@ export function BestSellingProductsTable({
                   type="button"
                   onClick={() => setSelectedCategory(c.key)}
                   className={cn(
-                    "cursor-pointer rounded-[7px] px-2.5 py-1 text-[11px] transition-all",
+                    "cursor-pointer rounded-[7px] px-3 py-1.5 text-[11.5px] transition-all",
                     isActive
                       ? "bg-[var(--admin-surface)] font-bold text-[var(--admin-primary)] shadow-xs"
                       : "text-[var(--admin-text-muted)] hover:text-[var(--admin-text-primary)] font-medium"
@@ -134,7 +134,7 @@ export function BestSellingProductsTable({
               <button
                 type="button"
                 onClick={onExportCSV}
-                className="cursor-pointer p-1.5 rounded-[8px] border border-[var(--admin-border)] bg-[var(--admin-surface)] text-[var(--admin-text-muted)] hover:text-[var(--admin-text-primary)] hover:bg-[var(--admin-surface-2)] transition-colors"
+                className="cursor-pointer p-2 rounded-[9px] border border-[var(--admin-border)] bg-[var(--admin-surface)] text-[var(--admin-text-muted)] hover:text-[var(--admin-text-primary)] hover:bg-[var(--admin-surface-2)] transition-colors"
                 title="Export catalog CSV"
                 aria-label="Export products CSV"
               >
@@ -146,7 +146,7 @@ export function BestSellingProductsTable({
               <button
                 type="button"
                 onClick={onViewAll}
-                className="cursor-pointer text-xs font-semibold text-[var(--admin-primary)] hover:underline px-2 py-1"
+                className="cursor-pointer text-[12.5px] font-semibold text-[var(--admin-primary)] hover:underline px-2.5 py-1.5"
               >
                 View all
               </button>
@@ -252,35 +252,35 @@ export function BestSellingProductsTable({
                   className="group hover:bg-[var(--admin-surface-2)]/60 transition-colors cursor-pointer select-none"
                 >
                   {/* 1. ID / SKU */}
-                  <td className="py-3.5 px-5 sm:px-6 font-mono text-[11px] text-[var(--admin-text-muted)]">
+                  <td className="py-4 px-5 sm:px-6 font-mono text-[11.5px] text-[var(--admin-text-muted)] font-medium">
                     {displayId}
                   </td>
 
                   {/* 2. NAME (THUMBNAIL + TITLE + SUBTITLE) */}
-                  <td className="py-3.5 px-4 min-w-[220px]">
-                    <div className="flex items-center gap-3">
-                      <div className="relative h-9 w-9 shrink-0 overflow-hidden rounded-[8px] border border-[var(--admin-border)] bg-[var(--admin-surface-2)]">
+                  <td className="py-4 px-4 min-w-[240px]">
+                    <div className="flex items-center gap-3.5">
+                      <div className="relative h-11 w-11 shrink-0 overflow-hidden rounded-[10px] border border-[var(--admin-border)] bg-[var(--admin-surface-2)]">
                         {product.imageUrl ? (
                           <Image
                             src={product.imageUrl}
                             alt={product.name}
                             fill
-                            sizes="36px"
+                            sizes="44px"
                             className="object-cover"
                             unoptimized={product.imageUrl.startsWith("data:") || product.imageUrl.startsWith("http")}
                           />
                         ) : (
                           <div className="flex h-full w-full items-center justify-center text-[var(--admin-text-faint)]">
-                            <Package size={15} />
+                            <Package size={17} />
                           </div>
                         )}
                       </div>
 
                       <div className="min-w-0 flex-1">
-                        <div className="truncate font-semibold text-[13px] text-[var(--admin-text-primary)] group-hover:text-[var(--admin-primary)] transition-colors">
+                        <div className="truncate font-semibold text-[13.5px] text-[var(--admin-text-primary)] group-hover:text-[var(--admin-primary)] transition-colors">
                           {product.name}
                         </div>
-                        <div className="truncate text-[11px] text-[var(--admin-text-muted)] mt-0.5">
+                        <div className="truncate text-[11.5px] text-[var(--admin-text-muted)] mt-0.5">
                           {product.category}
                         </div>
                       </div>
@@ -288,16 +288,16 @@ export function BestSellingProductsTable({
                   </td>
 
                   {/* 3. SOLD (UNITS) */}
-                  <td className="py-3.5 px-4 font-bold text-[13px] text-[var(--admin-text-primary)] tabular-nums whitespace-nowrap">
+                  <td className="py-4 px-4 font-bold text-[13.5px] text-[var(--admin-text-primary)] tabular-nums whitespace-nowrap">
                     <CountUp value={product.soldCount} />
-                    <span className="text-[11px] font-normal text-[var(--admin-text-muted)] ml-1">
+                    <span className="text-[11.5px] font-normal text-[var(--admin-text-muted)] ml-1">
                       sold
                     </span>
                   </td>
 
                   {/* 4. REVENUE (GREEN PILL / BADGE) */}
-                  <td className="py-3.5 px-4 whitespace-nowrap">
-                    <span className="inline-flex items-center gap-1.5 rounded-full bg-emerald-50 px-2.5 py-1 text-[12px] font-bold text-emerald-700 border border-emerald-200/60 tabular-nums">
+                  <td className="py-4 px-4 whitespace-nowrap">
+                    <span className="inline-flex items-center gap-1.5 rounded-full bg-emerald-50 px-3 py-1 text-[12.5px] font-bold text-emerald-700 border border-emerald-200/60 tabular-nums">
                       <span className="h-1.5 w-1.5 rounded-full bg-emerald-500" />
                       <span>
                         {currencyPrefix}
@@ -307,24 +307,24 @@ export function BestSellingProductsTable({
                   </td>
 
                   {/* 5. RATING (★ 5.0) */}
-                  <td className="py-3.5 px-4 whitespace-nowrap">
+                  <td className="py-4 px-4 whitespace-nowrap">
                     <div className="flex items-center gap-1">
-                      <Star size={13} className="fill-amber-400 text-amber-400" />
-                      <span className="font-bold text-[12px] text-[var(--admin-text-primary)] tabular-nums">
+                      <Star size={14} className="fill-amber-400 text-amber-400" />
+                      <span className="font-bold text-[12.5px] text-[var(--admin-text-primary)] tabular-nums">
                         {(product.rating || 5.0).toFixed(1)}
                       </span>
                     </div>
                   </td>
 
                   {/* 6. ACTION (•••) */}
-                  <td className="py-3.5 px-4 text-right relative" onClick={(e) => e.stopPropagation()}>
+                  <td className="py-4 px-4 text-right relative" onClick={(e) => e.stopPropagation()}>
                     <button
                       type="button"
                       onClick={() => setActiveMenuId(isMenuOpen ? null : product.id)}
-                      className="p-1 rounded-[6px] text-[var(--admin-text-muted)] hover:text-[var(--admin-text-primary)] hover:bg-[var(--admin-surface-2)] transition-colors cursor-pointer"
+                      className="p-1.5 rounded-[7px] text-[var(--admin-text-muted)] hover:text-[var(--admin-text-primary)] hover:bg-[var(--admin-surface-2)] transition-colors cursor-pointer"
                       aria-label={`Actions for ${product.name}`}
                     >
-                      <MoreHorizontal size={14} />
+                      <MoreHorizontal size={15} />
                     </button>
 
                     {/* Popover Action Menu */}
