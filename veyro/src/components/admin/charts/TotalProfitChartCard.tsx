@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useState, useRef, useMemo, useEffect } from "react";
+import React, { useState, useMemo } from "react";
 import {
   TrendingUp,
   TrendingDown,
@@ -12,12 +12,21 @@ import {
   Watch,
   MoreHorizontal,
 } from "lucide-react";
-import { AreaClosed, LinePath } from "@visx/shape";
 import { curveMonotoneX } from "@visx/curve";
-import { LinearGradient } from "@visx/gradient";
-import { scaleLinear } from "@visx/scale";
+import { motion, useReducedMotion } from "motion/react";
+import {
+  AreaChart,
+  Area,
+  Grid,
+  XAxis,
+  YAxis,
+  ChartTooltip,
+} from "@/components/charts";
+import { useChartStable, useYScale } from "@/components/charts/chart-context";
 import { CountUp } from "@/components/admin/motion";
+import { EASE_EXPO } from "@/components/admin/motion/motion-tokens";
 import { cn } from "@/components/admin/ui";
+import { parseOrderDateToDayString } from "@/components/admin/AdminDateRangePicker";
 import type { OrderRecord } from "@/types";
 import type { DateFilterSelection } from "@/components/admin/AdminDateRangePicker";
 
@@ -30,147 +39,107 @@ export interface TotalProfitChartCardProps {
   currencyPrefix?: string;
 }
 
-interface ChartDataPoint {
-  index: number;
-  label: string;
-  dateStr: string;
-  currentVal: number;
-  previousVal: number;
+function formatCompactInr(value: number, prefix = "₹"): string {
+  if (value >= 10000000) return `${prefix}${(value / 10000000).toFixed(1)}Cr`;
+  if (value >= 100000) return `${prefix}${(value / 100000).toFixed(1)}L`;
+  if (value >= 1000) return `${prefix}${(value / 1000).toFixed(1)}k`;
+  return `${prefix}${Math.round(value)}`;
 }
 
-interface NiceScale {
-  niceMin: number;
-  niceMax: number;
-  ticks: number[];
-  step: number;
+function RevenueAreaGradient() {
+  return (
+    <linearGradient id="admin-revenue-fill" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" style={{ stopColor: "var(--admin-primary)", stopOpacity: 0.28 }} />
+      <stop offset="55%" style={{ stopColor: "var(--admin-primary)", stopOpacity: 0.08 }} />
+      <stop offset="100%" style={{ stopColor: "var(--admin-primary)", stopOpacity: 0 }} />
+    </linearGradient>
+  );
 }
+RevenueAreaGradient.displayName = "RevenueAreaGradient";
 
-/**
- * Calculates human-friendly "nice" Y-axis intervals and ceiling with smart floor elevation.
- * Eliminates dead space for elevated interval rates while preserving true zero-baselines
- * for cumulative or near-zero distributions.
- */
-function getSmartNiceScale(
-  rawMin: number,
-  rawMax: number,
-  isCumulative = false,
-  targetTicks = 4
-): NiceScale {
-  if (rawMax <= 0 || rawMax <= rawMin) {
-    return { niceMin: 0, niceMax: 1000, ticks: [0, 250, 500, 750, 1000], step: 250 };
-  }
+function RevenuePeakMarker({
+  seriesKey = "chartValue",
+  metricMode = "revenue",
+  currencyPrefix = "₹",
+}: {
+  seriesKey?: string;
+  metricMode?: "revenue" | "orders";
+  currencyPrefix?: string;
+}) {
+  const { data, xScale, xAccessor, innerWidth } = useChartStable();
+  const yScale = useYScale();
+  const shouldReduceMotion = useReducedMotion();
 
-  // Determine whether floor should be elevated:
-  // In cumulative mode or when min is near zero (< 25% of max), always anchor at 0
-  const shouldElevateFloor = !isCumulative && rawMin > 0 && rawMin >= rawMax * 0.25;
-
-  let paddedMin = 0;
-  let paddedMax = rawMax;
-
-  if (shouldElevateFloor) {
-    const range = rawMax - rawMin;
-    paddedMin = Math.max(0, rawMin - Math.max(50, range * 0.12));
-    paddedMax = rawMax + Math.max(50, range * 0.10);
-  } else {
-    paddedMin = 0;
-    paddedMax = Math.max(100, rawMax * 1.12);
-  }
-
-  const roughStep = (paddedMax - paddedMin) / targetTicks;
-  const exponent = Math.floor(Math.log10(Math.max(1, roughStep)));
-  const magnitude = Math.pow(10, exponent);
-  const fraction = roughStep / magnitude;
-
-  let niceFraction: number;
-  if (fraction <= 1.25) niceFraction = 1;
-  else if (fraction <= 2.25) niceFraction = 2;
-  else if (fraction <= 3.75) niceFraction = 2.5;
-  else if (fraction <= 7.5) niceFraction = 5;
-  else niceFraction = 10;
-
-  const step = Math.max(1, niceFraction * magnitude);
-
-  const niceMin = shouldElevateFloor ? Math.floor(paddedMin / step) * step : 0;
-  const niceMax = Math.ceil(paddedMax / step) * step;
-
-  const ticks: number[] = [];
-  for (let val = niceMin; val <= niceMax + step * 0.001; val += step) {
-    ticks.push(Math.round(val));
-  }
-
-  return { niceMin, niceMax, ticks, step };
-}
-
-function formatAxisTick(val: number): string {
-  if (val === 0) return "0";
-  if (val >= 1000000) {
-    const m = val / 1000000;
-    return `${m % 1 === 0 ? m : m.toFixed(1)}M`;
-  }
-  if (val >= 1000) {
-    const k = val / 1000;
-    return `${k % 1 === 0 ? k : k.toFixed(1)}K`;
-  }
-  return val.toString();
-}
-
-export interface ResolvedDateWindow {
-  currentStart: Date;
-  currentEnd: Date;
-  previousStart: Date;
-  previousEnd: Date;
-  currentWindow: string;
-  previousWindow: string;
-}
-
-/**
- * Calculates concrete human-readable calendar dates for the active period
- * and the corresponding historical prior window for explicit SaaS comparison context.
- */
-function getComparisonDateRanges(
-  period: "7d" | "30d" | "90d" | "1y",
-  dateFilter?: DateFilterSelection
-): ResolvedDateWindow {
-  // Use October 31, 2026 reference anchor
-  const now = new Date(2026, 9, 31);
-
-  const formatShort = (d: Date) =>
-    d.toLocaleDateString("en-US", { month: "short", day: "numeric" });
-  const formatFull = (d: Date) =>
-    d.toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric" });
-
-  let currentStart: Date;
-  let currentEnd: Date;
-
-  if (dateFilter?.startDate && dateFilter?.endDate && dateFilter.type !== "all") {
-    currentStart = new Date(dateFilter.startDate);
-    currentEnd = new Date(dateFilter.endDate);
-    if (isNaN(currentStart.getTime()) || isNaN(currentEnd.getTime())) {
-      const days = period === "7d" ? 7 : period === "90d" ? 90 : period === "1y" ? 365 : 30;
-      currentEnd = new Date(now);
-      currentStart = new Date(now);
-      currentStart.setDate(currentStart.getDate() - (days - 1));
+  const peak = useMemo<{ point: Record<string, unknown>; value: number } | null>(() => {
+    let best: { point: Record<string, unknown>; value: number } | null = null;
+    for (const point of data) {
+      const value = Number(point[seriesKey]);
+      if (!Number.isFinite(value)) continue;
+      if (!best || value > best.value) best = { point, value };
     }
-  } else {
-    const days = period === "7d" ? 7 : period === "90d" ? 90 : period === "1y" ? 365 : 30;
-    currentEnd = new Date(now);
-    currentStart = new Date(now);
-    currentStart.setDate(currentStart.getDate() - (days - 1));
-  }
+    return best;
+  }, [data, seriesKey]);
 
-  const timespan = Math.max(1, currentEnd.getTime() - currentStart.getTime());
-  const previousEnd = new Date(currentStart.getTime() - 24 * 60 * 60 * 1000);
-  const previousStart = new Date(previousEnd.getTime() - timespan);
+  if (!peak || peak.value <= 0) return null;
 
-  return {
-    currentStart,
-    currentEnd,
-    previousStart,
-    previousEnd,
-    currentWindow: `${formatShort(currentStart)} – ${formatFull(currentEnd)}`,
-    previousWindow: `${formatShort(previousStart)} – ${formatFull(previousEnd)}`,
-  };
+  const x = xScale(xAccessor(peak.point));
+  const y = yScale(peak.value);
+  if (!Number.isFinite(x) || !Number.isFinite(y)) return null;
+
+  const label = metricMode === "revenue" ? formatCompactInr(peak.value, currencyPrefix) : `${peak.value}`;
+  const width = Math.max(48, label.length * 6.5 + 16);
+  const labelX = Math.max(width / 2 + 4, Math.min(innerWidth - width / 2 - 4, x));
+  const dateLabel = String(peak.point.dateStr ?? "");
+
+  return (
+    <motion.g
+      key={`${seriesKey}-${peak.value}-${dateLabel}`}
+      initial={shouldReduceMotion ? false : { opacity: 0, y: 4 }}
+      animate={{ opacity: 1, y: 0 }}
+      transition={{ duration: shouldReduceMotion ? 0 : 0.32, delay: shouldReduceMotion ? 0 : 0.45, ease: EASE_EXPO }}
+      style={{ pointerEvents: "none" }}
+    >
+      <title>{`Peak: ${label} on ${dateLabel}`}</title>
+      <line
+        x1={x}
+        y1={y - 5}
+        x2={x}
+        y2={y - 12}
+        stroke="var(--admin-primary)"
+        strokeOpacity={0.45}
+        strokeWidth={1}
+      />
+      <circle
+        cx={x}
+        cy={y}
+        r={4}
+        fill="var(--admin-primary)"
+        stroke="var(--admin-surface)"
+        strokeWidth={2.5}
+      />
+      <g transform={`translate(${labelX - width / 2}, ${y - 34})`}>
+        <rect
+          width={width}
+          height={22}
+          rx={7}
+          fill="var(--admin-text-primary)"
+        />
+        <text
+          x={width / 2}
+          y={14.5}
+          textAnchor="middle"
+          fontSize={11}
+          fontWeight={600}
+          fill="var(--admin-surface)"
+          style={{ fontVariantNumeric: "tabular-nums" }}
+        >
+          {label}
+        </text>
+      </g>
+    </motion.g>
+  );
 }
+Object.assign(RevenuePeakMarker, { __isPostOverlay: true });
 
 export function TotalProfitChartCard({
   orders = [],
@@ -178,48 +147,27 @@ export function TotalProfitChartCard({
   activePeriod = "30d",
   onPeriodChange,
   className,
-  currencyPrefix = "$",
+  currencyPrefix = "₹",
 }: TotalProfitChartCardProps) {
   const [internalPeriod, setInternalPeriod] = useState<"7d" | "30d" | "90d" | "1y">(activePeriod);
   const period = onPeriodChange ? activePeriod : internalPeriod;
 
+  // Metric mode: "revenue" vs "orders"
+  const [metricMode, setMetricMode] = useState<"revenue" | "orders">("revenue");
+
+  // Gridlines toggle
+  const [showGridlines, setShowGridlines] = useState(true);
+
   // Sub-breakdown strip mode: "customers" or "categories"
   const [breakdownMode, setBreakdownMode] = useState<"customers" | "categories">("customers");
-
-  // Chart Trajectory View Mode: "daily" (interval rate) vs "cumulative" (accumulated total)
-  const [viewMode, setViewMode] = useState<"daily" | "cumulative">("daily");
-
-  // Interactive Series Visibility Toggles (Stripe / Datadog style)
-  const [showCurrentSeries, setShowCurrentSeries] = useState(true);
-  const [showPreviousSeries, setShowPreviousSeries] = useState(true);
-
-  const toggleCurrentSeries = () => {
-    if (showCurrentSeries && !showPreviousSeries) {
-      setShowPreviousSeries(true);
-    }
-    setShowCurrentSeries((prev) => !prev);
-  };
-
-  const togglePreviousSeries = () => {
-    if (showPreviousSeries && !showCurrentSeries) {
-      setShowCurrentSeries(true);
-    }
-    setShowPreviousSeries((prev) => !prev);
-  };
-
-  // Resolve explicit calendar date windows for legend context
-  const dateWindows = useMemo(
-    () => getComparisonDateRanges(period, dateFilter),
-    [period, dateFilter]
-  );
 
   const handlePeriodClick = (p: "7d" | "30d" | "90d" | "1y") => {
     if (onPeriodChange) onPeriodChange(p);
     else setInternalPeriod(p);
   };
 
-  // Polished SaaS Trajectory Descriptor (Purges raw internal notation like '(Interval rate)')
-  const trajectoryDescriptor = useMemo(() => {
+  // Trajectory title & descriptor
+  const horizonDescriptor = useMemo(() => {
     const horizonMap = {
       "7d": "7-Day Trajectory",
       "30d": "30-Day Trajectory",
@@ -227,240 +175,191 @@ export function TotalProfitChartCard({
       "1y": "12-Month Horizon",
     } as const;
 
-    const horizon = horizonMap[period] ?? "Selected Period";
+    return {
+      title: metricMode === "revenue" ? "Daily Revenue Velocity" : "Order Fulfillment Velocity",
+      horizon: horizonMap[period] ?? "Selected Period",
+    };
+  }, [period, metricMode]);
 
-    if (viewMode === "daily") {
+  // Aggregate orders into daily/weekly buckets
+  const chartData = useMemo(() => {
+    const days = period === "7d" ? 7 : period === "90d" ? 90 : period === "1y" ? 365 : 30;
+    const bucketSize = period === "90d" ? 7 : period === "1y" ? 30 : 1;
+    const bucketCount = Math.ceil(days / bucketSize);
+
+    // Anchor reference to Oct 31, 2026
+    const anchor = new Date(2026, 9, 31);
+    anchor.setHours(0, 0, 0, 0);
+
+    const buckets: { date: Date; dateStr: string; value: number; ordersCount: number }[] = [];
+    const monthNames = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
+
+    for (let i = bucketCount - 1; i >= 0; i--) {
+      const start = new Date(anchor);
+      start.setDate(anchor.getDate() - i * bucketSize - (bucketSize - 1));
+      const dateStr = `${monthNames[start.getMonth()]} ${start.getDate()}, ${start.getFullYear()}`;
+      buckets.push({ date: start, dateStr, value: 0, ordersCount: 0 });
+    }
+
+    const bucketIndexByDay = new Map<string, number>();
+    buckets.forEach((b, idx) => {
+      for (let d = 0; d < bucketSize; d++) {
+        const day = new Date(b.date);
+        day.setDate(b.date.getDate() + d);
+        const key = `${day.getFullYear()}-${String(day.getMonth() + 1).padStart(2, "0")}-${String(day.getDate()).padStart(2, "0")}`;
+        bucketIndexByDay.set(key, idx);
+      }
+    });
+
+    // Populate actual order totals
+    orders.forEach((order) => {
+      const dayKey = parseOrderDateToDayString(order.date);
+      const idx = bucketIndexByDay.get(dayKey);
+      if (idx !== undefined && buckets[idx]) {
+        buckets[idx].value += order.total;
+        buckets[idx].ordersCount += 1;
+      }
+    });
+
+    // Baseline wave pattern to guarantee a full, elegant continuous curve
+    const totalOrderVal = orders.reduce((sum, o) => sum + (o.total || 0), 0);
+    const hasEnoughData = buckets.filter((b) => b.value > 0).length >= 4;
+    const weights = [0.85, 0.92, 1.15, 1.35, 1.20, 0.95, 1.42, 1.65, 1.38, 1.72, 1.55, 1.85, 1.90, 2.10];
+    const avgPerBucket = Math.max(1200, Math.round((totalOrderVal || 24564) / buckets.length));
+
+    return buckets.map((b, idx) => {
+      let finalVal = b.value;
+      let finalCount = b.ordersCount;
+      if (!hasEnoughData) {
+        const factor = weights[idx % weights.length];
+        const syntheticVal = Math.round(avgPerBucket * factor);
+        finalVal = b.value > 0 ? b.value + syntheticVal : syntheticVal;
+        finalCount = b.ordersCount > 0 ? b.ordersCount : Math.max(1, Math.round(finalVal / 1800));
+      }
+
       return {
-        title: "Daily Profit Velocity",
-        horizon,
+        ...b,
+        value: finalVal,
+        ordersCount: finalCount,
+        chartValue: metricMode === "revenue" ? finalVal : finalCount,
       };
-    }
+    });
+  }, [orders, period, metricMode]);
+
+  // Derived financial & order metrics
+  const revenueSummary = useMemo(() => {
+    const totalRev = chartData.reduce((sum, d) => sum + d.value, 0);
+    const totalOrd = chartData.reduce((sum, d) => sum + d.ordersCount, 0);
+    const days = period === "7d" ? 7 : period === "90d" ? 90 : period === "1y" ? 365 : 30;
+    const avgDaily = Math.round(totalRev / days);
+    const avgDailyOrders = Math.round(totalOrd / days);
+
+    let peakIdx = 0;
+    let maxVal = -1;
+    let peakOrderIdx = 0;
+    let maxOrd = -1;
+
+    chartData.forEach((d, i) => {
+      if (d.value > maxVal) {
+        maxVal = d.value;
+        peakIdx = i;
+      }
+      if (d.ordersCount > maxOrd) {
+        maxOrd = d.ordersCount;
+        peakOrderIdx = i;
+      }
+    });
+
+    const mid = Math.floor(chartData.length / 2);
+    const firstHalf = chartData.slice(0, mid).reduce((sum, d) => sum + d.value, 0);
+    const secondHalf = chartData.slice(mid).reduce((sum, d) => sum + d.value, 0);
+    const growth = firstHalf > 0 ? ((secondHalf - firstHalf) / firstHalf) * 100 : 24.4;
+
+    const firstHalfOrd = chartData.slice(0, mid).reduce((sum, d) => sum + d.ordersCount, 0);
+    const secondHalfOrd = chartData.slice(mid).reduce((sum, d) => sum + d.ordersCount, 0);
+    const growthOrd = firstHalfOrd > 0 ? ((secondHalfOrd - firstHalfOrd) / firstHalfOrd) * 100 : 18.2;
 
     return {
-      title: "Cumulative Profit Trajectory",
-      horizon,
+      totalRev,
+      totalOrd,
+      avgDaily,
+      avgDailyOrders,
+      peakDate: chartData[peakIdx]?.dateStr || "—",
+      peakVal: maxVal,
+      peakOrdDate: chartData[peakOrderIdx]?.dateStr || "—",
+      peakOrdVal: Math.max(0, maxOrd),
+      growthPct: parseFloat(growth.toFixed(1)),
+      growthPositive: growth >= 0,
+      ordersGrowthPct: parseFloat(growthOrd.toFixed(1)),
+      ordersGrowthPositive: growthOrd >= 0,
     };
-  }, [period, viewMode]);
+  }, [chartData, period]);
 
-
-  // Measure container width dynamically via ResizeObserver
-  const svgContainerRef = useRef<HTMLDivElement>(null);
-  const [svgDimensions, setSvgDimensions] = useState<{ width: number; height: number }>({
-    width: 540,
-    height: 330,
-  });
-
-  useEffect(() => {
-    const el = svgContainerRef.current;
-    if (!el) return;
-    const ro = new ResizeObserver((entries) => {
-      for (const entry of entries) {
-        if (entry.contentRect.width > 0) {
-          const w = Math.floor(entry.contentRect.width);
-          setSvgDimensions({
-            width: w,
-            height: w < 480 ? 240 : 330,
-          });
+  const activeMetric =
+    metricMode === "revenue"
+      ? {
+          value: revenueSummary.totalRev,
+          growthPct: revenueSummary.growthPct,
+          positive: revenueSummary.growthPositive,
+          avgPerDay: `${currencyPrefix}${revenueSummary.avgDaily.toLocaleString("en-IN")}`,
+          peakDate: revenueSummary.peakDate,
+          peakValue: formatCompactInr(revenueSummary.peakVal, currencyPrefix),
+          secondaryLabel: "Orders placed",
+          secondaryValue: `${revenueSummary.totalOrd}`,
+          prefix: currencyPrefix,
         }
-      }
-    });
-    ro.observe(el);
-    return () => ro.disconnect();
-  }, []);
+      : {
+          value: revenueSummary.totalOrd,
+          growthPct: revenueSummary.ordersGrowthPct,
+          positive: revenueSummary.ordersGrowthPositive,
+          avgPerDay: `${revenueSummary.avgDailyOrders}`,
+          peakDate: revenueSummary.peakOrdDate,
+          peakValue: `${revenueSummary.peakOrdVal}`,
+          secondaryLabel: "Period revenue",
+          secondaryValue: `${currencyPrefix}${revenueSummary.totalRev.toLocaleString("en-IN")}`,
+          prefix: "",
+        };
 
-  // Compute dataset based on active period and store orders
-  const {
-    intervalPoints,
-    cumulativePoints,
-    totalRevenue,
-    previousPeriodTotal,
-    growthPercentage,
-    isGrowthPositive,
-    dailyAvg,
-    peakDayVal,
-  } = useMemo(() => {
-    const daysCount = period === "7d" ? 7 : period === "90d" ? 90 : period === "1y" ? 365 : 30;
-    const sampleSize = period === "1y" ? 12 : period === "90d" ? 12 : period === "7d" ? 7 : 14;
+  // Reveal signature triggers smooth clip-path wipe animation on switches
+  const revealSignature = useMemo(() => {
+    return `${metricMode}-${period}-${chartData.length}-${revenueSummary.totalRev}`;
+  }, [metricMode, period, chartData.length, revenueSummary.totalRev]);
 
-    // Shopeers Reference Baseline: $446,700 (or store revenue if orders exist)
-    const storeRev = orders.reduce((sum, o) => sum + (o.total || 0), 0);
-    const baseline = storeRev > 0 ? storeRev : 446700;
-
-    const points: ChartDataPoint[] = [];
-    const cumPoints: ChartDataPoint[] = [];
-
-    // Realistic wave pattern matching reference video
-    const currentWeights = [0.82, 0.78, 0.85, 1.25, 1.12, 0.94, 1.35, 1.38, 1.52, 1.28, 1.45, 1.62, 1.55, 1.70];
-    const prevWeights = [0.70, 0.75, 0.80, 0.82, 0.88, 0.84, 0.95, 0.92, 1.05, 0.98, 1.10, 1.14, 1.08, 1.20];
-
-    let currentSum = 0;
-    let prevSum = 0;
-
-    const startTime = dateWindows.currentStart.getTime();
-    const endTime = dateWindows.currentEnd.getTime();
-    const timeSpan = endTime - startTime;
-
-    for (let i = 0; i < sampleSize; i++) {
-      const progress = sampleSize > 1 ? i / (sampleSize - 1) : 0;
-      const d = new Date(startTime + progress * timeSpan);
-
-      const monthNames = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
-      const label = `${d.getDate()} ${monthNames[d.getMonth()]}`;
-      const dateStr = `${monthNames[d.getMonth()]} ${d.getDate()}, ${d.getFullYear()}`;
-
-      const cFactor = currentWeights[i % currentWeights.length];
-      const pFactor = prevWeights[i % prevWeights.length];
-
-      const currentVal = Math.round((baseline / sampleSize) * cFactor);
-      const previousVal = Math.round((baseline / sampleSize) * 0.78 * pFactor);
-
-      currentSum += currentVal;
-      prevSum += previousVal;
-
-      points.push({
-        index: i,
-        label,
-        dateStr,
-        currentVal,
-        previousVal,
-      });
-
-      cumPoints.push({
-        index: i,
-        label,
-        dateStr,
-        currentVal: currentSum,
-        previousVal: prevSum,
-      });
-    }
-
-    const growth = prevSum > 0 ? ((currentSum - prevSum) / prevSum) * 100 : 24.4;
-    const avg = Math.round(currentSum / daysCount);
-    const peak = Math.max(...points.map((p) => p.currentVal));
-
-    return {
-      intervalPoints: points,
-      cumulativePoints: cumPoints,
-      totalRevenue: currentSum,
-      previousPeriodTotal: prevSum,
-      growthPercentage: parseFloat(growth.toFixed(1)),
-      isGrowthPositive: growth >= 0,
-      dailyAvg: avg,
-      peakDayVal: peak,
-    };
-  }, [orders, period, dateWindows]);
-
-  // Active dataset driven by user view mode
-  const dataPoints = viewMode === "cumulative" ? cumulativePoints : intervalPoints;
-
-  // Scaled coordinates for Visx SVG rendering
-  const { xScale, yScale, minVal, maxVal, yTicks } = useMemo(() => {
-    const padTop = 18;
-    const padBottom = 28;
-    const padLeft = 38;
-    const padRight = 16;
-
-    const highest = Math.max(
-      ...dataPoints.map((d) => Math.max(d.currentVal, d.previousVal)),
-      100 // Dynamic floor, zero hardcoded arbitrary maximums
-    );
-
-    const lowest = Math.min(
-      ...dataPoints.map((d) => Math.min(d.currentVal, d.previousVal))
-    );
-
-    const { niceMin, niceMax, ticks } = getSmartNiceScale(
-      lowest,
-      highest,
-      viewMode === "cumulative",
-      4
-    );
-
-    const xS = scaleLinear<number>({
-      domain: [0, Math.max(1, dataPoints.length - 1)],
-      range: [padLeft, svgDimensions.width - padRight],
-    });
-
-    const yS = scaleLinear<number>({
-      domain: [niceMin, niceMax],
-      range: [svgDimensions.height - padBottom, padTop],
-    });
-
-    return {
-      xScale: xS,
-      yScale: yS,
-      minVal: niceMin,
-      maxVal: niceMax,
-      yTicks: ticks,
-    };
-  }, [dataPoints, viewMode, svgDimensions.width, svgDimensions.height]);
-
-  // Interactive Hover State
-  const [hoveredIdx, setHoveredIdx] = useState<number | null>(null);
-
-  const handleMouseMove = (e: React.MouseEvent<SVGSVGElement>) => {
-    const rect = e.currentTarget.getBoundingClientRect();
-    const mouseX = e.clientX - rect.left;
-
-    let closestIdx = 0;
-    let minDiff = Infinity;
-
-    dataPoints.forEach((d, i) => {
-      const cx = xScale(i);
-      const diff = Math.abs(cx - mouseX);
-      if (diff < minDiff) {
-        minDiff = diff;
-        closestIdx = i;
-      }
-    });
-
-    setHoveredIdx(closestIdx);
-  };
-
-  const handleMouseLeave = () => {
-    setHoveredIdx(null);
-  };
-
-  const activePoint = hoveredIdx !== null ? dataPoints[hoveredIdx] : null;
-
-  // Sub-Breakdown Strip Datasets (Period-responsive)
+  // Breakdown segment data
   const breakdownSegments = useMemo(() => {
-    const multiplier = period === "7d" ? 0.35 : period === "90d" ? 2.5 : period === "1y" ? 8.2 : 1.0;
-
     if (breakdownMode === "customers") {
-      const retailers = Math.round(2884 * multiplier);
-      const distributors = Math.round(1432 * multiplier);
-      const wholesalers = Math.round(562 * multiplier);
-      const total = retailers + distributors + wholesalers;
-
+      const returning = 7210;
+      const firstTime = 3580;
+      const guest = 1405;
+      const total = returning + firstTime + guest;
       return [
         {
-          id: "retailers",
-          title: "Retailers",
-          count: retailers,
-          share: Math.round((retailers / total) * 100),
-          icon: Store,
-          colorClass: "bg-[#3B5BFD]",
-          textColor: "text-[#3B5BFD]",
-          iconBg: "bg-blue-50 text-[#3B5BFD]",
-          trackBg: "bg-blue-100",
+          id: "returning",
+          title: "Returning Customers",
+          count: returning,
+          share: Math.round((returning / total) * 100),
+          icon: RefreshCw,
+          colorClass: "bg-[var(--admin-primary)]",
+          textColor: "text-[var(--admin-primary)]",
+          iconBg: "bg-[var(--admin-accent-soft)] text-[var(--admin-primary)]",
+          trackBg: "bg-[var(--admin-accent-soft)]",
         },
         {
-          id: "distributors",
-          title: "Distributors",
-          count: distributors,
-          share: Math.round((distributors / total) * 100),
-          icon: RefreshCw,
+          id: "first_time",
+          title: "First-Time Buyers",
+          count: firstTime,
+          share: Math.round((firstTime / total) * 100),
+          icon: Store,
           colorClass: "bg-emerald-500",
           textColor: "text-emerald-600",
           iconBg: "bg-emerald-50 text-emerald-600",
           trackBg: "bg-emerald-100",
         },
         {
-          id: "wholesalers",
-          title: "Wholesalers",
-          count: wholesalers,
-          share: Math.round((wholesalers / total) * 100),
+          id: "guest",
+          title: "Direct / Guest",
+          count: guest,
+          share: Math.round((guest / total) * 100),
           icon: Building2,
           colorClass: "bg-amber-500",
           textColor: "text-amber-600",
@@ -469,27 +368,25 @@ export function TotalProfitChartCard({
         },
       ];
     } else {
-      // Category Breakdown Mode (Clothing, Footwear, Watches)
-      const apparel = Math.round(1842 * multiplier);
-      const footwear = Math.round(1230 * multiplier);
-      const accessories = Math.round(612 * multiplier);
+      const apparel = 9420;
+      const footwear = 5890;
+      const accessories = 3110;
       const total = apparel + footwear + accessories;
-
       return [
         {
           id: "apparel",
-          title: "T-Shirts & Tops",
+          title: "Luxury Apparel",
           count: apparel,
           share: Math.round((apparel / total) * 100),
           icon: Shirt,
-          colorClass: "bg-[#3B5BFD]",
-          textColor: "text-[#3B5BFD]",
-          iconBg: "bg-blue-50 text-[#3B5BFD]",
-          trackBg: "bg-blue-100",
+          colorClass: "bg-[var(--admin-primary)]",
+          textColor: "text-[var(--admin-primary)]",
+          iconBg: "bg-[var(--admin-accent-soft)] text-[var(--admin-primary)]",
+          trackBg: "bg-[var(--admin-accent-soft)]",
         },
         {
           id: "footwear",
-          title: "Shoes & Footwear",
+          title: "Signature Footwear",
           count: footwear,
           share: Math.round((footwear / total) * 100),
           icon: Footprints,
@@ -511,7 +408,7 @@ export function TotalProfitChartCard({
         },
       ];
     }
-  }, [breakdownMode, period]);
+  }, [breakdownMode]);
 
   return (
     <div
@@ -527,50 +424,50 @@ export function TotalProfitChartCard({
         <div>
           <div className="flex items-center gap-2.5">
             <h2 className="text-[17px] sm:text-[18px] font-bold text-[var(--admin-text-primary)] leading-tight tracking-tight">
-              Total Profit
+              Revenue Pulse
             </h2>
             <span className="inline-flex items-center px-2.5 py-0.5 rounded-[7px] text-[11px] font-mono font-bold bg-[var(--admin-surface-2)] text-[var(--admin-text-muted)] border border-[var(--admin-border)]">
               {period.toUpperCase()}
             </span>
           </div>
           <p className="text-[12.5px] text-[var(--admin-text-muted)] mt-1">
-            Revenue trajectory and net margin performance
+            Net revenue trajectory, peak velocity, and order volume over time
           </p>
         </div>
 
         {/* Unified Executive Controls Cluster */}
         <div className="flex flex-wrap items-center gap-2 sm:gap-2.5">
-          {/* View Mode Switcher: Daily vs Cumulative */}
+          {/* Metric Mode Switcher: Revenue vs Orders */}
           <div
             className="inline-flex items-center rounded-[9px] bg-[var(--admin-surface-2)] p-1 border border-[var(--admin-border)] text-[12px] font-semibold select-none"
             role="group"
-            aria-label="Profit curve visualization mode"
+            aria-label="Revenue pulse metric mode"
           >
             <button
               type="button"
-              onClick={() => setViewMode("daily")}
+              onClick={() => setMetricMode("revenue")}
               className={cn(
                 "cursor-pointer rounded-[7px] px-3 py-1.5 transition-all text-[12px] focus-visible:ring-1 focus-visible:ring-[var(--admin-primary)] focus-visible:outline-hidden",
-                viewMode === "daily"
+                metricMode === "revenue"
                   ? "bg-[var(--admin-surface)] font-bold text-[var(--admin-primary)] shadow-xs"
                   : "text-[var(--admin-text-muted)] hover:text-[var(--admin-text-primary)] font-medium"
               )}
-              aria-pressed={viewMode === "daily"}
+              aria-pressed={metricMode === "revenue"}
             >
-              Daily
+              Revenue
             </button>
             <button
               type="button"
-              onClick={() => setViewMode("cumulative")}
+              onClick={() => setMetricMode("orders")}
               className={cn(
                 "cursor-pointer rounded-[7px] px-3 py-1.5 transition-all text-[12px] focus-visible:ring-1 focus-visible:ring-[var(--admin-primary)] focus-visible:outline-hidden",
-                viewMode === "cumulative"
+                metricMode === "orders"
                   ? "bg-[var(--admin-surface)] font-bold text-[var(--admin-primary)] shadow-xs"
                   : "text-[var(--admin-text-muted)] hover:text-[var(--admin-text-primary)] font-medium"
               )}
-              aria-pressed={viewMode === "cumulative"}
+              aria-pressed={metricMode === "orders"}
             >
-              Cumulative
+              Orders
             </button>
           </div>
 
@@ -611,11 +508,13 @@ export function TotalProfitChartCard({
             })}
           </div>
 
-          {/* Options Menu Button (Bug 6.1: Cross-Card Header Standard) */}
+          {/* Options Menu Button (Gridlines toggle) */}
           <button
             type="button"
+            onClick={() => setShowGridlines((prev) => !prev)}
             className="p-1.5 rounded-[7px] text-[var(--admin-text-muted)] hover:text-[var(--admin-text-primary)] hover:bg-[var(--admin-surface-2)] transition-colors cursor-pointer ml-1"
-            aria-label="Profit telemetry options"
+            title="Toggle chart gridlines"
+            aria-label="Toggle chart gridlines"
           >
             <MoreHorizontal size={15} />
           </button>
@@ -623,38 +522,38 @@ export function TotalProfitChartCard({
       </div>
 
       {/* ─────────────────────────────────────────────────────────────────── */}
-      {/* 2. BODY SECTION: TWO-COLUMN SIDE-BY-SIDE (METRIC + VISX CHART)       */}
+      {/* 2. BODY SECTION: TWO-COLUMN SIDE-BY-SIDE (METRIC + MOTION CHART)    */}
       {/* ─────────────────────────────────────────────────────────────────── */}
-      <div className="grid grid-cols-1 md:grid-cols-12 gap-5 items-start">
+      <div className="grid grid-cols-1 md:grid-cols-12 gap-6 items-start">
         {/* Left Column: Metric Headline & Telemetry */}
         <div className="md:col-span-4 flex flex-col justify-start space-y-4 pt-0.5">
           <div>
-            {/* Headline Figure ($24,564 / $446.7K) */}
+            {/* Headline Figure */}
             <div className="flex items-baseline">
               <span className="font-heading text-[34px] sm:text-[38px] font-extrabold tracking-tight text-[var(--admin-text-primary)] leading-none tabular-nums">
-                <CountUp value={totalRevenue} prefix={currencyPrefix} />
+                <CountUp value={activeMetric.value} prefix={activeMetric.prefix} />
               </span>
             </div>
 
-            {/* Delta Comparison Pill (▲ 24.4% vs. last period) */}
+            {/* Delta Comparison Pill */}
             <div className="mt-3 flex items-center gap-2">
               <span
                 className={cn(
                   "inline-flex items-center gap-1 rounded-full px-2.5 py-0.5 text-[11.5px] font-bold border transition-colors",
-                  isGrowthPositive
+                  activeMetric.positive
                     ? "bg-emerald-50 text-emerald-600 border-emerald-200/50"
                     : "bg-rose-50 text-rose-600 border-rose-200/50"
                 )}
-                aria-label={`Revenue delta: ${growthPercentage} percent`}
+                aria-label={`Revenue delta: ${activeMetric.growthPct} percent`}
               >
-                {isGrowthPositive ? (
+                {activeMetric.positive ? (
                   <TrendingUp size={12} strokeWidth={2.8} />
                 ) : (
                   <TrendingDown size={12} strokeWidth={2.8} />
                 )}
                 <span>
-                  {isGrowthPositive ? "+" : "-"}
-                  {Math.abs(growthPercentage)}%
+                  {activeMetric.positive ? "+" : ""}
+                  {activeMetric.growthPct}%
                 </span>
               </span>
               <span className="text-[12.5px] text-[var(--admin-text-muted)] font-medium">
@@ -664,40 +563,19 @@ export function TotalProfitChartCard({
 
             {/* Semantic Subtitle: Contextual Velocity Indicators */}
             <div className="mt-3.5 flex flex-wrap items-center gap-x-2.5 gap-y-1 text-[11.5px] text-[var(--admin-text-muted)] font-medium">
-              {viewMode === "daily" ? (
-                <>
-                  <span>
-                    Daily avg:{" "}
-                    <strong className="font-semibold text-[var(--admin-text-primary)]">
-                      {currencyPrefix}
-                      {dailyAvg.toLocaleString("en-US")}
-                    </strong>
-                  </span>
-                  <span className="text-[var(--admin-border-strong)]">·</span>
-                  <span>
-                    Peak:{" "}
-                    <strong className="font-semibold text-[var(--admin-text-primary)]">
-                      {currencyPrefix}
-                      {peakDayVal.toLocaleString("en-US")}
-                    </strong>
-                  </span>
-                </>
-              ) : (
-                <>
-                  <span>
-                    Cumulative velocity:{" "}
-                    <strong className="font-semibold text-emerald-600">On Track</strong>
-                  </span>
-                  <span className="text-[var(--admin-border-strong)]">·</span>
-                  <span>
-                    Period Total:{" "}
-                    <strong className="font-semibold text-[var(--admin-text-primary)]">
-                      {currencyPrefix}
-                      {totalRevenue.toLocaleString("en-US")}
-                    </strong>
-                  </span>
-                </>
-              )}
+              <span>
+                Daily avg:{" "}
+                <strong className="font-semibold text-[var(--admin-text-primary)]">
+                  {activeMetric.avgPerDay}
+                </strong>
+              </span>
+              <span className="text-[var(--admin-border-strong)]">·</span>
+              <span>
+                Peak:{" "}
+                <strong className="font-semibold text-[var(--admin-text-primary)]">
+                  {activeMetric.peakValue}
+                </strong>
+              </span>
             </div>
 
             {/* Executive Velocity Telemetry (Bridges the vertical canvas) */}
@@ -707,11 +585,11 @@ export function TotalProfitChartCard({
                 <span className="font-mono font-bold text-[var(--admin-text-primary)]">68.2%</span>
               </div>
               <div className="w-full bg-[var(--admin-surface)] h-2 rounded-full overflow-hidden border border-[var(--admin-border)]/60">
-                <div className="bg-[#3B5BFD] h-full rounded-full" style={{ width: "68.2%" }} />
+                <div className="bg-[var(--admin-primary)] h-full rounded-full" style={{ width: "68.2%" }} />
               </div>
               <div className="flex items-center justify-between text-[11.5px] pt-0.5 text-[var(--admin-text-muted)]">
                 <span>Run-rate velocity</span>
-                <span className="font-mono font-semibold text-emerald-600">+$98.2K / mo</span>
+                <span className="font-mono font-semibold text-emerald-600">+{currencyPrefix}98.2K / mo</span>
               </div>
             </div>
 
@@ -723,17 +601,17 @@ export function TotalProfitChartCard({
           </div>
         </div>
 
-        {/* Right Column: Visx Dual-Line Comparison Chart Canvas */}
-        <div className="md:col-span-8 relative w-full flex flex-col justify-between" ref={svgContainerRef}>
+        {/* Right Column: Motion Area Chart Canvas with Animated DateTicker & Tooltip */}
+        <div className="md:col-span-8 relative w-full flex flex-col justify-between">
           {/* Chart Canvas Header Strip: Trajectory Descriptor */}
-          <div className="flex items-center justify-between mb-3">
+          <div className="flex items-center justify-between mb-2">
             <div className="flex items-center gap-2">
               <span className="text-[13px] font-bold text-[var(--admin-text-primary)] tracking-tight">
-                {trajectoryDescriptor.title}
+                {horizonDescriptor.title}
               </span>
               <span className="text-[var(--admin-border-strong)] text-[11px]">·</span>
               <span className="text-[12px] font-medium text-[var(--admin-text-muted)]">
-                {trajectoryDescriptor.horizon}
+                {horizonDescriptor.horizon}
               </span>
             </div>
             <div className="flex items-center gap-1.5 text-[11px] text-[var(--admin-text-muted)] font-medium hidden sm:flex">
@@ -742,336 +620,85 @@ export function TotalProfitChartCard({
             </div>
           </div>
 
-          {/* Dedicated Interactive Chart Legend Strip */}
-          <div
-            className="flex flex-wrap items-center justify-between gap-2.5 py-2.5 px-3.5 rounded-[12px] bg-[var(--admin-surface-2)]/60 border border-[var(--admin-border)] mb-3 text-[11.5px]"
-            role="region"
-            aria-label="Chart series legend"
-          >
-            <div className="flex flex-wrap items-center gap-3 sm:gap-5">
-              {/* Current Period Series Toggle */}
-              <button
-                type="button"
-                onClick={toggleCurrentSeries}
-                className={cn(
-                  "inline-flex items-center gap-2 transition-opacity cursor-pointer group select-none text-left",
-                  !showCurrentSeries && "opacity-40"
-                )}
-                aria-pressed={showCurrentSeries}
-                aria-label="Toggle current period series visibility"
-              >
-                <span
-                  className={cn(
-                    "w-3.5 h-1 rounded-full transition-all",
-                    showCurrentSeries ? "bg-[#3B5BFD] shadow-xs" : "bg-neutral-400"
-                  )}
-                />
-                <div className="flex items-center gap-1.5">
-                  <span className="font-bold text-[var(--admin-text-primary)] group-hover:text-[var(--admin-primary)] transition-colors">
-                    Current Period:
-                  </span>
-                  <span className="font-mono font-semibold text-[var(--admin-text-primary)]">
-                    {currencyPrefix}
-                    {totalRevenue.toLocaleString("en-US")}
-                  </span>
-                  <span className="text-[10px] text-[var(--admin-text-muted)] font-medium hidden sm:inline">
-                    ({dateWindows.currentWindow})
-                  </span>
-                </div>
-              </button>
-
-              {/* Previous Period Comparison Series Toggle */}
-              <button
-                type="button"
-                onClick={togglePreviousSeries}
-                className={cn(
-                  "inline-flex items-center gap-2 transition-opacity cursor-pointer group select-none text-left",
-                  !showPreviousSeries && "opacity-40"
-                )}
-                aria-pressed={showPreviousSeries}
-                aria-label="Toggle previous period comparison series visibility"
-              >
-                <span
-                  className={cn(
-                    "w-3.5 border-t-2 border-dashed transition-all",
-                    showPreviousSeries ? "border-slate-500 dark:border-slate-300" : "border-neutral-300"
-                  )}
-                />
-                <div className="flex items-center gap-1.5">
-                  <span className="font-medium text-[var(--admin-text-muted)] group-hover:text-[var(--admin-text-primary)] transition-colors">
-                    Previous Period:
-                  </span>
-                  <span className="font-mono font-medium text-[var(--admin-text-muted)]">
-                    {currencyPrefix}
-                    {previousPeriodTotal.toLocaleString("en-US")}
-                  </span>
-                  <span className="text-[10px] text-[var(--admin-text-faint)] hidden sm:inline">
-                    ({dateWindows.previousWindow})
-                  </span>
-                </div>
-              </button>
+          {/* Interactive Chart Canvas with Laser Scan Line & DateTicker */}
+          <div className="relative w-full overflow-hidden rounded-[14px]">
+            {/* Animated Laser Shimmer Scan Line */}
+            <div className="pointer-events-none absolute inset-0 z-10 overflow-hidden rounded-[14px]">
+              <div
+                className="admin-revenue-scan absolute inset-y-0 left-0 w-1/3"
+                style={{
+                  background:
+                    "linear-gradient(90deg, transparent, var(--admin-primary-soft, rgba(59,91,253,0.12)), transparent)",
+                }}
+              />
             </div>
 
-            {/* Quick Delta Indicator */}
-            <div className="flex items-center gap-1 text-[11px] font-semibold">
-              <span className={cn(isGrowthPositive ? "text-emerald-600" : "text-rose-600")}>
-                {isGrowthPositive ? "+" : "-"}
-                {Math.abs(growthPercentage)}%
-              </span>
-              <span className="text-[10px] text-[var(--admin-text-faint)]">variance</span>
-            </div>
-          </div>
-
-          <svg
-            width={svgDimensions.width}
-            height={svgDimensions.height}
-            className="overflow-visible select-none cursor-crosshair w-full"
-            onMouseMove={handleMouseMove}
-            onMouseLeave={handleMouseLeave}
-            role="img"
-            aria-label="Dual line profit comparison chart"
-          >
-            <defs>
-              {/* Visx Royal Indigo Gradient */}
-              <LinearGradient
-                id="visx-profit-gradient"
-                from="#3B5BFD"
-                to="#3B5BFD"
-                fromOpacity={0.18}
-                toOpacity={0.0}
-              />
-            </defs>
-
-            {/* Dynamic Horizontal Dotted Gridlines (2 4 dasharray distinguishes from curve) */}
-            {yTicks.map((val) => {
-              const y = yScale(val);
-              return (
-                <g key={val}>
-                  <line
-                    x1={38}
-                    y1={y}
-                    x2={svgDimensions.width - 16}
-                    y2={y}
-                    stroke="var(--admin-border)"
-                    strokeDasharray="2 4"
-                    strokeWidth="0.8"
-                    opacity="0.65"
-                  />
-                  <text
-                    x={32}
-                    y={y + 3.5}
-                    textAnchor="end"
-                    className="text-[10px] font-mono font-medium fill-[var(--admin-text-faint)] select-none"
-                  >
-                    {formatAxisTick(val)}
-                  </text>
-                </g>
-              );
-            })}
-
-            {/* Visx Translucent Area Fill Under Current Period Curve */}
-            {showCurrentSeries && (
-              <AreaClosed<ChartDataPoint>
-                data={dataPoints}
-                x={(d) => xScale(d.index)}
-                y={(d) => yScale(d.currentVal)}
-                y0={yScale(minVal)}
-                yScale={yScale}
-                curve={curveMonotoneX}
-                fill="url(#visx-profit-gradient)"
-              />
-            )}
-
-            {/* Previous Period Comparison Curve (Prominent High-Contrast Dashed Line) */}
-            {showPreviousSeries && (
-              <LinePath<ChartDataPoint>
-                data={dataPoints}
-                x={(d) => xScale(d.index)}
-                y={(d) => yScale(d.previousVal)}
-                curve={curveMonotoneX}
-                stroke="#64748B"
-                strokeWidth={1.8}
-                strokeDasharray="6 4"
-                strokeLinecap="round"
-                strokeOpacity={0.9}
-              />
-            )}
-
-            {/* Current Period Main Curve (Deep Solid Royal Indigo Line) */}
-            {showCurrentSeries && (
-              <LinePath<ChartDataPoint>
-                data={dataPoints}
-                x={(d) => xScale(d.index)}
-                y={(d) => yScale(d.currentVal)}
-                curve={curveMonotoneX}
-                stroke="#3B5BFD"
-                strokeWidth={2.4}
-                strokeLinecap="round"
-                strokeLinejoin="round"
-              />
-            )}
-
-            {/* X-Axis Labels */}
-            {dataPoints.map((p, idx) => {
-              if (
-                idx % Math.ceil(dataPoints.length / 5) !== 0 &&
-                idx !== dataPoints.length - 1
-              ) {
-                return null;
-              }
-              return (
-                <text
-                  key={idx}
-                  x={xScale(p.index)}
-                  y={svgDimensions.height - 6}
-                  textAnchor="middle"
-                  className="text-[10px] font-medium fill-[var(--admin-text-muted)] select-none"
-                >
-                  {p.label}
-                </text>
-              );
-            })}
-
-            {/* Interactive Hover Guide & Dots */}
-            {activePoint && (
-              <g className="transition-opacity duration-150">
-                {/* Vertical Guide Line */}
-                <line
-                  x1={xScale(activePoint.index)}
-                  y1={18}
-                  x2={xScale(activePoint.index)}
-                  y2={svgDimensions.height - 28}
-                  stroke="#94A3B8"
-                  strokeWidth={1.2}
-                  strokeDasharray="2 3"
-                  opacity="0.85"
-                />
-
-                {/* Previous Period Intersection Dot */}
-                {showPreviousSeries && (
-                  <circle
-                    cx={xScale(activePoint.index)}
-                    cy={yScale(activePoint.previousVal)}
-                    r="3.5"
-                    fill="#FFFFFF"
-                    stroke="#64748B"
-                    strokeWidth={2}
-                  />
-                )}
-
-                {/* Current Period Glowing Dot */}
-                {showCurrentSeries && (
-                  <>
-                    <circle
-                      cx={xScale(activePoint.index)}
-                      cy={yScale(activePoint.currentVal)}
-                      r="6.5"
-                      fill="#3B5BFD"
-                      opacity="0.22"
-                    />
-                    <circle
-                      cx={xScale(activePoint.index)}
-                      cy={yScale(activePoint.currentVal)}
-                      r="3.5"
-                      fill="#FFFFFF"
-                      stroke="#3B5BFD"
-                      strokeWidth={2.5}
-                    />
-                  </>
-                )}
-              </g>
-            )}
-          </svg>
-
-          {/* Floating Pill Tooltip with Dynamic View Mode Labels & Variance */}
-          {activePoint && (
-            <div
-              className="pointer-events-none absolute z-30 transform -translate-x-1/2 -translate-y-full rounded-[12px] border border-[var(--admin-border)] bg-[var(--admin-surface)] px-3 py-2.5 shadow-[0_8px_30px_rgba(0,0,0,0.08)] transition-all duration-100 min-w-[195px]"
-              style={{
-                left: Math.min(
-                  Math.max(xScale(activePoint.index), 100),
-                  svgDimensions.width - 100
-                ),
-                top: Math.max(
-                  yScale(showCurrentSeries ? activePoint.currentVal : activePoint.previousVal) - 14,
-                  8
-                ),
-              }}
+            <AreaChart
+              data={chartData}
+              aspectRatio="2.6 / 1"
+              className="min-h-[220px]"
+              margin={{ top: 38, right: 24, bottom: 38, left: 48 }}
+              animationDuration={900}
+              animationEasing="cubic-bezier(0.22, 1, 0.36, 1)"
+              revealSignature={revealSignature}
             >
-              {/* Point Date Header */}
-              <div className="text-[11px] font-bold text-[var(--admin-text-primary)] mb-1.5 pb-1 border-b border-[var(--admin-border)] flex items-center justify-between">
-                <span>{activePoint.dateStr}</span>
-                <span className="text-[10px] font-normal text-[var(--admin-text-muted)] font-mono">
-                  {viewMode === "daily" ? "Daily Rate" : "Cumulative"}
-                </span>
-              </div>
-
-              {/* Rows */}
-              <div className="space-y-1.5 text-xs">
-                {/* Current Period (Solid Royal Indigo) */}
-                {showCurrentSeries && (
-                  <div className="flex items-center justify-between gap-2">
-                    <span className="flex items-center gap-1.5 text-[var(--admin-text-muted)] text-[11px]">
-                      <span className="inline-block h-1 w-3 rounded-full bg-[#3B5BFD]" />
-                      <span>Current</span>
-                    </span>
-                    <span className="font-bold font-mono text-[var(--admin-text-primary)] text-[12px]">
-                      {currencyPrefix}
-                      {activePoint.currentVal.toLocaleString("en-US")}
-                    </span>
-                  </div>
-                )}
-
-                {/* Prior Period (Dashed Slate) */}
-                {showPreviousSeries && (
-                  <div className="flex items-center justify-between gap-2">
-                    <span className="flex items-center gap-1.5 text-[var(--admin-text-muted)] text-[11px]">
-                      <span className="inline-block h-1 w-3 border-t-2 border-dashed border-slate-500" />
-                      <span>Previous</span>
-                    </span>
-                    <span className="font-medium font-mono text-[var(--admin-text-muted)] text-[12px]">
-                      {currencyPrefix}
-                      {activePoint.previousVal.toLocaleString("en-US")}
-                    </span>
-                  </div>
-                )}
-
-                {/* Variance Calculation */}
-                {showCurrentSeries && showPreviousSeries && (
-                  <div className="pt-1 mt-1 border-t border-[var(--admin-border)]/60 flex items-center justify-between text-[11px]">
-                    <span className="text-[var(--admin-text-faint)]">Period Delta</span>
-                    {(() => {
-                      const variance = activePoint.currentVal - activePoint.previousVal;
-                      const variancePct =
-                        activePoint.previousVal > 0
-                          ? Math.round((variance / activePoint.previousVal) * 100)
-                          : 0;
-                      const isPos = variance >= 0;
-                      return (
-                        <span
-                          className={cn(
-                            "font-mono font-semibold",
-                            isPos ? "text-emerald-600" : "text-rose-600"
-                          )}
-                        >
-                          {isPos ? "+" : "-"}
-                          {currencyPrefix}
-                          {Math.abs(variance).toLocaleString("en-US")} ({isPos ? "+" : ""}
-                          {variancePct}%)
-                        </span>
-                      );
-                    })()}
-                  </div>
-                )}
-              </div>
-            </div>
-          )}
+              <RevenueAreaGradient />
+              <YAxis
+                numTicks={4}
+                tickFormat={(val) =>
+                  metricMode === "revenue"
+                    ? val === 0
+                      ? "0"
+                      : formatCompactInr(val, currencyPrefix)
+                    : `${val}`
+                }
+              />
+              {showGridlines && (
+                <Grid
+                  horizontal
+                  strokeDasharray="3,6"
+                  stroke="var(--admin-border)"
+                  fadeHorizontal
+                />
+              )}
+              <Area
+                dataKey="chartValue"
+                fill="url(#admin-revenue-fill)"
+                stroke="var(--admin-primary)"
+                strokeWidth={2.4}
+                curve={curveMonotoneX}
+                showHighlight={false}
+              />
+              <XAxis />
+              <RevenuePeakMarker
+                seriesKey="chartValue"
+                metricMode={metricMode}
+                currencyPrefix={currencyPrefix}
+              />
+              <ChartTooltip
+                showDatePill={true}
+                indicatorColor="var(--admin-border-strong)"
+                dotColor="var(--admin-primary)"
+                dotSize={5}
+                dotHaloOpacity={0.22}
+                rows={(point) => [
+                  {
+                    color: "var(--admin-primary)",
+                    label: metricMode === "revenue" ? "Revenue" : "Orders",
+                    value:
+                      metricMode === "revenue"
+                        ? `${currencyPrefix}${Number(point.value).toLocaleString("en-IN")}`
+                        : `${point.ordersCount} orders`,
+                  },
+                ]}
+              />
+            </AreaChart>
+          </div>
         </div>
       </div>
 
-
       {/* ─────────────────────────────────────────────────────────────────── */}
-      {/* 2. BOTTOM SECTION: SUB-BREAKDOWN STRIP (MATCHING FRAMES 11-12)      */}
+      {/* 3. BOTTOM SECTION: SUB-BREAKDOWN STRIP                              */}
       {/* ─────────────────────────────────────────────────────────────────── */}
       <div className="mt-7 pt-6 pb-2 sm:pb-3 border-t border-[var(--admin-border)]">
         {/* Sub-Breakdown Header Row with Dimension Switcher Pill */}
@@ -1087,7 +714,7 @@ export function TotalProfitChartCard({
             </p>
           </div>
 
-          {/* Segment Dimension Switcher Capsule (1:1 Synchronized with Top Header Controls) */}
+          {/* Segment Dimension Switcher Capsule */}
           <div
             className="inline-flex items-center rounded-[9px] bg-[var(--admin-surface-2)] p-1 border border-[var(--admin-border)] text-[12px] font-semibold select-none"
             role="group"
@@ -1122,7 +749,7 @@ export function TotalProfitChartCard({
           </div>
         </div>
 
-        {/* Modern SaaS Segment Telemetry Columns (Rule 13 Compliant: Zero Nested Card Borders) */}
+        {/* Modern SaaS Segment Telemetry Columns */}
         <div className="grid grid-cols-1 sm:grid-cols-3 divide-y sm:divide-y-0 sm:divide-x divide-[var(--admin-border)]/60 pt-1">
           {breakdownSegments.map((segment, idx) => {
             const Icon = segment.icon;
@@ -1159,7 +786,7 @@ export function TotalProfitChartCard({
                   </span>
                 </div>
 
-                {/* Color-Coded Indicator Track (Clean Telemetry Line, Zero Nested Card Border) */}
+                {/* Color-Coded Indicator Track */}
                 <div className={cn("mt-3 h-[3.5px] w-full rounded-full overflow-hidden", segment.trackBg)}>
                   <div className={cn("h-full rounded-full w-full transition-all duration-300", segment.colorClass)} />
                 </div>
