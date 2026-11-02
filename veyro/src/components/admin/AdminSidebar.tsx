@@ -554,13 +554,23 @@ export function AdminSidebar({
             className="w-full flex justify-center"
           >
             <Link
-              href="/design-guidelines"
+              href="/admin/help"
               className={cn(
-                "flex items-center rounded-[10px] text-[13px] font-medium text-[var(--admin-text-muted)] hover:bg-[var(--admin-surface-hover)] hover:text-[var(--admin-text-primary)] transition-colors cursor-pointer select-none",
+                "flex items-center rounded-[10px] text-[13px] font-medium transition-colors cursor-pointer select-none",
+                pathname === "/admin/help"
+                  ? "bg-[var(--admin-surface-2)] text-[var(--admin-primary)] font-semibold"
+                  : "text-[var(--admin-text-muted)] hover:bg-[var(--admin-surface-hover)] hover:text-[var(--admin-text-primary)]",
                 isFullWidth ? "h-10 w-full px-3.5 gap-3" : "h-10 w-10 justify-center mx-auto"
               )}
             >
-              <HelpCircle size={18} strokeWidth={2} className="shrink-0" />
+              <HelpCircle
+                size={18}
+                strokeWidth={2}
+                className={cn(
+                  "shrink-0 transition-colors",
+                  pathname === "/admin/help" ? "text-[var(--admin-primary)]" : "text-[var(--admin-text-muted)]"
+                )}
+              />
               {isFullWidth && <span>Help &amp; Support</span>}
             </Link>
           </AdminTooltip>
