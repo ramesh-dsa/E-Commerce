@@ -1,7 +1,6 @@
 "use client";
 
 import React, { useState, useMemo, useEffect } from "react";
-import Link from "next/link";
 import {
   Layers,
   Plus,
@@ -19,33 +18,36 @@ import {
   Edit2,
   Search,
   CheckCircle2,
-  AlertTriangle,
-  ArrowRight,
   Shirt,
   Watch,
-  ShieldCheck,
-  Check,
+  Footprints,
   Calculator,
+  ChevronLeft,
+  ChevronRight,
+  Info,
+  Check,
 } from "lucide-react";
+import { motion, AnimatePresence, useReducedMotion } from "motion/react";
 import { useUser } from "@/context/UserContext";
 import {
   PageHeader,
   StatCard,
   Toolbar,
-  Tabs,
   Badge,
   Button,
+  IconButton,
   Input,
   Drawer,
+  cn,
 } from "@/components/admin/ui";
 import {
   Table,
   THead,
-  TBody,
   TR,
   TH,
   TD,
 } from "@/components/admin/ui/table";
+import { AdminSelect } from "@/components/admin/AdminSelect";
 import {
   downloadBundleRulesCSV,
   type BundleRulesExportData,
@@ -178,6 +180,13 @@ const SCOPE_TABS = [
   { value: "PAUSED", label: "Paused" },
 ];
 
+const TYPE_FILTER_OPTIONS = [
+  { value: "ALL", label: "All Mechanisms" },
+  { value: "fixed_price", label: "Fixed Package Price (₹)" },
+  { value: "volume_discount", label: "Volume Discount (% OFF)" },
+  { value: "free_gift_add_on", label: "Free Accessory Add-on" },
+];
+
 function formatCurrency(amount: number): string {
   return new Intl.NumberFormat("en-IN", {
     style: "currency",
@@ -190,10 +199,15 @@ function formatCurrency(amount: number): string {
 
 export default function BundleRulesPage() {
   const { orders } = useUser();
+  const shouldReduceMotion = useReducedMotion();
   const [bundles, setBundles] = useState<BundleRule[]>(DEFAULT_BUNDLES);
-  const [isHydrated, setIsHydrated] = useState(false);
   const [scopeFilter, setScopeFilter] = useState<ScopeTab>("ALL");
+  const [typeFilter, setTypeFilter] = useState<string>("ALL");
   const [searchQuery, setSearchQuery] = useState("");
+
+  // Pagination state (default: 5 per page to keep table compact & eliminate excessive scrolling)
+  const [currentPage, setCurrentPage] = useState(1);
+  const [pageSize, setPageSize] = useState(5);
 
   // Drawer state
   const [isDrawerOpen, setIsDrawerOpen] = useState(false);
@@ -225,7 +239,6 @@ export default function BundleRulesPage() {
     } catch (e) {
       console.warn("Could not load bundle rules from storage", e);
     }
-    setIsHydrated(true);
   }, []);
 
   // Save to localStorage
@@ -284,15 +297,31 @@ export default function BundleRulesPage() {
     };
   }, [bundles, dynamicOrderStats]);
 
+  // Live Counts for Tabs
+  const tabCounts = useMemo(() => {
+    return {
+      ALL: bundles.length,
+      Clothing: bundles.filter((b) => b.categoryScope.includes("Clothing")).length,
+      Footwear: bundles.filter((b) => b.categoryScope.includes("Footwear")).length,
+      Watches: bundles.filter((b) => b.categoryScope.includes("Watches")).length,
+      PAUSED: bundles.filter((b) => b.status === "paused").length,
+    };
+  }, [bundles]);
+
   // Filtered bundle list
   const filteredBundles = useMemo(() => {
     let list = [...bundles];
 
-    // Scope filter
+    // Scope tab filter
     if (scopeFilter === "PAUSED") {
       list = list.filter((b) => b.status === "paused");
     } else if (scopeFilter !== "ALL") {
       list = list.filter((b) => b.categoryScope.includes(scopeFilter));
+    }
+
+    // Mechanism type filter
+    if (typeFilter !== "ALL") {
+      list = list.filter((b) => b.bundleType === typeFilter);
     }
 
     // Search query
@@ -307,7 +336,19 @@ export default function BundleRulesPage() {
     }
 
     return list;
-  }, [bundles, scopeFilter, searchQuery]);
+  }, [bundles, scopeFilter, typeFilter, searchQuery]);
+
+  // Reset pagination to page 1 whenever filters change
+  useEffect(() => {
+    setCurrentPage(1);
+  }, [scopeFilter, typeFilter, searchQuery]);
+
+  // Paginated data slice
+  const totalPages = Math.ceil(filteredBundles.length / pageSize) || 1;
+  const paginatedBundles = useMemo(() => {
+    const start = (currentPage - 1) * pageSize;
+    return filteredBundles.slice(start, start + pageSize);
+  }, [filteredBundles, currentPage, pageSize]);
 
   // Toggle Pause/Play
   const handleToggleStatus = (bundleId: string) => {
@@ -481,10 +522,10 @@ export default function BundleRulesPage() {
 
   return (
     <div className="space-y-6 pb-16">
-      {/* ── HEADER ──────────────────────────────────────────────────────── */}
+      {/* ── 1. HEADER ──────────────────────────────────────────────────────── */}
       <PageHeader
-        eyebrow="Merchandising &amp; Volume Acceleration"
-        title="Bundle Rules &amp; Tiered Volume Pricing"
+        eyebrow="Merchandising & Volume Acceleration"
+        title="Bundle Rules & Tiered Volume Pricing"
         subtitle="Automated cart-level multi-item bundling, volume tier formulas, realized factory margin monitoring, and basket density optimization."
         actions={
           <div className="flex flex-wrap items-center gap-2">
@@ -510,7 +551,7 @@ export default function BundleRulesPage() {
         }
       />
 
-      {/* ── STATCARDS ──────────────────────────────────────────────────── */}
+      {/* ── 2. STATCARDS ──────────────────────────────────────────────────── */}
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
         <StatCard
           label="Active Bundle Formulas"
@@ -538,18 +579,70 @@ export default function BundleRulesPage() {
         />
       </div>
 
-      {/* ── TOOLBAR / FILTERS ─────────────────────────────────────────── */}
+      {/* ── 3. ANIMATED TABS & TOOLBAR ────────────────────────────────────── */}
       <div className="space-y-3">
-        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-[var(--admin-border)] pb-3">
-          <Tabs
-            items={SCOPE_TABS}
-            value={scopeFilter}
-            onValueChange={(val) => setScopeFilter(val as ScopeTab)}
-            ariaLabel="Bundle Scope Filter"
-          />
-          <div className="flex items-center gap-1.5 text-xs text-[var(--admin-text-muted)]">
-            <Sparkles size={13} className="text-amber-500" />
-            <span>Formulas apply automatically at checkout</span>
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-[var(--admin-border)] pb-2">
+          {/* Animated Scope Tab Bar */}
+          <div
+            role="tablist"
+            aria-label="Bundle Scope Filter"
+            className="flex items-center gap-6 overflow-x-auto admin-scroll"
+          >
+            {SCOPE_TABS.map((tab) => {
+              const isActive = scopeFilter === tab.value;
+              const count = tabCounts[tab.value as keyof typeof tabCounts];
+              return (
+                <button
+                  key={tab.value}
+                  type="button"
+                  role="tab"
+                  aria-selected={isActive}
+                  onClick={() => setScopeFilter(tab.value as ScopeTab)}
+                  className={cn(
+                    "relative -mb-px inline-flex h-9 items-center gap-2 text-[13px] font-medium transition-colors focus-visible:outline-none cursor-pointer whitespace-nowrap select-none",
+                    isActive
+                      ? "text-[var(--admin-text-primary)] font-semibold"
+                      : "text-[var(--admin-text-muted)] hover:text-[var(--admin-text-primary)]"
+                  )}
+                >
+                  <span>{tab.label}</span>
+                  {count !== undefined && (
+                    <span
+                      className={cn(
+                        "tabular-nums text-[11px] rounded-full px-1.5 py-0.2",
+                        isActive
+                          ? "bg-[var(--admin-surface-2)] text-[var(--admin-text-primary)] font-semibold"
+                          : "text-[var(--admin-text-faint)]"
+                      )}
+                    >
+                      {count}
+                    </span>
+                  )}
+                  {isActive && (
+                    <motion.span
+                      layoutId="activeBundleScopeIndicator"
+                      className="absolute bottom-0 left-0 right-0 h-0.5 bg-[var(--admin-primary)]"
+                      transition={
+                        shouldReduceMotion
+                          ? { duration: 0 }
+                          : { type: "spring", stiffness: 500, damping: 38 }
+                      }
+                    />
+                  )}
+                </button>
+              );
+            })}
+          </div>
+
+          <div className="flex items-center gap-2">
+            <AdminSelect
+              value={typeFilter}
+              onValueChange={(val) => setTypeFilter(val)}
+              options={TYPE_FILTER_OPTIONS}
+              prefix="Type:"
+              className="w-[200px]"
+              aria-label="Filter by mechanism type"
+            />
           </div>
         </div>
 
@@ -578,9 +671,9 @@ export default function BundleRulesPage() {
         </Toolbar>
       </div>
 
-      {/* ── BUNDLE RULES MASTER TABLE ──────────────────────────────────── */}
-      <div className="overflow-hidden rounded-xl border border-[var(--admin-border)] bg-[var(--admin-surface)]">
-        <div className="px-5 py-3.5 border-b border-[var(--admin-border)] flex items-center justify-between">
+      {/* ── 4. BUNDLE RULES MASTER TABLE ──────────────────────────────────── */}
+      <div className="overflow-hidden rounded-xl border border-[var(--admin-border)] bg-[var(--admin-surface)] shadow-xs">
+        <div className="px-5 py-3.5 border-b border-[var(--admin-border)] bg-[var(--admin-surface-2)]/40 flex items-center justify-between">
           <div className="flex items-center gap-2">
             <h3 className="text-sm font-semibold text-[var(--admin-text-primary)]">
               Configured Multi-Item Bundle Algorithms
@@ -594,159 +687,294 @@ export default function BundleRulesPage() {
           </span>
         </div>
 
-        <Table>
+        <Table density="comfortable">
           <THead>
             <TR>
-              <TH>Bundle Formula &amp; Storefront Badge</TH>
-              <TH>Pricing Formula &amp; Trigger</TH>
-              <TH>Category Scope</TH>
-              <TH className="text-right">Orders &amp; Units</TH>
-              <TH className="text-right">Gross GMV Unlocked</TH>
-              <TH className="text-right">Realized Margin</TH>
-              <TH className="text-center">Cart Auto-Apply</TH>
-              <TH className="text-right">Actions</TH>
+              <TH className="w-[260px]">Bundle Formula &amp; Storefront Badge</TH>
+              <TH className="w-[190px]">Pricing Formula &amp; Trigger</TH>
+              <TH className="w-[160px]">Category Scope</TH>
+              <TH className="w-[140px] text-right">Orders &amp; Units</TH>
+              <TH className="w-[160px] text-right">Gross GMV Unlocked</TH>
+              <TH className="w-[130px] text-center">Realized Margin</TH>
+              <TH className="w-[120px] text-center">Cart Auto-Apply</TH>
+              <TH className="w-[110px] text-right">Actions</TH>
             </TR>
           </THead>
-          <TBody>
-            {filteredBundles.length === 0 ? (
-              <TR>
-                <TD colSpan={8} className="py-12 text-center text-sm text-[var(--admin-text-muted)]">
-                  No bundle rules found matching your filter criteria.
-                </TD>
-              </TR>
-            ) : (
-              filteredBundles.map((bundle) => {
-                const isHealthyMargin = bundle.avgGrossMarginPercent >= 50.0;
-                return (
-                  <TR
-                    key={bundle.id}
-                    className="hover:bg-[var(--admin-surface-hover)] transition-colors"
-                  >
-                    {/* Formula Name & Storefront Badge */}
-                    <TD>
-                      <div className="flex flex-col gap-1">
-                        <span className="text-xs font-bold text-[var(--admin-text-primary)]">
-                          {bundle.name}
-                        </span>
-                        <div className="flex items-center gap-1.5">
-                          <span className="inline-flex items-center px-2 py-0.5 rounded font-mono text-[10px] font-bold bg-amber-50 text-amber-800 border border-amber-200">
-                            {bundle.storefrontBadge}
+
+          <AnimatePresence mode="wait">
+            <motion.tbody
+              key={`${scopeFilter}-${typeFilter}-${currentPage}`}
+              initial={shouldReduceMotion ? false : { opacity: 0, y: 5 }}
+              animate={{ opacity: 1, y: 0 }}
+              exit={shouldReduceMotion ? undefined : { opacity: 0, y: -4 }}
+              transition={
+                shouldReduceMotion
+                  ? { duration: 0 }
+                  : { duration: 0.18, ease: [0.16, 1, 0.3, 1] }
+              }
+              className="divide-y divide-[var(--admin-border)]"
+            >
+              {paginatedBundles.length === 0 ? (
+                <TR>
+                  <TD colSpan={8} className="py-12 text-center text-sm text-[var(--admin-text-muted)]">
+                    <div className="flex flex-col items-center justify-center gap-2">
+                      <Info size={20} className="text-[var(--admin-text-faint)]" />
+                      <span>No bundle rules found matching your filter criteria.</span>
+                      {(searchQuery || scopeFilter !== "ALL" || typeFilter !== "ALL") && (
+                        <Button
+                          variant="secondary"
+                          size="sm"
+                          onClick={() => {
+                            setSearchQuery("");
+                            setScopeFilter("ALL");
+                            setTypeFilter("ALL");
+                          }}
+                          className="mt-2 text-xs"
+                        >
+                          Reset All Filters
+                        </Button>
+                      )}
+                    </div>
+                  </TD>
+                </TR>
+              ) : (
+                paginatedBundles.map((bundle) => {
+                  const isHealthyMargin = bundle.avgGrossMarginPercent >= 50.0;
+                  return (
+                    <TR
+                      key={bundle.id}
+                      className="hover:bg-[var(--admin-surface-hover)] transition-colors"
+                    >
+                      {/* 1. Formula Name & Storefront Badge */}
+                      <TD className="align-middle">
+                        <div className="flex flex-col gap-1 py-1">
+                          <span className="text-[13px] font-semibold text-[var(--admin-text-primary)] leading-snug line-clamp-1">
+                            {bundle.name}
+                          </span>
+                          <div>
+                            <span className="inline-flex items-center px-2 py-0.5 rounded-[5px] font-mono text-[11px] font-medium bg-[var(--admin-surface-2)] text-[var(--admin-text-primary)] border border-[var(--admin-border-strong)]">
+                              {bundle.storefrontBadge}
+                            </span>
+                          </div>
+                        </div>
+                      </TD>
+
+                      {/* 2. Pricing Formula & Trigger */}
+                      <TD className="align-middle">
+                        <div className="flex flex-col gap-0.5">
+                          <span className="text-[13px] font-bold font-mono text-[var(--admin-text-primary)]">
+                            {bundle.bundleType === "fixed_price"
+                              ? `Fixed ${formatCurrency(bundle.fixedPrice || 0)} Package`
+                              : bundle.bundleType === "volume_discount"
+                              ? `${bundle.discountPercent}% OFF Total Cart`
+                              : "Complimentary Accessory"}
+                          </span>
+                          <span className="text-[11px] text-[var(--admin-text-muted)]">
+                            Trigger: Every {bundle.minQuantity} qualifying items
                           </span>
                         </div>
-                      </div>
-                    </TD>
+                      </TD>
 
-                    {/* Pricing Formula & Trigger */}
-                    <TD>
-                      <div className="flex flex-col">
-                        <span className="text-xs font-medium text-[var(--admin-text-primary)] font-mono">
-                          {bundle.bundleType === "fixed_price"
-                            ? `Fixed ${formatCurrency(bundle.fixedPrice || 0)}`
-                            : bundle.bundleType === "volume_discount"
-                            ? `${bundle.discountPercent}% OFF Total`
-                            : "Complimentary Accessory"}
+                      {/* 3. Category Scope */}
+                      <TD className="align-middle">
+                        <span className="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-[6px] text-[11px] font-medium bg-[var(--admin-surface-2)] text-[var(--admin-text-muted)] border border-[var(--admin-border)]">
+                          {bundle.categoryScope.includes("T-Shirt") ? (
+                            <Shirt size={12} className="shrink-0" />
+                          ) : bundle.categoryScope.includes("Watches") ? (
+                            <Watch size={12} className="shrink-0" />
+                          ) : bundle.categoryScope.includes("Footwear") ? (
+                            <Footprints size={12} className="shrink-0" />
+                          ) : (
+                            <Layers size={12} className="shrink-0" />
+                          )}
+                          <span>{bundle.categoryScope}</span>
                         </span>
-                        <span className="text-[11px] text-[var(--admin-text-muted)] mt-0.5">
-                          Trigger: Every {bundle.minQuantity} qualifying items
-                        </span>
-                      </div>
-                    </TD>
+                      </TD>
 
-                    {/* Category Scope */}
-                    <TD>
-                      <span className="inline-block px-2 py-0.5 rounded text-[11px] font-medium bg-[var(--admin-surface-2)] text-[var(--admin-text-muted)] border border-[var(--admin-border)]">
-                        {bundle.categoryScope}
-                      </span>
-                    </TD>
+                      {/* 4. Orders & Units */}
+                      <TD className="align-middle text-right">
+                        <div className="flex flex-col items-end gap-0.5">
+                          <span className="font-mono font-bold text-[13px] tabular-nums text-[var(--admin-text-primary)]">
+                            {bundle.unitsSold.toLocaleString("en-IN")}{" "}
+                            <span className="text-[11px] font-normal text-[var(--admin-text-muted)] font-sans">
+                              pcs
+                            </span>
+                          </span>
+                          <span className="text-[11px] font-mono tabular-nums text-[var(--admin-text-muted)]">
+                            {bundle.ordersCount} orders placed
+                          </span>
+                        </div>
+                      </TD>
 
-                    {/* Orders & Units */}
-                    <TD className="text-right">
-                      <div className="font-mono text-xs font-bold text-[var(--admin-text-primary)]">
-                        {bundle.unitsSold.toLocaleString("en-IN")}{" "}
-                        <span className="text-[10px] text-[var(--admin-text-muted)] font-sans">
-                          pcs
-                        </span>
-                      </div>
-                      <div className="text-[10px] text-[var(--admin-text-muted)] font-mono">
-                        {bundle.ordersCount} orders
-                      </div>
-                    </TD>
+                      {/* 5. Gross GMV Unlocked */}
+                      <TD className="align-middle text-right">
+                        <div className="flex flex-col items-end gap-0.5">
+                          <span className="font-mono font-bold text-[13px] tabular-nums text-[var(--admin-text-primary)]">
+                            {formatCurrency(bundle.totalGmv)}
+                          </span>
+                          <span className="text-[11px] font-mono tabular-nums text-[var(--admin-success)] font-medium">
+                            Saved {formatCurrency(bundle.totalDiscountGranted)}
+                          </span>
+                        </div>
+                      </TD>
 
-                    {/* Gross GMV Unlocked */}
-                    <TD className="text-right">
-                      <div className="font-mono text-xs font-bold text-[var(--admin-text-primary)]">
-                        {formatCurrency(bundle.totalGmv)}
-                      </div>
-                      <div className="text-[10px] text-emerald-600 font-mono">
-                        Saved: {formatCurrency(bundle.totalDiscountGranted)}
-                      </div>
-                    </TD>
+                      {/* 6. Realized Margin */}
+                      <TD className="align-middle text-center">
+                        <Badge variant={isHealthyMargin ? "success" : "warning"} dot>
+                          {bundle.avgGrossMarginPercent.toFixed(1)}% Margin
+                        </Badge>
+                      </TD>
 
-                    {/* Realized Margin */}
-                    <TD className="text-right">
-                      <span
-                        className={`inline-block px-2 py-0.5 rounded text-[11px] font-mono font-bold ${
-                          isHealthyMargin
-                            ? "bg-emerald-50 text-emerald-700 border border-emerald-200"
-                            : "bg-amber-50 text-amber-700 border border-amber-200"
-                        }`}
-                      >
-                        {bundle.avgGrossMarginPercent.toFixed(1)}%
-                      </span>
-                    </TD>
+                      {/* 7. Auto-Apply Chip */}
+                      <TD className="align-middle text-center">
+                        {bundle.autoApply ? (
+                          <span className="inline-flex items-center gap-1 text-xs font-medium text-[var(--admin-success)]">
+                            <CheckCircle2 size={13} className="shrink-0" />
+                            <span>Auto-Apply</span>
+                          </span>
+                        ) : (
+                          <span className="text-xs text-[var(--admin-text-muted)]">
+                            Manual Claim
+                          </span>
+                        )}
+                      </TD>
 
-                    {/* Auto-Apply Chip */}
-                    <TD className="text-center">
-                      <span className="inline-flex items-center gap-1 text-[11px] font-medium text-emerald-700">
-                        <CheckCircle2 size={13} />
-                        <span>Enabled</span>
-                      </span>
-                    </TD>
-
-                    {/* Actions */}
-                    <TD className="text-right">
-                      <div className="flex items-center justify-end gap-1">
-                        <button
-                          type="button"
-                          onClick={() => handleToggleStatus(bundle.id)}
-                          title={bundle.status === "active" ? "Pause Bundle" : "Activate Bundle"}
-                          className="p-1 rounded text-[var(--admin-text-muted)] hover:text-[var(--admin-text-primary)] hover:bg-[var(--admin-surface-2)] transition-colors cursor-pointer"
-                        >
-                          {bundle.status === "active" ? <Pause size={14} /> : <Play size={14} />}
-                        </button>
-                        <button
-                          type="button"
-                          onClick={() => handleOpenEditDrawer(bundle)}
-                          title="Edit Bundle Details"
-                          className="p-1 rounded text-[var(--admin-text-muted)] hover:text-[var(--admin-text-primary)] hover:bg-[var(--admin-surface-2)] transition-colors cursor-pointer"
-                        >
-                          <Edit2 size={14} />
-                        </button>
-                        <button
-                          type="button"
-                          onClick={() => handleDeleteBundle(bundle.id)}
-                          title="Delete Bundle"
-                          className="p-1 rounded text-[var(--admin-text-muted)] hover:text-rose-600 hover:bg-rose-50 transition-colors cursor-pointer"
-                        >
-                          <Trash2 size={14} />
-                        </button>
-                      </div>
-                    </TD>
-                  </TR>
-                );
-              })
-            )}
-          </TBody>
+                      {/* 8. Actions */}
+                      <TD className="align-middle text-right">
+                        <div className="flex items-center justify-end gap-1">
+                          <IconButton
+                            aria-label={bundle.status === "active" ? "Pause Bundle" : "Activate Bundle"}
+                            size="sm"
+                            variant="ghost"
+                            onClick={() => handleToggleStatus(bundle.id)}
+                            title={bundle.status === "active" ? "Pause Bundle" : "Activate Bundle"}
+                            className="cursor-pointer"
+                          >
+                            {bundle.status === "active" ? <Pause size={14} /> : <Play size={14} />}
+                          </IconButton>
+                          <IconButton
+                            aria-label="Edit Bundle Details"
+                            size="sm"
+                            variant="ghost"
+                            onClick={() => handleOpenEditDrawer(bundle)}
+                            title="Edit Bundle Details"
+                            className="cursor-pointer"
+                          >
+                            <Edit2 size={14} />
+                          </IconButton>
+                          <IconButton
+                            aria-label="Delete Bundle"
+                            size="sm"
+                            variant="danger"
+                            onClick={() => handleDeleteBundle(bundle.id)}
+                            title="Delete Bundle"
+                            className="cursor-pointer"
+                          >
+                            <Trash2 size={14} />
+                          </IconButton>
+                        </div>
+                      </TD>
+                    </TR>
+                  );
+                })
+              )}
+            </motion.tbody>
+          </AnimatePresence>
         </Table>
+
+        {/* ── 5. CLEAN TABLE FOOTER WITH INTEGRATED PAGINATION ─────────── */}
+        <div className="flex flex-col sm:flex-row items-center justify-between gap-3 border-t border-[var(--admin-border)] bg-[var(--admin-surface-2)]/60 px-5 py-3 text-xs">
+          <div className="text-[var(--admin-text-muted)]">
+            Showing{" "}
+            <span className="font-semibold text-[var(--admin-text-primary)] tabular-nums">
+              {filteredBundles.length === 0 ? 0 : (currentPage - 1) * pageSize + 1}
+            </span>
+            –
+            <span className="font-semibold text-[var(--admin-text-primary)] tabular-nums">
+              {Math.min(currentPage * pageSize, filteredBundles.length)}
+            </span>{" "}
+            of{" "}
+            <span className="font-semibold text-[var(--admin-text-primary)] tabular-nums">
+              {filteredBundles.length}
+            </span>{" "}
+            bundle algorithms
+          </div>
+
+          {/* Pagination Controls */}
+          <div className="flex items-center gap-3">
+            <div className="flex items-center gap-1.5 text-[var(--admin-text-muted)]">
+              <span className="text-[11px]">Rows per page:</span>
+              <select
+                value={pageSize.toString()}
+                onChange={(e) => {
+                  setPageSize(Number(e.target.value));
+                  setCurrentPage(1);
+                }}
+                className="rounded-[6px] border border-[var(--admin-border-strong)] bg-[var(--admin-surface)] px-2 py-0.5 text-xs font-semibold text-[var(--admin-text-primary)] focus:outline-hidden cursor-pointer"
+                aria-label="Rows per page"
+              >
+                <option value="5">5</option>
+                <option value="10">10</option>
+                <option value="20">20</option>
+              </select>
+            </div>
+
+            {totalPages > 1 && (
+              <div className="flex items-center gap-1">
+                <button
+                  type="button"
+                  onClick={() => setCurrentPage((p) => Math.max(1, p - 1))}
+                  disabled={currentPage === 1}
+                  className="inline-flex h-7 w-7 items-center justify-center rounded-[6px] border border-[var(--admin-border-strong)] bg-[var(--admin-surface)] text-[var(--admin-text-muted)] hover:text-[var(--admin-text-primary)] hover:bg-[var(--admin-surface-hover)] disabled:opacity-30 disabled:pointer-events-none cursor-pointer transition-colors"
+                  aria-label="Previous Page"
+                >
+                  <ChevronLeft size={13} />
+                </button>
+
+                {Array.from({ length: totalPages }).map((_, i) => {
+                  const pageNum = i + 1;
+                  const isActive = currentPage === pageNum;
+                  return (
+                    <button
+                      key={pageNum}
+                      type="button"
+                      onClick={() => setCurrentPage(pageNum)}
+                      className={cn(
+                        "inline-flex h-7 min-w-7 px-1.5 items-center justify-center rounded-[6px] border text-xs font-semibold tabular-nums transition-colors cursor-pointer",
+                        isActive
+                          ? "border-[var(--admin-primary)] bg-[var(--admin-primary)] text-white"
+                          : "border-[var(--admin-border-strong)] bg-[var(--admin-surface)] text-[var(--admin-text-primary)] hover:bg-[var(--admin-surface-hover)]"
+                      )}
+                      aria-label={`Page ${pageNum}`}
+                      aria-current={isActive ? "page" : undefined}
+                    >
+                      {pageNum}
+                    </button>
+                  );
+                })}
+
+                <button
+                  type="button"
+                  onClick={() => setCurrentPage((p) => Math.min(totalPages, p + 1))}
+                  disabled={currentPage === totalPages}
+                  className="inline-flex h-7 w-7 items-center justify-center rounded-[6px] border border-[var(--admin-border-strong)] bg-[var(--admin-surface)] text-[var(--admin-text-muted)] hover:text-[var(--admin-text-primary)] hover:bg-[var(--admin-surface-hover)] disabled:opacity-30 disabled:pointer-events-none cursor-pointer transition-colors"
+                  aria-label="Next Page"
+                >
+                  <ChevronRight size={13} />
+                </button>
+              </div>
+            )}
+          </div>
+        </div>
       </div>
 
-      {/* ── CONFIGURE BUNDLE DRAWER ─────────────────────────────────────── */}
+      {/* ── 6. CONFIGURE BUNDLE DRAWER ─────────────────────────────────────── */}
       {isDrawerOpen && (
         <Drawer
           open={isDrawerOpen}
           onClose={() => setIsDrawerOpen(false)}
           size="lg"
-          title={editingBundle ? `Edit Bundle: ${editingBundle.name}` : "Configure New Bundle Formula"}
+          title={editingBundle ? `Edit Bundle: ${editingBundle.name}` : "Configure Bundle Formula"}
           description="Define cart threshold conditions, fixed-price or volume tier discounts, and simulate realized gross profit margins."
           footer={
             <div className="flex items-center justify-end gap-2 w-full">
@@ -764,98 +992,53 @@ export default function BundleRulesPage() {
                 onClick={handleSaveBundle}
                 className="cursor-pointer"
               >
-                {editingBundle ? "Save Formula" : "Deploy Bundle Algorithm"}
+                {editingBundle ? "Save Formula Changes" : "Deploy Bundle Algorithm"}
               </Button>
             </div>
           }
         >
-          <form onSubmit={handleSaveBundle} className="space-y-5 text-sm">
-            {/* Rule Name */}
-            <div>
-              <label className="block text-xs font-semibold text-[var(--admin-text-primary)] mb-1">
-                Internal Bundle Name *
-              </label>
-              <Input
-                required
-                placeholder="e.g. Signature 3-Tee Atelier Box"
-                value={formData.name}
-                onChange={(e) =>
-                  setFormData((prev) => ({ ...prev, name: e.target.value }))
-                }
-              />
-            </div>
-
-            {/* Storefront Marketing Badge */}
-            <div>
-              <label className="block text-xs font-semibold text-[var(--admin-text-primary)] mb-1">
-                Storefront Marketing Badge Tagline *
-              </label>
-              <Input
-                required
-                placeholder="e.g. BUY 3 TEES AT ₹1,199 — SAVE UP TO ₹2,398"
-                value={formData.storefrontBadge}
-                onChange={(e) =>
-                  setFormData((prev) => ({ ...prev, storefrontBadge: e.target.value }))
-                }
-              />
-              <p className="text-[11px] text-[var(--admin-text-muted)] mt-1">
-                Displays on product cards, cart drawers, and promotional banner flips.
-              </p>
-            </div>
-
-            {/* Bundle Mechanism Tabs */}
-            <div>
-              <label className="block text-xs font-semibold text-[var(--admin-text-primary)] mb-2">
-                Bundle Pricing Formula *
-              </label>
-              <div className="grid grid-cols-3 gap-2">
-                <button
-                  type="button"
-                  onClick={() =>
-                    setFormData((prev) => ({ ...prev, bundleType: "fixed_price" }))
-                  }
-                  className={`flex flex-col items-center justify-center p-3 rounded-lg border text-xs font-medium transition-colors cursor-pointer ${
-                    formData.bundleType === "fixed_price"
-                      ? "border-[var(--admin-primary)] bg-[var(--admin-surface-2)] text-[var(--admin-primary)] font-bold"
-                      : "border-[var(--admin-border)] bg-[var(--admin-surface)] text-[var(--admin-text-muted)] hover:bg-[var(--admin-surface-hover)]"
-                  }`}
-                >
-                  <DollarSign size={16} className="mb-1" />
-                  <span>Fixed Package Price</span>
-                </button>
-                <button
-                  type="button"
-                  onClick={() =>
-                    setFormData((prev) => ({ ...prev, bundleType: "volume_discount" }))
-                  }
-                  className={`flex flex-col items-center justify-center p-3 rounded-lg border text-xs font-medium transition-colors cursor-pointer ${
-                    formData.bundleType === "volume_discount"
-                      ? "border-[var(--admin-primary)] bg-[var(--admin-surface-2)] text-[var(--admin-primary)] font-bold"
-                      : "border-[var(--admin-border)] bg-[var(--admin-surface)] text-[var(--admin-text-muted)] hover:bg-[var(--admin-surface-hover)]"
-                  }`}
-                >
-                  <Percent size={16} className="mb-1" />
-                  <span>Volume Tier % OFF</span>
-                </button>
-                <button
-                  type="button"
-                  onClick={() =>
-                    setFormData((prev) => ({ ...prev, bundleType: "free_gift_add_on" }))
-                  }
-                  className={`flex flex-col items-center justify-center p-3 rounded-lg border text-xs font-medium transition-colors cursor-pointer ${
-                    formData.bundleType === "free_gift_add_on"
-                      ? "border-[var(--admin-primary)] bg-[var(--admin-surface-2)] text-[var(--admin-primary)] font-bold"
-                      : "border-[var(--admin-border)] bg-[var(--admin-surface)] text-[var(--admin-text-muted)] hover:bg-[var(--admin-surface-hover)]"
-                  }`}
-                >
-                  <Gift size={16} className="mb-1" />
-                  <span>Free Add-on Item</span>
-                </button>
+          <form onSubmit={handleSaveBundle} className="space-y-6 text-sm">
+            {/* SECTION 1: BUNDLE IDENTITY & MERCHANDISING */}
+            <div className="space-y-3">
+              <div className="flex items-center justify-between pb-1.5 border-b border-[var(--admin-border)]">
+                <span className="text-[12px] font-bold uppercase tracking-wider text-[var(--admin-text-primary)]">
+                  1. Algorithm Identity &amp; Merchandising
+                </span>
+                <span className="text-[11px] text-[var(--admin-text-muted)]">Storefront Facing</span>
               </div>
-            </div>
 
-            {/* Scope & Quantity Threshold */}
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+              <div>
+                <label className="block text-xs font-semibold text-[var(--admin-text-primary)] mb-1">
+                  Internal Bundle Formula Name *
+                </label>
+                <Input
+                  required
+                  placeholder="e.g. Signature 3-Tee Atelier Box"
+                  value={formData.name}
+                  onChange={(e) =>
+                    setFormData((prev) => ({ ...prev, name: e.target.value }))
+                  }
+                />
+              </div>
+
+              <div>
+                <label className="block text-xs font-semibold text-[var(--admin-text-primary)] mb-1">
+                  Storefront Marketing Badge Tagline *
+                </label>
+                <Input
+                  required
+                  placeholder="e.g. BUY 3 TEES AT ₹1,199 — SAVE UP TO ₹2,398"
+                  value={formData.storefrontBadge}
+                  onChange={(e) =>
+                    setFormData((prev) => ({ ...prev, storefrontBadge: e.target.value }))
+                  }
+                  className="font-mono text-xs uppercase"
+                />
+                <p className="text-[11px] text-[var(--admin-text-muted)] mt-1">
+                  Displays on product cards, cart drawers, and promotional banner flips.
+                </p>
+              </div>
+
               <div>
                 <label className="block text-xs font-semibold text-[var(--admin-text-primary)] mb-1">
                   Target Category Scope
@@ -865,7 +1048,7 @@ export default function BundleRulesPage() {
                   onChange={(e) =>
                     setFormData((prev) => ({ ...prev, categoryScope: e.target.value }))
                   }
-                  className="w-full h-9 rounded-lg border border-[var(--admin-border)] bg-[var(--admin-surface)] px-3 text-xs text-[var(--admin-text-primary)] focus:outline-none focus:ring-1 focus:ring-[var(--admin-primary)] cursor-pointer"
+                  className="w-full h-9 rounded-lg border border-[var(--admin-border-strong)] bg-[var(--admin-surface)] px-3 text-xs text-[var(--admin-text-primary)] focus:outline-none focus:ring-1 focus:ring-[var(--admin-primary)] cursor-pointer"
                 >
                   <option value="Clothing (T-Shirts)">Clothing (All T-Shirts)</option>
                   <option value="Clothing (Oversized)">Clothing (Oversized Only)</option>
@@ -874,117 +1057,208 @@ export default function BundleRulesPage() {
                   <option value="All Categories">Entire Atelier Catalog</option>
                 </select>
               </div>
-
-              <div>
-                <label className="block text-xs font-semibold text-[var(--admin-text-primary)] mb-1">
-                  Qualifying Quantity Trigger
-                </label>
-                <Input
-                  type="number"
-                  min="2"
-                  max="10"
-                  required
-                  value={formData.minQuantity}
-                  onChange={(e) =>
-                    setFormData((prev) => ({
-                      ...prev,
-                      minQuantity: Number(e.target.value),
-                    }))
-                  }
-                  className="font-mono"
-                />
-              </div>
             </div>
 
-            {/* Pricing Formula Inputs */}
-            {formData.bundleType === "fixed_price" && (
-              <div>
-                <label className="block text-xs font-semibold text-[var(--admin-text-primary)] mb-1">
-                  Fixed Package Price (₹) for {formData.minQuantity} items *
-                </label>
-                <Input
-                  type="number"
-                  min="100"
-                  required
-                  value={formData.fixedPrice}
-                  onChange={(e) =>
-                    setFormData((prev) => ({
-                      ...prev,
-                      fixedPrice: Number(e.target.value),
-                    }))
-                  }
-                  className="font-mono"
-                />
-                <span className="text-[10px] text-[var(--admin-text-muted)] mt-1 block">
-                  Example: 3 T-Shirts at ₹1,199 total (saving up to ₹2,398)
+            {/* SECTION 2: PRICING FORMULA & CART TRIGGER */}
+            <div className="space-y-3 pt-2">
+              <div className="flex items-center justify-between pb-1.5 border-b border-[var(--admin-border)]">
+                <span className="text-[12px] font-bold uppercase tracking-wider text-[var(--admin-text-primary)]">
+                  2. Pricing Formula &amp; Cart Trigger
                 </span>
+                <span className="text-[11px] text-[var(--admin-text-muted)]">Rule Engine</span>
               </div>
-            )}
 
-            {formData.bundleType === "volume_discount" && (
               <div>
-                <label className="block text-xs font-semibold text-[var(--admin-text-primary)] mb-1">
-                  Volume Discount Rate (%) on {formData.minQuantity}+ items *
+                <label className="block text-xs font-semibold text-[var(--admin-text-primary)] mb-1.5">
+                  Bundle Mechanism Type *
                 </label>
-                <Input
-                  type="number"
-                  min="5"
-                  max="80"
-                  required
-                  value={formData.discountPercent}
-                  onChange={(e) =>
-                    setFormData((prev) => ({
-                      ...prev,
-                      discountPercent: Number(e.target.value),
-                    }))
-                  }
-                  className="font-mono"
-                />
-              </div>
-            )}
-
-            {/* Real-Time Margin Safety Simulation */}
-            <div className="p-4 rounded-xl border border-[var(--admin-border)] bg-[var(--admin-surface-2)]">
-              <div className="flex items-center justify-between mb-2">
-                <div className="flex items-center gap-1.5 text-xs font-bold text-[var(--admin-text-primary)] uppercase tracking-wider">
-                  <Calculator size={14} className="text-[var(--admin-primary)]" />
-                  <span>Realized Margin Safety Check</span>
+                <div className="grid grid-cols-3 gap-2">
+                  {[
+                    { type: "fixed_price" as BundleType, label: "Fixed Price (₹)", icon: DollarSign },
+                    { type: "volume_discount" as BundleType, label: "Volume (% OFF)", icon: Percent },
+                    { type: "free_gift_add_on" as BundleType, label: "Free Accessory", icon: Gift },
+                  ].map((item) => {
+                    const Icon = item.icon;
+                    const isSelected = formData.bundleType === item.type;
+                    return (
+                      <button
+                        key={item.type}
+                        type="button"
+                        onClick={() => setFormData((prev) => ({ ...prev, bundleType: item.type }))}
+                        className={cn(
+                          "flex items-center justify-center gap-2 rounded-[8px] border px-2.5 py-2 text-xs font-semibold transition-colors cursor-pointer",
+                          isSelected
+                            ? "border-[var(--admin-primary)] bg-[var(--admin-primary)] text-white shadow-xs"
+                            : "border-[var(--admin-border-strong)] bg-[var(--admin-surface)] text-[var(--admin-text-muted)] hover:bg-[var(--admin-surface-hover)] hover:text-[var(--admin-text-primary)]"
+                        )}
+                      >
+                        <Icon size={14} className={isSelected ? "text-white" : "text-[var(--admin-text-muted)]"} />
+                        <span>{item.label}</span>
+                      </button>
+                    );
+                  })}
                 </div>
-                <span
-                  className={`font-mono font-bold text-xs px-2 py-0.5 rounded ${
-                    simulatedMargin >= 50
-                      ? "bg-emerald-100 text-emerald-800"
-                      : "bg-amber-100 text-amber-800"
-                  }`}
-                >
-                  {simulatedMargin.toFixed(1)}% Realized Margin
-                </span>
               </div>
-              <p className="text-xs text-[var(--admin-text-muted)] leading-relaxed">
-                Based on Tirupur mill direct factory manufacturing costs (~₹380/garment), this package yields{" "}
-                <strong className="text-[var(--admin-text-primary)]">
-                  {formatCurrency(
-                    ((formData.fixedPrice || 1199) - 380 * formData.minQuantity)
-                  )}
-                </strong>{" "}
-                gross cash contribution per bundle sold.
-              </p>
+
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                <div>
+                  <label className="block text-xs font-semibold text-[var(--admin-text-primary)] mb-1">
+                    Qualifying Quantity Trigger
+                  </label>
+                  <Input
+                    type="number"
+                    min="2"
+                    max="10"
+                    required
+                    value={formData.minQuantity}
+                    onChange={(e) =>
+                      setFormData((prev) => ({
+                        ...prev,
+                        minQuantity: Number(e.target.value),
+                      }))
+                    }
+                    className="font-mono text-xs"
+                  />
+                  <span className="text-[10px] text-[var(--admin-text-muted)] mt-0.5 block">
+                    Number of items needed to trigger this bundle deal
+                  </span>
+                </div>
+
+                {formData.bundleType === "fixed_price" && (
+                  <div>
+                    <label className="block text-xs font-semibold text-[var(--admin-text-primary)] mb-1">
+                      Fixed Package Price (₹)
+                    </label>
+                    <Input
+                      type="number"
+                      min="100"
+                      required
+                      value={formData.fixedPrice}
+                      onChange={(e) =>
+                        setFormData((prev) => ({
+                          ...prev,
+                          fixedPrice: Number(e.target.value),
+                        }))
+                      }
+                      className="font-mono text-xs"
+                    />
+                    <span className="text-[10px] text-[var(--admin-text-muted)] mt-0.5 block">
+                      Total bundle price for {formData.minQuantity} items
+                    </span>
+                  </div>
+                )}
+
+                {formData.bundleType === "volume_discount" && (
+                  <div>
+                    <label className="block text-xs font-semibold text-[var(--admin-text-primary)] mb-1">
+                      Volume Discount Rate (%)
+                    </label>
+                    <Input
+                      type="number"
+                      min="5"
+                      max="80"
+                      required
+                      value={formData.discountPercent}
+                      onChange={(e) =>
+                        setFormData((prev) => ({
+                          ...prev,
+                          discountPercent: Number(e.target.value),
+                        }))
+                      }
+                      className="font-mono text-xs"
+                    />
+                    <span className="text-[10px] text-[var(--admin-text-muted)] mt-0.5 block">
+                      Percentage off total matching items
+                    </span>
+                  </div>
+                )}
+
+                {formData.bundleType === "free_gift_add_on" && (
+                  <div>
+                    <label className="block text-xs font-semibold text-[var(--admin-text-primary)] mb-1">
+                      Accessory Inclusion
+                    </label>
+                    <div className="h-9 rounded-lg border border-[var(--admin-border)] bg-[var(--admin-surface-2)] px-3 flex items-center text-xs text-[var(--admin-text-primary)]">
+                      Complimentary Leather Strap / Accessory
+                    </div>
+                  </div>
+                )}
+              </div>
+
+              <div>
+                <label className="flex items-center gap-2 cursor-pointer mt-1">
+                  <input
+                    type="checkbox"
+                    checked={formData.autoApply}
+                    onChange={(e) =>
+                      setFormData((prev) => ({ ...prev, autoApply: e.target.checked }))
+                    }
+                    className="h-4 w-4 rounded border-[var(--admin-border-strong)] text-[var(--admin-primary)] focus:ring-[var(--admin-primary)]"
+                  />
+                  <span className="text-xs font-medium text-[var(--admin-text-primary)]">
+                    Automatically apply discount in cart as soon as quantity condition is met
+                  </span>
+                </label>
+              </div>
             </div>
 
-            {/* Live Storefront Cart Preview */}
-            <div className="p-4 rounded-xl border border-[var(--admin-border)] bg-[var(--admin-surface)]">
-              <div className="flex items-center gap-1.5 text-xs font-bold text-[var(--admin-text-primary)] uppercase tracking-wider mb-2">
-                <Sparkles size={14} className="text-amber-500" />
-                <span>Storefront Cart Dynamic Progress Banner</span>
+            {/* SECTION 3: MARGIN SAFETY & FACTORY ECONOMICS */}
+            <div className="rounded-[12px] border border-[var(--admin-border)] bg-[var(--admin-surface-2)]/70 p-4 space-y-3">
+              <div className="flex items-center justify-between pb-2 border-b border-[var(--admin-border)]">
+                <div className="flex items-center gap-1.5 text-xs font-semibold text-[var(--admin-text-primary)]">
+                  <Calculator size={14} className="text-[var(--admin-primary)]" />
+                  <span>Realized Factory Margin Economics</span>
+                </div>
+                <Badge variant={simulatedMargin >= 50 ? "success" : "warning"} dot>
+                  {simulatedMargin.toFixed(1)}% Realized Margin
+                </Badge>
               </div>
-              <div className="p-3 rounded-lg border border-amber-200 bg-amber-50/50 space-y-1.5">
+
+              <div className="space-y-1.5 text-xs text-[var(--admin-text-muted)]">
                 <div className="flex items-center justify-between">
-                  <span className="text-xs font-bold text-neutral-900">
+                  <span>Estimated Tirupur Mill COGS:</span>
+                  <span className="font-mono font-medium text-[var(--admin-text-primary)]">
+                    ~₹380 per unit
+                  </span>
+                </div>
+                <div className="flex items-center justify-between">
+                  <span>Net Cash Contribution Per Bundle:</span>
+                  <span className="font-mono font-bold text-[var(--admin-text-primary)]">
+                    {formatCurrency(
+                      formData.bundleType === "fixed_price"
+                        ? Math.max(0, (formData.fixedPrice || 1199) - 380 * formData.minQuantity)
+                        : Math.max(0, 1199 * (1 - (formData.discountPercent || 25) / 100) * formData.minQuantity - 380 * formData.minQuantity)
+                    )}
+                  </span>
+                </div>
+                <p className="text-[11px] text-[var(--admin-text-faint)] pt-1">
+                  Margin algorithm guarantees factory cost floor is protected during promotional volume spikes.
+                </p>
+              </div>
+            </div>
+
+            {/* SECTION 4: STOREFRONT CART DYNAMIC PROGRESS BANNER */}
+            <div className="rounded-[12px] border border-[var(--admin-border)] bg-[var(--admin-surface-2)]/70 p-4 space-y-3">
+              <div className="flex items-center justify-between pb-2 border-b border-[var(--admin-border)]">
+                <div className="flex items-center gap-1.5 text-xs font-semibold text-[var(--admin-text-primary)]">
+                  <Sparkles size={14} className="text-[var(--admin-primary)]" />
+                  <span>Storefront Cart Dynamic Progress Banner</span>
+                </div>
+                <span className="text-[11px] font-mono text-[var(--admin-text-muted)]">
+                  Live Drawer Simulation
+                </span>
+              </div>
+
+              <div className="space-y-2 text-xs">
+                <div className="flex items-center justify-between">
+                  <span className="font-mono font-bold text-xs text-[var(--admin-primary)]">
                     {formData.storefrontBadge || "BUNDLE DEAL"}
                   </span>
-                  <span className="text-[11px] font-bold text-emerald-700">AUTO-APPLIED</span>
+                  <span className="text-[11px] font-semibold text-[var(--admin-success)]">
+                    {formData.autoApply ? "AUTO-APPLIED IN CART" : "CLAIMABLE ON CHECKOUT"}
+                  </span>
                 </div>
-                <p className="text-[11px] text-neutral-600">
+                <p className="text-[11px] text-[var(--admin-text-muted)]">
                   Add {formData.minQuantity} items from {formData.categoryScope} to unlock special atelier pricing.
                 </p>
               </div>
