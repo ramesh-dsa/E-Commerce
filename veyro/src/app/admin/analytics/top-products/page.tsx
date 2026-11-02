@@ -11,6 +11,7 @@ import {
   CheckCircle2,
   ExternalLink,
   ChevronRight,
+  ChevronLeft,
   Filter,
   Search,
   ArrowUpDown,
@@ -37,6 +38,7 @@ import {
   IconButton,
   Input,
   Drawer,
+  cn,
 } from "@/components/admin/ui";
 import {
   Table,
@@ -168,30 +170,102 @@ const MERCHANDISING_MAP: Record<string, ProductMerchandisingProfile> = {
     sizeDistribution: { "UK 7": 10, "UK 8": 45, "UK 9": 35, "UK 10": 10 },
     primaryReturnReason: "Shoe size conversion from US to UK",
   },
-  // Watches
-  "vey-wtc-chr-001": {
-    cogs: 2400,
-    baseUnits30d: 58,
+  // Watches & Horology (Correct IDs and verified baseline data)
+  "vey-wat-swa-015": {
+    cogs: 41800,
+    baseUnits30d: 38,
+    stock: 14,
+    returnRate: 0.9,
+    sizeDistribution: { "30mm Case": 100 },
+    primaryReturnReason: "Sizing fit inquiry",
+  },
+  "vey-wat-chr-001": {
+    cogs: 19000,
+    baseUnits30d: 34,
     stock: 22,
-    returnRate: 1.1,
-    sizeDistribution: { "40mm Steel": 60, "40mm Leather": 40 },
+    returnRate: 1.4,
+    sizeDistribution: { "42mm Case": 100 },
     primaryReturnReason: "Strap adjustment link removal assistance",
   },
-  "vey-wtc-aut-001": {
-    cogs: 3600,
-    baseUnits30d: 46,
-    stock: 12,
-    returnRate: 0.8,
-    sizeDistribution: { "42mm Noir": 100 },
-    primaryReturnReason: "Buyer needed automatic winding guidance",
+  "vey-wat-ale-011": {
+    cogs: 13300,
+    baseUnits30d: 31,
+    stock: 18,
+    returnRate: 1.1,
+    sizeDistribution: { "40mm Case": 100 },
+    primaryReturnReason: "Leather strap buckle fit",
   },
-  "vey-wtc-min-001": {
-    cogs: 1850,
-    baseUnits30d: 64,
-    stock: 28,
+  "vey-wat-div-003": {
+    cogs: 11400,
+    baseUnits30d: 28,
+    stock: 19,
+    returnRate: 1.8,
+    sizeDistribution: { "45mm Case": 100 },
+    primaryReturnReason: "Silicone strap wrist tightness",
+  },
+  "vey-wat-aut-002": {
+    cogs: 5700,
+    baseUnits30d: 46,
+    stock: 25,
+    returnRate: 2.1,
+    sizeDistribution: { "40mm Case": 100 },
+    primaryReturnReason: "Leather strap color exchange",
+  },
+  "vey-wat-skl-005": {
+    cogs: 3420,
+    baseUnits30d: 41,
+    stock: 20,
+    returnRate: 1.3,
+    sizeDistribution: { "40mm Case": 100 },
+    primaryReturnReason: "Automatic mechanical winding inquiry",
+  },
+  "vey-wat-fos-009": {
+    cogs: 3598,
+    baseUnits30d: 44,
+    stock: 26,
+    returnRate: 2.3,
+    sizeDistribution: { "44mm Case": 100 },
+    primaryReturnReason: "Chronograph zeroing question",
+  },
+  "vey-wat-emr-007": {
+    cogs: 2800,
+    baseUnits30d: 55,
+    stock: 31,
+    returnRate: 1.7,
+    sizeDistribution: { "32mm Case": 100 },
+    primaryReturnReason: "Bangle clasp adjustment",
+  },
+  "vey-wat-sol-008": {
+    cogs: 2274,
+    baseUnits30d: 62,
+    stock: 36,
+    returnRate: 2.0,
+    sizeDistribution: { "34mm Case": 100 },
+    primaryReturnReason: "Resin center link sizing",
+  },
+  "vey-wat-pan-006": {
+    cogs: 2090,
+    baseUnits30d: 68,
+    stock: 32,
+    returnRate: 2.9,
+    sizeDistribution: { "44mm Case": 100 },
+    primaryReturnReason: "Tire-tread strap comfort",
+  },
+  "vey-wat-cas-010": {
+    cogs: 1698,
+    baseUnits30d: 85,
+    stock: 48,
+    returnRate: 1.2,
+    sizeDistribution: { "36mm Case": 100 },
+    primaryReturnReason: "Clasp adjustment slider",
+  },
+  "vey-wat-drz-004": {
+    cogs: 1440,
+    baseUnits30d: 74,
+    stock: 34,
     returnRate: 1.5,
-    sizeDistribution: { "38mm Bone": 50, "38mm Silver": 50 },
-    primaryReturnReason: "Dial diameter smaller than expected",
+    sizeDistribution: { "37mm Case": 100 },
+    primaryReturnReason: "Bracelet pin sizing question",
   },
 };
 
@@ -201,40 +275,56 @@ function getProductMerch(product: Product): ProductMerchandisingProfile {
     return MERCHANDISING_MAP[product.id];
   }
 
+  // Deterministic seed for realistic, varied merchandising figures
+  const hash = product.id.split("").reduce((acc, c) => acc + c.charCodeAt(0), 0);
+  const isWatch =
+    product.category === "Watches" ||
+    (product.subcategory && product.subcategory.toLowerCase().includes("watch"));
   const isFootwear = product.category === "Footwear";
-  const isWatch = product.category === "Watches" || (product.subcategory && product.subcategory.toLowerCase().includes("watch"));
-  
+
   if (isWatch) {
-    const cogs = Math.round(product.price * 0.38);
+    const cogsRatio = 0.35 + (hash % 8) * 0.01;
+    const cogs = Math.round(product.price * cogsRatio);
+    const baseUnits30d = Math.max(14, Math.round(300000 / Math.max(product.price, 3000)) + (hash % 10));
+    const stock = Math.max(6, (hash % 25) + 8);
+    const returnRate = parseFloat((0.8 + (hash % 15) * 0.1).toFixed(1));
     return {
       cogs,
-      baseUnits30d: 38,
-      stock: 18,
-      returnRate: 1.2,
+      baseUnits30d,
+      stock,
+      returnRate,
       sizeDistribution: { "Standard Case": 100 },
-      primaryReturnReason: "Band resizing request",
+      primaryReturnReason: "Band resizing assistance request",
     };
   }
 
   if (isFootwear) {
-    const cogs = Math.round(product.price * 0.42);
+    const cogsRatio = 0.38 + (hash % 8) * 0.01;
+    const cogs = Math.round(product.price * cogsRatio);
+    const baseUnits30d = Math.max(30, Math.round(180000 / Math.max(product.price, 1200)) + (hash % 15));
+    const stock = Math.max(12, (hash % 35) + 10);
+    const returnRate = parseFloat((4.5 + (hash % 30) * 0.1).toFixed(1));
     return {
       cogs,
-      baseUnits30d: 54,
-      stock: 25,
-      returnRate: 7.5,
+      baseUnits30d,
+      stock,
+      returnRate,
       sizeDistribution: { "UK 7": 15, "UK 8": 40, "UK 9": 35, "UK 10": 10 },
       primaryReturnReason: "Footwear sizing half-size exchange",
     };
   }
 
-  // Standard Tee / Apparel
-  const cogs = Math.round(product.price * 0.32);
+  // Standard Apparel
+  const cogsRatio = 0.28 + (hash % 8) * 0.01;
+  const cogs = Math.round(product.price * cogsRatio);
+  const baseUnits30d = Math.max(45, Math.round(160000 / Math.max(product.price, 700)) + (hash % 25));
+  const stock = Math.max(15, (hash % 60) + 15);
+  const returnRate = parseFloat((1.5 + (hash % 20) * 0.1).toFixed(1));
   return {
     cogs,
-    baseUnits30d: 88,
-    stock: 42,
-    returnRate: 2.5,
+    baseUnits30d,
+    stock,
+    returnRate,
     sizeDistribution: { S: 18, M: 42, L: 30, XL: 10 },
     primaryReturnReason: "Customer preferred different colorway",
   };
@@ -265,6 +355,10 @@ export default function TopProductsPage() {
   const [searchQuery, setSearchQuery] = useState("");
   const [stockHealthFilter, setStockHealthFilter] = useState<"ALL" | "LOW_STOCK" | "HEALTHY">("ALL");
   const [selectedProduct, setSelectedProduct] = useState<MerchandisedProductItem | null>(null);
+
+  // Pagination state (default: 10 per page for clean vertical rhythm)
+  const [currentPage, setCurrentPage] = useState(1);
+  const [pageSize, setPageSize] = useState(10);
 
   // Timeframe multiplier for real-time aggregation scaling
   const multiplier = useMemo(() => {
@@ -408,6 +502,39 @@ export default function TopProductsPage() {
     return list;
   }, [rankedProducts, categoryFilter, stockHealthFilter, searchQuery, sortBy]);
 
+  // Pagination calculations
+  const totalPages = Math.max(1, Math.ceil(displayedProducts.length / pageSize));
+  const paginatedProducts = useMemo(() => {
+    const startIndex = (currentPage - 1) * pageSize;
+    return displayedProducts.slice(startIndex, startIndex + pageSize);
+  }, [displayedProducts, currentPage, pageSize]);
+
+  // Filter change handlers that automatically reset pagination
+  const handleTimeframeChange = (val: TimeframeKey) => {
+    setTimeframe(val);
+    setCurrentPage(1);
+  };
+
+  const handleCategoryChange = (val: CategoryFilter) => {
+    setCategoryFilter(val);
+    setCurrentPage(1);
+  };
+
+  const handleStockHealthChange = (val: "ALL" | "LOW_STOCK" | "HEALTHY") => {
+    setStockHealthFilter(val);
+    setCurrentPage(1);
+  };
+
+  const handleSearchChange = (val: string) => {
+    setSearchQuery(val);
+    setCurrentPage(1);
+  };
+
+  const handleSortChange = (val: SortKey) => {
+    setSortBy(val);
+    setCurrentPage(1);
+  };
+
   // Key performance statistics for top 4 StatCards
   const topKpis = useMemo(() => {
     if (rankedProducts.length === 0) {
@@ -475,7 +602,7 @@ export default function TopProductsPage() {
   };
 
   return (
-    <div className="space-y-6 pb-16">
+    <div className="space-y-6 pb-16 pt-2 sm:pt-4">
       {/* ── HEADER ──────────────────────────────────────────────────────── */}
       <PageHeader
         eyebrow="Commercial Intelligence"
@@ -494,9 +621,9 @@ export default function TopProductsPage() {
             </Button>
             <Link href="/admin/products">
               <Button
-                variant="primary"
+                variant="secondary"
                 size="sm"
-                className="gap-1.5 font-medium cursor-pointer"
+                className="gap-1.5 font-semibold bg-[var(--admin-text-primary)] hover:bg-[var(--admin-text-primary)]/90 text-[var(--admin-surface)] border border-transparent shadow-xs cursor-pointer"
               >
                 <Package size={14} />
                 <span>Catalog Inventory</span>
@@ -511,7 +638,7 @@ export default function TopProductsPage() {
         <Tabs
           items={TIMEFRAME_TABS}
           value={timeframe}
-          onValueChange={(val) => setTimeframe(val as TimeframeKey)}
+          onValueChange={(val) => handleTimeframeChange(val as TimeframeKey)}
           ariaLabel="Analytics timeframe"
         />
         <div className="flex items-center gap-2 text-[12px] text-[var(--admin-text-muted)]">
@@ -564,7 +691,7 @@ export default function TopProductsPage() {
           }
           hint={
             topKpis.highestMarginProduct
-              ? `${topKpis.highestMarginProduct.product.name} (₹${topKpis.highestMarginProduct.factoryCogs} COGS)`
+              ? `${topKpis.highestMarginProduct.product.name} (₹${topKpis.highestMarginProduct.factoryCogs.toLocaleString("en-IN")} COGS)`
               : "Realized gross margin"
           }
           icon={Percent}
@@ -586,45 +713,48 @@ export default function TopProductsPage() {
           <Tabs
             items={CATEGORY_TABS}
             value={categoryFilter}
-            onValueChange={(val) => setCategoryFilter(val as CategoryFilter)}
+            onValueChange={(val) => handleCategoryChange(val as CategoryFilter)}
             ariaLabel="Product Category Filter"
           />
 
-          {/* Quick Filter Pill Buttons */}
-          <div className="flex flex-wrap items-center gap-2">
+          {/* Quick Filter Pill Buttons (Clean Veyro tokens & status dots) */}
+          <div className="flex flex-wrap items-center gap-1.5">
             <button
               type="button"
-              onClick={() => setStockHealthFilter("ALL")}
-              className={`px-2.5 py-1 text-[12px] font-medium rounded-md transition-colors ${
+              onClick={() => handleStockHealthChange("ALL")}
+              className={cn(
+                "px-3 py-1.5 text-xs rounded-lg transition-colors cursor-pointer border",
                 stockHealthFilter === "ALL"
-                  ? "bg-[var(--admin-primary)] text-white font-semibold"
-                  : "bg-[var(--admin-surface-2)] text-[var(--admin-text-muted)] hover:text-[var(--admin-text-primary)]"
-              }`}
+                  ? "bg-[var(--admin-surface)] border-[var(--admin-border-strong)] text-[var(--admin-text-primary)] font-semibold shadow-xs"
+                  : "bg-[var(--admin-surface-2)]/60 border-transparent text-[var(--admin-text-muted)] hover:text-[var(--admin-text-primary)] hover:border-[var(--admin-border)] font-medium"
+              )}
             >
               All Stock ({rankedProducts.length})
             </button>
             <button
               type="button"
-              onClick={() => setStockHealthFilter("LOW_STOCK")}
-              className={`flex items-center gap-1.5 px-2.5 py-1 text-[12px] font-medium rounded-md transition-colors ${
+              onClick={() => handleStockHealthChange("LOW_STOCK")}
+              className={cn(
+                "inline-flex items-center gap-1.5 px-3 py-1.5 text-xs rounded-lg transition-colors cursor-pointer border",
                 stockHealthFilter === "LOW_STOCK"
-                  ? "bg-amber-600 text-white font-semibold"
-                  : "bg-[var(--admin-surface-2)] text-[var(--admin-text-muted)] hover:text-[var(--admin-text-primary)]"
-              }`}
+                  ? "bg-[var(--admin-surface)] border-[var(--admin-border-strong)] text-[var(--admin-text-primary)] font-semibold shadow-xs"
+                  : "bg-[var(--admin-surface-2)]/60 border-transparent text-[var(--admin-text-muted)] hover:text-[var(--admin-text-primary)] hover:border-[var(--admin-border)] font-medium"
+              )}
             >
-              <AlertTriangle size={12} />
+              <span className="w-1.5 h-1.5 rounded-full bg-amber-500 inline-block" />
               <span>Stockout Alerts (&le;15d)</span>
             </button>
             <button
               type="button"
-              onClick={() => setStockHealthFilter("HEALTHY")}
-              className={`flex items-center gap-1.5 px-2.5 py-1 text-[12px] font-medium rounded-md transition-colors ${
+              onClick={() => handleStockHealthChange("HEALTHY")}
+              className={cn(
+                "inline-flex items-center gap-1.5 px-3 py-1.5 text-xs rounded-lg transition-colors cursor-pointer border",
                 stockHealthFilter === "HEALTHY"
-                  ? "bg-emerald-600 text-white font-semibold"
-                  : "bg-[var(--admin-surface-2)] text-[var(--admin-text-muted)] hover:text-[var(--admin-text-primary)]"
-              }`}
+                  ? "bg-[var(--admin-surface)] border-[var(--admin-border-strong)] text-[var(--admin-text-primary)] font-semibold shadow-xs"
+                  : "bg-[var(--admin-surface-2)]/60 border-transparent text-[var(--admin-text-muted)] hover:text-[var(--admin-text-primary)] hover:border-[var(--admin-border)] font-medium"
+              )}
             >
-              <CheckCircle2 size={12} />
+              <span className="w-1.5 h-1.5 rounded-full bg-emerald-500 inline-block" />
               <span>Healthy Runway</span>
             </button>
           </div>
@@ -638,50 +768,28 @@ export default function TopProductsPage() {
                 Sort By:
               </span>
               <div className="flex items-center gap-1">
-                <button
-                  type="button"
-                  onClick={() => setSortBy("revenue")}
-                  className={`px-2 py-1 text-xs rounded transition-colors ${
-                    sortBy === "revenue"
-                      ? "bg-[var(--admin-surface-3)] text-[var(--admin-primary)] font-semibold"
-                      : "text-[var(--admin-text-muted)] hover:text-[var(--admin-text-primary)]"
-                  }`}
-                >
-                  Revenue
-                </button>
-                <button
-                  type="button"
-                  onClick={() => setSortBy("units")}
-                  className={`px-2 py-1 text-xs rounded transition-colors ${
-                    sortBy === "units"
-                      ? "bg-[var(--admin-surface-3)] text-[var(--admin-primary)] font-semibold"
-                      : "text-[var(--admin-text-muted)] hover:text-[var(--admin-text-primary)]"
-                  }`}
-                >
-                  Units
-                </button>
-                <button
-                  type="button"
-                  onClick={() => setSortBy("margin")}
-                  className={`px-2 py-1 text-xs rounded transition-colors ${
-                    sortBy === "margin"
-                      ? "bg-[var(--admin-surface-3)] text-[var(--admin-primary)] font-semibold"
-                      : "text-[var(--admin-text-muted)] hover:text-[var(--admin-text-primary)]"
-                  }`}
-                >
-                  Margin %
-                </button>
-                <button
-                  type="button"
-                  onClick={() => setSortBy("runway")}
-                  className={`px-2 py-1 text-xs rounded transition-colors ${
-                    sortBy === "runway"
-                      ? "bg-[var(--admin-surface-3)] text-[var(--admin-primary)] font-semibold"
-                      : "text-[var(--admin-text-muted)] hover:text-[var(--admin-text-primary)]"
-                  }`}
-                >
-                  Runway (Urgent)
-                </button>
+                {(
+                  [
+                    { key: "revenue", label: "Revenue" },
+                    { key: "units", label: "Units" },
+                    { key: "margin", label: "Margin %" },
+                    { key: "runway", label: "Runway (Urgent)" },
+                  ] as const
+                ).map(({ key, label }) => (
+                  <button
+                    key={key}
+                    type="button"
+                    onClick={() => handleSortChange(key)}
+                    className={cn(
+                      "px-2.5 py-1 text-xs rounded-md transition-colors cursor-pointer",
+                      sortBy === key
+                        ? "bg-[var(--admin-surface-2)] border border-[var(--admin-border-strong)] text-[var(--admin-text-primary)] font-semibold"
+                        : "text-[var(--admin-text-muted)] hover:text-[var(--admin-text-primary)]"
+                    )}
+                  >
+                    {label}
+                  </button>
+                ))}
               </div>
             </div>
           }
@@ -694,7 +802,7 @@ export default function TopProductsPage() {
             <Input
               placeholder="Filter by SKU or title..."
               value={searchQuery}
-              onChange={(e) => setSearchQuery(e.target.value)}
+              onChange={(e) => handleSearchChange(e.target.value)}
               className="pl-8 text-xs h-8.5 bg-[var(--admin-surface)]"
             />
           </div>
@@ -702,14 +810,14 @@ export default function TopProductsPage() {
       </div>
 
       {/* ── RANKED MERCHANDISING TABLE ─────────────────────────────────── */}
-      <div className="overflow-hidden rounded-xl border border-[var(--admin-border)] bg-[var(--admin-surface)]">
-        <div className="px-5 py-3.5 border-b border-[var(--admin-border)] flex items-center justify-between">
+      <div className="overflow-hidden rounded-xl border border-[var(--admin-border)] bg-[var(--admin-surface)] shadow-xs">
+        <div className="px-5 py-3.5 border-b border-[var(--admin-border)] flex flex-col sm:flex-row sm:items-center justify-between gap-2">
           <div className="flex items-center gap-2">
             <h3 className="text-sm font-semibold text-[var(--admin-text-primary)]">
               SKU Performance Leaderboard
             </h3>
             <span className="text-xs text-[var(--admin-text-muted)]">
-              ({displayedProducts.length} of {catalogProducts.length} SKUs listed)
+              ({displayedProducts.length} SKU{displayedProducts.length !== 1 ? "s" : ""})
             </span>
           </div>
           <span className="text-[11px] font-mono text-[var(--admin-text-faint)]">
@@ -720,56 +828,56 @@ export default function TopProductsPage() {
         <Table>
           <THead>
             <TR>
-              <TH className="w-12 text-center">Rank</TH>
-              <TH>Product & SKU Code</TH>
-              <TH className="text-right">Retail / COGS</TH>
-              <TH className="text-right">Units Sold</TH>
-              <TH className="text-right">Gross Sales</TH>
-              <TH className="text-right">Realized Margin</TH>
-              <TH className="text-center">Runway & Stock</TH>
-              <TH className="text-center">Return Friction</TH>
-              <TH className="text-right">Action</TH>
+              <TH className="w-14 text-center">Rank</TH>
+              <TH className="text-left min-w-[240px]">Product & SKU Code</TH>
+              <TH className="text-right min-w-[110px]">Retail / COGS</TH>
+              <TH className="text-right min-w-[90px]">Units Sold</TH>
+              <TH className="text-right min-w-[120px]">Gross Sales</TH>
+              <TH className="text-right min-w-[110px]">Realized Margin</TH>
+              <TH className="text-center min-w-[140px]">Runway & Stock</TH>
+              <TH className="text-center min-w-[100px]">Return Friction</TH>
+              <TH className="text-right min-w-[80px]">Action</TH>
             </TR>
           </THead>
           <TBody>
-            {displayedProducts.length === 0 ? (
+            {paginatedProducts.length === 0 ? (
               <TR>
                 <TD colSpan={9} className="py-12 text-center text-sm text-[var(--admin-text-muted)]">
                   No products matched your query or filter criteria.
                 </TD>
               </TR>
             ) : (
-              displayedProducts.map((item) => {
-                const isTop3 = item.rank <= 3;
+              paginatedProducts.map((item) => {
                 return (
                   <TR
                     key={item.product.id}
-                    className="hover:bg-[var(--admin-surface-hover)] transition-colors cursor-pointer"
+                    className="hover:bg-[var(--admin-surface-hover)] transition-colors cursor-pointer group"
                     onClick={() => setSelectedProduct(item)}
                   >
-                    {/* Rank Badge */}
-                    <TD className="text-center font-mono font-bold text-xs">
-                      {isTop3 ? (
+                    {/* Rank Badge - Exactly aligned 24px circle */}
+                    <TD className="text-center">
+                      <div className="flex items-center justify-center">
                         <span
-                          className={`inline-flex items-center justify-center w-6 h-6 rounded-full text-[11px] font-bold ${
+                          className={cn(
+                            "inline-flex items-center justify-center w-6 h-6 rounded-full text-xs font-semibold tabular-nums shrink-0",
                             item.rank === 1
-                              ? "bg-amber-100 text-amber-800 border border-amber-300"
+                              ? "bg-amber-100 text-amber-900 border border-amber-300 shadow-2xs font-bold"
                               : item.rank === 2
-                              ? "bg-neutral-200 text-neutral-800 border border-neutral-300"
-                              : "bg-orange-100 text-orange-800 border border-orange-200"
-                          }`}
+                              ? "bg-slate-100 text-slate-800 border border-slate-300 font-bold"
+                              : item.rank === 3
+                              ? "bg-orange-100/70 text-orange-900 border border-orange-300 font-bold"
+                              : "bg-[var(--admin-surface-2)] text-[var(--admin-text-muted)] border border-[var(--admin-border)] font-medium"
+                          )}
                         >
                           {item.rank}
                         </span>
-                      ) : (
-                        <span className="text-[var(--admin-text-muted)]">#{item.rank}</span>
-                      )}
+                      </div>
                     </TD>
 
                     {/* Thumbnail, Name, SKU */}
-                    <TD>
+                    <TD className="text-left">
                       <div className="flex items-center gap-3">
-                        <div className="relative h-11 w-11 flex-shrink-0 overflow-hidden rounded-md border border-[var(--admin-border)] bg-[var(--admin-surface-2)]">
+                        <div className="relative h-11 w-11 shrink-0 overflow-hidden rounded-md border border-[var(--admin-border)] bg-[var(--admin-surface-2)]">
                           {item.product.imageUrl ? (
                             <Image
                               src={item.product.imageUrl}
@@ -785,12 +893,12 @@ export default function TopProductsPage() {
                           )}
                         </div>
                         <div className="min-w-0">
-                          <div className="flex items-center gap-1.5">
-                            <span className="font-medium text-xs text-[var(--admin-text-primary)] truncate">
+                          <div className="flex items-center gap-1.5 flex-wrap">
+                            <span className="font-semibold text-xs text-[var(--admin-text-primary)] truncate max-w-[180px] sm:max-w-[260px]">
                               {item.product.name}
                             </span>
                             {item.product.badge && (
-                              <span className="rounded bg-neutral-100 px-1 py-0.2 text-[9px] font-semibold text-neutral-700 uppercase">
+                              <span className="text-[9px] px-1.5 py-0.2 rounded font-semibold uppercase bg-[var(--admin-surface-2)] text-[var(--admin-text-primary)] border border-[var(--admin-border)]">
                                 {item.product.badge}
                               </span>
                             )}
@@ -810,28 +918,30 @@ export default function TopProductsPage() {
 
                     {/* Retail / Factory COGS */}
                     <TD className="text-right">
-                      <div className="text-xs font-semibold text-[var(--admin-text-primary)] font-mono">
+                      <div className="text-xs font-semibold text-[var(--admin-text-primary)] font-mono tabular-nums">
                         {formatCurrency(item.product.price)}
                       </div>
-                      <div className="text-[11px] text-[var(--admin-text-muted)] font-mono">
+                      <div className="text-[10.5px] text-[var(--admin-text-muted)] font-mono tabular-nums">
                         COGS: {formatCurrency(item.factoryCogs)}
                       </div>
                     </TD>
 
                     {/* Units Sold */}
-                    <TD className="text-right font-mono font-medium text-xs text-[var(--admin-text-primary)]">
-                      {item.unitsSold.toLocaleString("en-IN")}{" "}
-                      <span className="text-[10px] text-[var(--admin-text-muted)] font-sans">
+                    <TD className="text-right">
+                      <span className="font-mono font-semibold text-xs text-[var(--admin-text-primary)] tabular-nums">
+                        {item.unitsSold.toLocaleString("en-IN")}
+                      </span>
+                      <span className="text-[10px] text-[var(--admin-text-muted)] ml-1 font-sans">
                         pcs
                       </span>
                     </TD>
 
                     {/* Gross Sales */}
                     <TD className="text-right">
-                      <div className="text-xs font-bold text-[var(--admin-text-primary)] font-mono">
+                      <div className="text-xs font-bold text-[var(--admin-text-primary)] font-mono tabular-nums">
                         {formatCurrency(item.grossRevenue)}
                       </div>
-                      <div className="text-[10px] text-emerald-600 font-mono">
+                      <div className="text-[10.5px] text-emerald-600 font-mono tabular-nums">
                         Profit: {formatCurrency(item.grossProfit)}
                       </div>
                     </TD>
@@ -839,13 +949,14 @@ export default function TopProductsPage() {
                     {/* Realized Margin % */}
                     <TD className="text-right">
                       <span
-                        className={`inline-block px-2 py-0.5 rounded text-[11px] font-mono font-bold ${
+                        className={cn(
+                          "inline-flex items-center justify-center px-2 py-0.5 rounded-[6px] text-xs font-mono font-semibold tabular-nums border",
                           item.marginPercent >= 65
-                            ? "bg-emerald-50 text-emerald-700 border border-emerald-200"
+                            ? "bg-emerald-50 text-emerald-700 border-emerald-200/70"
                             : item.marginPercent >= 55
-                            ? "bg-neutral-100 text-neutral-800 border border-neutral-200"
-                            : "bg-amber-50 text-amber-700 border border-amber-200"
-                        }`}
+                            ? "bg-[var(--admin-surface-2)] text-[var(--admin-text-primary)] border-[var(--admin-border)]"
+                            : "bg-amber-50 text-amber-800 border-amber-200/70"
+                        )}
                       >
                         {item.marginPercent.toFixed(1)}%
                       </span>
@@ -855,21 +966,22 @@ export default function TopProductsPage() {
                     <TD className="text-center">
                       <div className="inline-flex flex-col items-center">
                         <span
-                          className={`px-2 py-0.5 rounded-full text-[10px] font-semibold ${
+                          className={cn(
+                            "px-2 py-0.5 rounded-full text-[10px] font-semibold border tabular-nums",
                             item.stockStatus === "Critical"
-                              ? "bg-rose-100 text-rose-800 font-bold"
+                              ? "bg-rose-50 text-rose-700 border-rose-200/70"
                               : item.stockStatus === "Low Stock"
-                              ? "bg-amber-100 text-amber-800 font-semibold"
+                              ? "bg-amber-50 text-amber-800 border-amber-200/70"
                               : item.stockStatus === "Out of Stock"
-                              ? "bg-neutral-800 text-white font-bold"
-                              : "bg-emerald-100 text-emerald-800 font-medium"
-                          }`}
+                              ? "bg-neutral-800 text-white border-neutral-700"
+                              : "bg-emerald-50 text-emerald-800 border-emerald-200/70"
+                          )}
                         >
                           {item.daysRunway <= 15
                             ? `${item.daysRunway}d runway (${item.currentStock} left)`
                             : `Healthy (${item.currentStock} pcs)`}
                         </span>
-                        <span className="text-[10px] text-[var(--admin-text-faint)] mt-0.5">
+                        <span className="text-[10px] text-[var(--admin-text-muted)] mt-0.5 tabular-nums font-mono">
                           ~{item.dailyVelocity}/day burn
                         </span>
                       </div>
@@ -878,13 +990,14 @@ export default function TopProductsPage() {
                     {/* Return Friction */}
                     <TD className="text-center">
                       <span
-                        className={`text-xs font-mono font-medium ${
+                        className={cn(
+                          "text-xs font-mono font-semibold tabular-nums",
                           item.returnRate > 5.0
-                            ? "text-rose-600 font-bold"
+                            ? "text-rose-600"
                             : item.returnRate > 3.0
                             ? "text-amber-600"
                             : "text-[var(--admin-text-muted)]"
-                        }`}
+                        )}
                       >
                         {item.returnRate.toFixed(1)}%
                       </span>
@@ -896,7 +1009,7 @@ export default function TopProductsPage() {
                         variant="ghost"
                         size="sm"
                         onClick={() => setSelectedProduct(item)}
-                        className="h-7 px-2 text-xs text-[var(--admin-primary)] font-medium gap-1"
+                        className="h-7 px-2 text-xs text-[var(--admin-text-primary)] hover:bg-[var(--admin-surface-2)] font-medium gap-1 cursor-pointer"
                       >
                         <span>Analyze</span>
                         <ChevronRight size={13} />
@@ -908,6 +1021,92 @@ export default function TopProductsPage() {
             )}
           </TBody>
         </Table>
+
+        {/* ── INTEGRATED TABLE FOOTER & PAGINATION ─────────────────────── */}
+        {displayedProducts.length > 0 && (
+          <div className="flex flex-col sm:flex-row items-center justify-between gap-3 border-t border-[var(--admin-border)] bg-[var(--admin-surface-2)]/50 px-5 py-3 text-xs">
+            <div className="text-[var(--admin-text-muted)]">
+              Showing{" "}
+              <span className="font-semibold text-[var(--admin-text-primary)] tabular-nums">
+                {(currentPage - 1) * pageSize + 1}
+              </span>
+              –
+              <span className="font-semibold text-[var(--admin-text-primary)] tabular-nums">
+                {Math.min(currentPage * pageSize, displayedProducts.length)}
+              </span>{" "}
+              of{" "}
+              <span className="font-semibold text-[var(--admin-text-primary)] tabular-nums">
+                {displayedProducts.length}
+              </span>{" "}
+              SKUs
+            </div>
+
+            <div className="flex items-center gap-3">
+              <div className="flex items-center gap-1.5 text-[var(--admin-text-muted)]">
+                <span className="text-[11px]">Rows per page:</span>
+                <select
+                  value={pageSize.toString()}
+                  onChange={(e) => {
+                    setPageSize(Number(e.target.value));
+                    setCurrentPage(1);
+                  }}
+                  className="rounded-[6px] border border-[var(--admin-border-strong)] bg-[var(--admin-surface)] px-2 py-0.5 text-xs font-semibold text-[var(--admin-text-primary)] focus:outline-hidden cursor-pointer"
+                  aria-label="Rows per page"
+                >
+                  <option value="10">10</option>
+                  <option value="20">20</option>
+                  <option value="36">All (36)</option>
+                </select>
+              </div>
+
+              {totalPages > 1 && (
+                <div className="flex items-center gap-1">
+                  <button
+                    type="button"
+                    onClick={() => setCurrentPage((p) => Math.max(1, p - 1))}
+                    disabled={currentPage === 1}
+                    className="inline-flex h-7 w-7 items-center justify-center rounded-[6px] border border-[var(--admin-border-strong)] bg-[var(--admin-surface)] text-[var(--admin-text-muted)] hover:text-[var(--admin-text-primary)] hover:bg-[var(--admin-surface-hover)] disabled:opacity-30 disabled:pointer-events-none cursor-pointer transition-colors"
+                    aria-label="Previous Page"
+                  >
+                    <ChevronLeft size={13} />
+                  </button>
+
+                  {Array.from({ length: totalPages }).map((_, i) => {
+                    const pageNum = i + 1;
+                    const isActive = currentPage === pageNum;
+                    return (
+                      <button
+                        key={pageNum}
+                        type="button"
+                        onClick={() => setCurrentPage(pageNum)}
+                        className={cn(
+                          "inline-flex h-7 min-w-7 px-1.5 items-center justify-center rounded-[6px] border text-xs font-semibold tabular-nums transition-colors cursor-pointer",
+                          isActive
+                            ? "border-[var(--admin-text-primary)] bg-[var(--admin-text-primary)] text-[var(--admin-surface)]"
+                            : "border-[var(--admin-border-strong)] bg-[var(--admin-surface)] text-[var(--admin-text-primary)] hover:bg-[var(--admin-surface-hover)]"
+                        )}
+                        aria-label={`Page ${pageNum}`}
+                        aria-current={isActive ? "page" : undefined}
+                      >
+                        {pageNum}
+                      </button>
+                    );
+                  })}
+
+                  <button
+                    type="button"
+                    onClick={() => setCurrentPage((p) => Math.min(totalPages, p + 1))}
+                    disabled={currentPage === totalPages}
+                    className="inline-flex h-7 w-7 items-center justify-center rounded-[6px] border border-[var(--admin-border-strong)] bg-[var(--admin-surface)] text-[var(--admin-text-muted)] hover:text-[var(--admin-text-primary)] hover:bg-[var(--admin-surface-hover)] disabled:opacity-30 disabled:pointer-events-none cursor-pointer transition-colors"
+                    aria-label="Next Page"
+                  >
+                    <ChevronRight size={13} />
+                  </button>
+                </div>
+              )}
+            </div>
+          </div>
+        )}
       </div>
 
       {/* ── PRODUCT DEEP INSPECTION DRAWER ──────────────────────────────── */}
