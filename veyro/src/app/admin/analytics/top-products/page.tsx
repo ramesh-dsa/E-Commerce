@@ -633,15 +633,29 @@ export default function TopProductsPage() {
         }
       />
 
-      {/* ── TIMEFRAME SELECTOR TABS ────────────────────────────────────── */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-[var(--admin-border)] pb-3">
-        <Tabs
-          items={TIMEFRAME_TABS}
-          value={timeframe}
-          onValueChange={(val) => handleTimeframeChange(val as TimeframeKey)}
-          ariaLabel="Analytics timeframe"
-        />
-        <div className="flex items-center gap-2 text-[12px] text-[var(--admin-text-muted)]">
+      {/* ── TIMEFRAME SELECTOR SEGMENTED PILL ───────────────────────────── */}
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+        <div className="inline-flex items-center p-1 rounded-xl bg-[var(--admin-surface-2)] border border-[var(--admin-border)] gap-1">
+          {TIMEFRAME_TABS.map((tab) => {
+            const active = timeframe === tab.value;
+            return (
+              <button
+                key={tab.value}
+                type="button"
+                onClick={() => handleTimeframeChange(tab.value as TimeframeKey)}
+                className={cn(
+                  "px-3.5 py-1.5 text-xs rounded-lg transition-all cursor-pointer font-medium",
+                  active
+                    ? "bg-[var(--admin-surface)] text-[var(--admin-text-primary)] font-semibold shadow-xs"
+                    : "text-[var(--admin-text-muted)] hover:text-[var(--admin-text-primary)]"
+                )}
+              >
+                {tab.label}
+              </button>
+            );
+          })}
+        </div>
+        <div className="flex items-center gap-2 text-xs text-[var(--admin-text-muted)]">
           <Clock size={13} className="text-[var(--admin-text-faint)]" />
           <span>Calculated against {timeframeLabel} order volumes</span>
         </div>
@@ -709,24 +723,25 @@ export default function TopProductsPage() {
       {/* ── TOOLBAR / FILTERS ─────────────────────────────────────────── */}
       <div className="space-y-3">
         <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-3">
-          {/* Category Tabs */}
+          {/* Category Tabs (Clean Segmented Pill) */}
           <Tabs
             items={CATEGORY_TABS}
             value={categoryFilter}
             onValueChange={(val) => handleCategoryChange(val as CategoryFilter)}
+            variant="segmented"
             ariaLabel="Product Category Filter"
           />
 
-          {/* Quick Filter Pill Buttons (Clean Veyro tokens & status dots) */}
-          <div className="flex flex-wrap items-center gap-1.5">
+          {/* Quick Filter Pill Buttons (Single Unified Segmented Pill Track) */}
+          <div className="inline-flex items-center p-1 rounded-xl bg-[var(--admin-surface-2)] border border-[var(--admin-border)] gap-1">
             <button
               type="button"
               onClick={() => handleStockHealthChange("ALL")}
               className={cn(
-                "px-3 py-1.5 text-xs rounded-lg transition-colors cursor-pointer border",
+                "px-3 py-1.5 text-xs rounded-lg transition-all cursor-pointer font-medium",
                 stockHealthFilter === "ALL"
-                  ? "bg-[var(--admin-surface)] border-[var(--admin-border-strong)] text-[var(--admin-text-primary)] font-semibold shadow-xs"
-                  : "bg-[var(--admin-surface-2)]/60 border-transparent text-[var(--admin-text-muted)] hover:text-[var(--admin-text-primary)] hover:border-[var(--admin-border)] font-medium"
+                  ? "bg-[var(--admin-surface)] text-[var(--admin-text-primary)] font-semibold shadow-xs"
+                  : "text-[var(--admin-text-muted)] hover:text-[var(--admin-text-primary)]"
               )}
             >
               All Stock ({rankedProducts.length})
@@ -735,10 +750,10 @@ export default function TopProductsPage() {
               type="button"
               onClick={() => handleStockHealthChange("LOW_STOCK")}
               className={cn(
-                "inline-flex items-center gap-1.5 px-3 py-1.5 text-xs rounded-lg transition-colors cursor-pointer border",
+                "inline-flex items-center gap-1.5 px-3 py-1.5 text-xs rounded-lg transition-all cursor-pointer font-medium",
                 stockHealthFilter === "LOW_STOCK"
-                  ? "bg-[var(--admin-surface)] border-[var(--admin-border-strong)] text-[var(--admin-text-primary)] font-semibold shadow-xs"
-                  : "bg-[var(--admin-surface-2)]/60 border-transparent text-[var(--admin-text-muted)] hover:text-[var(--admin-text-primary)] hover:border-[var(--admin-border)] font-medium"
+                  ? "bg-[var(--admin-surface)] text-[var(--admin-text-primary)] font-semibold shadow-xs"
+                  : "text-[var(--admin-text-muted)] hover:text-[var(--admin-text-primary)]"
               )}
             >
               <span className="w-1.5 h-1.5 rounded-full bg-amber-500 inline-block" />
@@ -748,10 +763,10 @@ export default function TopProductsPage() {
               type="button"
               onClick={() => handleStockHealthChange("HEALTHY")}
               className={cn(
-                "inline-flex items-center gap-1.5 px-3 py-1.5 text-xs rounded-lg transition-colors cursor-pointer border",
+                "inline-flex items-center gap-1.5 px-3 py-1.5 text-xs rounded-lg transition-all cursor-pointer font-medium",
                 stockHealthFilter === "HEALTHY"
-                  ? "bg-[var(--admin-surface)] border-[var(--admin-border-strong)] text-[var(--admin-text-primary)] font-semibold shadow-xs"
-                  : "bg-[var(--admin-surface-2)]/60 border-transparent text-[var(--admin-text-muted)] hover:text-[var(--admin-text-primary)] hover:border-[var(--admin-border)] font-medium"
+                  ? "bg-[var(--admin-surface)] text-[var(--admin-text-primary)] font-semibold shadow-xs"
+                  : "text-[var(--admin-text-muted)] hover:text-[var(--admin-text-primary)]"
               )}
             >
               <span className="w-1.5 h-1.5 rounded-full bg-emerald-500 inline-block" />
@@ -767,7 +782,7 @@ export default function TopProductsPage() {
               <span className="text-[11px] font-medium uppercase tracking-wider text-[var(--admin-text-faint)]">
                 Sort By:
               </span>
-              <div className="flex items-center gap-1">
+              <div className="inline-flex items-center p-1 rounded-lg bg-[var(--admin-surface-2)] border border-[var(--admin-border)] gap-1">
                 {(
                   [
                     { key: "revenue", label: "Revenue" },
@@ -781,9 +796,9 @@ export default function TopProductsPage() {
                     type="button"
                     onClick={() => handleSortChange(key)}
                     className={cn(
-                      "px-2.5 py-1 text-xs rounded-md transition-colors cursor-pointer",
+                      "px-2.5 py-1 text-xs rounded-md transition-all cursor-pointer font-medium",
                       sortBy === key
-                        ? "bg-[var(--admin-surface-2)] border border-[var(--admin-border-strong)] text-[var(--admin-text-primary)] font-semibold"
+                        ? "bg-[var(--admin-surface)] text-[var(--admin-text-primary)] font-semibold shadow-xs"
                         : "text-[var(--admin-text-muted)] hover:text-[var(--admin-text-primary)]"
                     )}
                   >
@@ -854,21 +869,10 @@ export default function TopProductsPage() {
                     className="hover:bg-[var(--admin-surface-hover)] transition-colors cursor-pointer group"
                     onClick={() => setSelectedProduct(item)}
                   >
-                    {/* Rank Badge - Exactly aligned 24px circle */}
+                    {/* Rank Badge - Uniform, consistent, professional across all rows */}
                     <TD className="text-center">
                       <div className="flex items-center justify-center">
-                        <span
-                          className={cn(
-                            "inline-flex items-center justify-center w-6 h-6 rounded-full text-xs font-semibold tabular-nums shrink-0",
-                            item.rank === 1
-                              ? "bg-amber-100 text-amber-900 border border-amber-300 shadow-2xs font-bold"
-                              : item.rank === 2
-                              ? "bg-slate-100 text-slate-800 border border-slate-300 font-bold"
-                              : item.rank === 3
-                              ? "bg-orange-100/70 text-orange-900 border border-orange-300 font-bold"
-                              : "bg-[var(--admin-surface-2)] text-[var(--admin-text-muted)] border border-[var(--admin-border)] font-medium"
-                          )}
-                        >
+                        <span className="inline-flex items-center justify-center w-6 h-6 rounded-md bg-[var(--admin-surface-2)] text-[var(--admin-text-primary)] text-xs font-mono font-semibold tabular-nums border border-[var(--admin-border)] shrink-0">
                           {item.rank}
                         </span>
                       </div>
