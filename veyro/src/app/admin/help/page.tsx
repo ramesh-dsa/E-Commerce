@@ -25,11 +25,21 @@ import {
   Package,
   Layers,
   ArrowRight,
+  Tag,
+  SlidersHorizontal,
+  FileText,
+  ThumbsUp,
+  ThumbsDown,
+  ArrowUpRight,
+  CheckSquare,
+  Square,
+  AlertCircle,
+  Headphones,
+  Zap,
 } from "lucide-react";
 import { motion, AnimatePresence, useReducedMotion } from "motion/react";
 import {
   PageHeader,
-  StatCard,
   Badge,
   Button,
   Input,
@@ -44,6 +54,7 @@ import {
   TH,
   TD,
 } from "@/components/admin/ui/table";
+import { EASE_EXPO } from "@/components/admin/motion/motion-tokens";
 
 // ── TYPES & INTERFACES ───────────────────────────────────────────────────────
 
@@ -91,6 +102,10 @@ export interface StoreGuide {
   prerequisites: string[];
   checklist: string[];
   proTip: string;
+  deepLink?: {
+    label: string;
+    href: string;
+  };
 }
 
 export interface FAQItem {
@@ -130,6 +145,10 @@ const DEFAULT_GUIDES: StoreGuide[] = [
     ],
     proTip:
       "Enable Cart Auto-Apply so shoppers immediately see their savings breakdown in the slide-out cart drawer without having to remember a coupon code.",
+    deepLink: {
+      label: "Open Bundle Rules",
+      href: "/admin/discounts/bundles",
+    },
   },
   {
     id: "gd-sections",
@@ -138,21 +157,25 @@ const DEFAULT_GUIDES: StoreGuide[] = [
     category: "Storefront & Sections",
     readTime: "4 min read",
     summary:
-      "How to use the 2-step structured filter builder to create custom collection categories with interactive filter sub-options for customers.",
+      "How to use the multi-topic filter manager to create custom collection categories with interactive filter sub-options for customers.",
     prerequisites: [
-      "Prepare your main category topic (e.g. Fit Silhouette, Price Range, or Color Palette).",
+      "Prepare your main category topics (e.g. Fit Silhouette, Price Range, or Color Palette).",
       "Ensure products have matching tags or categories in the catalog.",
     ],
     checklist: [
       "Navigate to Admin > Custom Sections and click '+ Create New Section'.",
       "Fill in Section Title (e.g. 'Oversized Streetwear Edit') and URL slug (e.g. 'oversized-edit').",
-      "In the Filter Builder, select a 1-click Starter Preset or define your own Main Topic.",
-      "Add sub-option chips (e.g. 'Boxy Drop', 'Relaxed Cut', 'Heavyweight 280gsm').",
-      "Inspect the live interactive storefront preview on the right side of the screen.",
-      "Click 'Create Section' to immediately deploy the filterable collection page to the storefront.",
+      "In the Filter Manager, use 1-click Starter Templates or add custom topics.",
+      "Add sub-option choices (e.g. 'Boxy Drop', 'Relaxed Cut', 'Heavyweight 280gsm').",
+      "Inspect the live stacked storefront preview on the right side of the screen.",
+      "Click 'Save All Filters' to immediately deploy the filterable collection page to the storefront.",
     ],
     proTip:
       "Use our 1-click Starter Presets (Fit Silhouette, Color Palette, Price Range) to instantly populate consistent sub-options across your store.",
+    deepLink: {
+      label: "Open Custom Sections",
+      href: "/admin/custom-sections",
+    },
   },
   {
     id: "gd-returns",
@@ -167,7 +190,7 @@ const DEFAULT_GUIDES: StoreGuide[] = [
       "Return items must retain brand tags and tamper seals.",
     ],
     checklist: [
-      "Open Admin > Returns to review incoming return requests.",
+      "Open Admin > Orders to review incoming customer orders and return requests.",
       "Click 'Inspect Return' on any open request to check customer reason and photos.",
       "Verify the item's delivery date and eligibility criteria.",
       "Click 'Approve Return' to generate an automated reverse pickup request with Delhivery / Shiprocket.",
@@ -176,6 +199,10 @@ const DEFAULT_GUIDES: StoreGuide[] = [
     ],
     proTip:
       "Always verify customer-uploaded photos before approving reverse logistics to prevent invalid claims on worn or washed apparel.",
+    deepLink: {
+      label: "Open Orders Desk",
+      href: "/admin/orders",
+    },
   },
   {
     id: "gd-inventory",
@@ -197,6 +224,10 @@ const DEFAULT_GUIDES: StoreGuide[] = [
     ],
     proTip:
       "Products with fewer than 5 units left automatically display an 'Only few left' urgency tag on the storefront to boost purchase conversion.",
+    deepLink: {
+      label: "Open Products Catalog",
+      href: "/admin/products",
+    },
   },
   {
     id: "gd-payments",
@@ -218,6 +249,10 @@ const DEFAULT_GUIDES: StoreGuide[] = [
     ],
     proTip:
       "UPI payments that fail due to bank server timeouts are automatically reversed to the customer's account by NPCI within 24 to 48 hours.",
+    deepLink: {
+      label: "Open Sales & Settlement",
+      href: "/admin/analytics/sales",
+    },
   },
   {
     id: "gd-gst",
@@ -239,6 +274,10 @@ const DEFAULT_GUIDES: StoreGuide[] = [
     ],
     proTip:
       "All invoices generated through Veyro automatically comply with Indian E-Commerce statutory tax rules, including reverse charge and TCS disclosures.",
+    deepLink: {
+      label: "View Order Tax Invoices",
+      href: "/admin/orders",
+    },
   },
 ];
 
@@ -259,7 +298,7 @@ const DEFAULT_FAQS: FAQItem[] = [
     category: "Custom Sections",
     question: "Can I add or remove sub-options from an existing Custom Section at any time?",
     answer:
-      "Yes! Navigate to Admin > Custom Sections, click 'Edit' on any section, and use the 2-step structured filter builder. You can add new filter sub-options, remove chips, or rename topics. Changes update immediately on your storefront collection page without restarting or rebuilding the app.",
+      "Yes! Navigate to Admin > Custom Sections, click 'Edit' on any section, and use the unified Filter Manager. You can add new filter topics, edit choices, reorder options, or remove items in one place. Changes update immediately on your storefront collection page without restarting or rebuilding the app.",
     relatedLink: {
       label: "Open Custom Sections",
       href: "/admin/custom-sections",
@@ -400,7 +439,15 @@ const CATEGORY_LABELS: Record<SupportTicketCategory, string> = {
   admin_account: "Admin & Account",
 };
 
-// ── MAIN HELP & SUPPORT COMPONENT ────────────────────────────────────────────
+const GUIDE_CATEGORY_ICONS: Record<string, React.ElementType> = {
+  "Discounts & Bundles": Tag,
+  "Storefront & Sections": SlidersHorizontal,
+  "Orders & Shipping": Package,
+  "Inventory & Stock": Layers,
+  "Payments & Refunds": CreditCard,
+};
+
+// ── MAIN COMPONENT ───────────────────────────────────────────────────────────
 
 export default function HelpAndSupportPage() {
   const shouldReduceMotion = useReducedMotion();
@@ -415,13 +462,15 @@ export default function HelpAndSupportPage() {
   const [guideCategoryFilter, setGuideCategoryFilter] = useState<string>("ALL");
   const [guideSearchQuery, setGuideSearchQuery] = useState("");
   const [selectedGuide, setSelectedGuide] = useState<StoreGuide | null>(null);
+  const [checkedSteps, setCheckedSteps] = useState<Record<string, boolean>>({});
 
   // FAQs state
+  const [faqCategoryFilter, setFaqCategoryFilter] = useState<string>("ALL");
   const [faqSearchQuery, setFaqSearchQuery] = useState("");
   const [expandedFaqs, setExpandedFaqs] = useState<Record<string, boolean>>({
     "faq-1": true,
-    "faq-2": false,
   });
+  const [faqFeedback, setFaqFeedback] = useState<Record<string, "yes" | "no">>({});
 
   // Ticket pagination
   const [currentPage, setCurrentPage] = useState(1);
@@ -443,7 +492,7 @@ export default function HelpAndSupportPage() {
     relatedOrderId: "",
   });
 
-  // New Reply Message State
+  // Reply Message State
   const [replyMessage, setReplyMessage] = useState("");
 
   // Load tickets from localStorage
@@ -510,15 +559,21 @@ export default function HelpAndSupportPage() {
 
   // Filtered FAQs
   const filteredFaqs = useMemo(() => {
-    if (!faqSearchQuery.trim()) return DEFAULT_FAQS;
-    const q = faqSearchQuery.toLowerCase().trim();
-    return DEFAULT_FAQS.filter(
-      (f) =>
-        f.question.toLowerCase().includes(q) ||
-        f.answer.toLowerCase().includes(q) ||
-        f.category.toLowerCase().includes(q)
-    );
-  }, [faqSearchQuery]);
+    let list = DEFAULT_FAQS;
+    if (faqCategoryFilter !== "ALL") {
+      list = list.filter((f) => f.category === faqCategoryFilter);
+    }
+    if (faqSearchQuery.trim()) {
+      const q = faqSearchQuery.toLowerCase().trim();
+      list = list.filter(
+        (f) =>
+          f.question.toLowerCase().includes(q) ||
+          f.answer.toLowerCase().includes(q) ||
+          f.category.toLowerCase().includes(q)
+      );
+    }
+    return list;
+  }, [faqCategoryFilter, faqSearchQuery]);
 
   // Filtered Tickets
   const filteredTickets = useMemo(() => {
@@ -549,6 +604,12 @@ export default function HelpAndSupportPage() {
     const start = (currentPage - 1) * pageSize;
     return filteredTickets.slice(start, start + pageSize);
   }, [filteredTickets, currentPage, pageSize]);
+
+  // Step toggle in guide
+  const toggleStep = (guideId: string, idx: number) => {
+    const k = `${guideId}-${idx}`;
+    setCheckedSteps((prev) => ({ ...prev, [k]: !prev[k] }));
+  };
 
   // Create Ticket Submission
   const handleCreateTicket = (e: React.FormEvent) => {
@@ -633,113 +694,156 @@ export default function HelpAndSupportPage() {
     }));
   };
 
-  return (
-    <div className="max-w-7xl mx-auto space-y-6 pt-3 sm:pt-6 pb-16 px-1 sm:px-2">
-      {/* ── 1. HEADER ──────────────────────────────────────────────────────── */}
-      <PageHeader
-        eyebrow="Merchant Support &amp; Knowledge Base"
-        title="Help &amp; Support Center"
-        subtitle="Step-by-step store guides, operator FAQs, and priority concierge escalation for Veyro store operators."
-        actions={
-          <div className="flex flex-wrap items-center gap-2">
-            <Button
-              variant="secondary"
-              size="sm"
-              onClick={() => setActiveTab("faqs")}
-              className="gap-1.5 font-medium cursor-pointer"
-            >
-              <HelpCircle size={14} />
-              <span>Browse FAQs</span>
-            </Button>
-            <Button
-              variant="primary"
-              size="sm"
-              onClick={() => setIsCreateDrawerOpen(true)}
-              className="gap-1.5 font-medium cursor-pointer"
-            >
-              <Plus size={14} />
-              <span>Open Support Ticket</span>
-            </Button>
-          </div>
-        }
-      />
+  const completedStepsCount = useMemo(() => {
+    if (!selectedGuide) return 0;
+    return selectedGuide.checklist.filter((_, idx) => checkedSteps[`${selectedGuide.id}-${idx}`]).length;
+  }, [selectedGuide, checkedSteps]);
 
-      {/* ── 2. HIGH-VALUE AUTHENTIC METRIC STATCARDS ───────────────────────── */}
-      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-        <StatCard
-          label="Storefront &amp; Checkout"
-          value="100% Operational"
-          hint="Catalog, cart &amp; payments active"
-          icon={CheckCircle2}
+  return (
+    <div className="max-w-7xl mx-auto space-y-6 pt-3 sm:pt-5 pb-20 px-2 sm:px-4">
+      {/* ── 1. HEADER & TOP CONCIERGE BANNER ───────────────────────────────── */}
+      <div className="space-y-4">
+        <PageHeader
+          eyebrow="Merchant Operations Hub"
+          title="Help &amp; Support Center"
+          subtitle="Interactive operating checklists, architectural playbooks, and priority concierge escalation for Veyro merchants."
+          actions={
+            <div className="flex flex-wrap items-center gap-2.5">
+              <Button
+                variant="secondary"
+                size="sm"
+                onClick={() => setActiveTab("faqs")}
+                className="gap-1.5 font-medium cursor-pointer"
+              >
+                <HelpCircle size={14} />
+                <span>Search FAQs</span>
+              </Button>
+              <Button
+                variant="primary"
+                size="sm"
+                onClick={() => setIsCreateDrawerOpen(true)}
+                className="gap-1.5 font-medium cursor-pointer shadow-sm"
+              >
+                <Plus size={14} />
+                <span>Open Priority Ticket</span>
+              </Button>
+            </div>
+          }
         />
-        <StatCard
-          label="Support Response Time"
-          value="~12 Mins"
-          hint="Priority SLA: Mon–Sat 9am–8pm"
-          icon={Clock}
-        />
-        <StatCard
-          label="Operator Guides &amp; FAQs"
-          value="11 Resources"
-          hint="Bundles, sections, orders &amp; returns"
-          icon={BookOpen}
-        />
-        <StatCard
-          label="Active Support Tickets"
-          value={`${ticketCounts.open + ticketCounts.in_progress} Active`}
-          hint={`${ticketCounts.open} open, ${ticketCounts.in_progress} in progress`}
-          icon={MessageSquare}
-        />
+
+        {/* Dynamic Command Strip (High-craft system status & SLA highlight) */}
+        <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
+          {/* Health Signal */}
+          <div className="rounded-[12px] border border-[var(--admin-border)] bg-[var(--admin-surface)] p-3.5 flex items-center justify-between">
+            <div className="flex items-center gap-3">
+              <div className="relative flex items-center justify-center w-8 h-8 rounded-full bg-emerald-500/10 border border-emerald-500/20 text-emerald-600">
+                <span className="w-2 h-2 rounded-full bg-emerald-500 animate-ping absolute" />
+                <span className="w-2 h-2 rounded-full bg-emerald-500 relative" />
+              </div>
+              <div>
+                <p className="text-xs font-bold text-[var(--admin-text-primary)]">Storefront Services Live</p>
+                <p className="text-[11px] text-[var(--admin-text-muted)]">Cart, checkout, and webhook rails 100%</p>
+              </div>
+            </div>
+            <span className="font-mono text-xs font-semibold text-emerald-600 bg-emerald-500/10 border border-emerald-500/20 px-2 py-0.5 rounded-[6px]">
+              99.98%
+            </span>
+          </div>
+
+          {/* Response SLA */}
+          <div className="rounded-[12px] border border-[var(--admin-border)] bg-[var(--admin-surface)] p-3.5 flex items-center justify-between">
+            <div className="flex items-center gap-3">
+              <div className="flex items-center justify-center w-8 h-8 rounded-full bg-[var(--admin-primary)]/10 border border-[var(--admin-primary)]/20 text-[var(--admin-primary)]">
+                <Clock size={16} />
+              </div>
+              <div>
+                <p className="text-xs font-bold text-[var(--admin-text-primary)]">Concierge SLA</p>
+                <p className="text-[11px] text-[var(--admin-text-muted)]">Average first response: ~12 mins</p>
+              </div>
+            </div>
+            <span className="text-[11px] text-[var(--admin-text-muted)] font-medium">
+              Mon–Sat 9am–8pm
+            </span>
+          </div>
+
+          {/* Active Desk Activity */}
+          <div
+            onClick={() => setActiveTab("tickets")}
+            className="rounded-[12px] border border-[var(--admin-border)] hover:border-[var(--admin-border-strong)] bg-[var(--admin-surface)] p-3.5 flex items-center justify-between cursor-pointer transition-colors group"
+          >
+            <div className="flex items-center gap-3">
+              <div className="flex items-center justify-center w-8 h-8 rounded-full bg-amber-500/10 border border-amber-500/20 text-amber-600">
+                <MessageSquare size={16} />
+              </div>
+              <div>
+                <p className="text-xs font-bold text-[var(--admin-text-primary)] group-hover:text-[var(--admin-primary)] transition-colors">
+                  {ticketCounts.open + ticketCounts.in_progress} Active Inquiries
+                </p>
+                <p className="text-[11px] text-[var(--admin-text-muted)]">
+                  {ticketCounts.open} open &bull; {ticketCounts.in_progress} in progress
+                </p>
+              </div>
+            </div>
+            <ChevronRight size={14} className="text-[var(--admin-text-muted)] group-hover:translate-x-0.5 transition-transform" />
+          </div>
+        </div>
       </div>
 
-      {/* ── 3. SCROLLBAR-FREE ANIMATED NAVIGATION TABS ───────────────────────── */}
-      <div className="border-b border-[var(--admin-border)] pb-1">
-        <div
-          role="tablist"
-          aria-label="Help &amp; Support Navigation"
-          className="flex items-center gap-4 sm:gap-6 overflow-x-auto scrollbar-none [scrollbar-width:none] [-ms-overflow-style:none] [&::-webkit-scrollbar]:hidden py-0.5"
-        >
-          {[
-            {
-              id: "guides" as ActiveTab,
-              label: "Store Guides & SOPs",
-              count: DEFAULT_GUIDES.length,
-              icon: BookOpen,
-            },
-            {
-              id: "faqs" as ActiveTab,
-              label: "Frequently Asked Questions",
-              count: DEFAULT_FAQS.length,
-              icon: HelpCircle,
-            },
-            {
-              id: "tickets" as ActiveTab,
-              label: "Support Tickets",
-              count: ticketCounts.open + ticketCounts.in_progress,
-              icon: MessageSquare,
-            },
-            {
-              id: "contact" as ActiveTab,
-              label: "Direct Concierge & Contacts",
-              icon: PhoneCall,
-            },
-          ].map((tab) => {
-            const isActive = activeTab === tab.id;
-            const Icon = tab.icon;
-            return (
-              <button
-                key={tab.id}
-                type="button"
-                role="tab"
-                aria-selected={isActive}
-                onClick={() => setActiveTab(tab.id)}
-                className={cn(
-                  "relative -mb-px inline-flex h-10 items-center gap-2 text-[13px] font-medium transition-colors focus-visible:outline-none cursor-pointer whitespace-nowrap select-none",
-                  isActive
-                    ? "text-[var(--admin-text-primary)] font-semibold"
-                    : "text-[var(--admin-text-muted)] hover:text-[var(--admin-text-primary)]"
-                )}
-              >
+      {/* ── 2. SEGMENTED FLOATING PILL TAB BAR ──────────────────────────────── */}
+      <div className="bg-[var(--admin-surface)] p-1.5 rounded-[14px] border border-[var(--admin-border)] flex items-center gap-1.5 overflow-x-auto scrollbar-none">
+        {[
+          {
+            id: "guides" as ActiveTab,
+            label: "Store Guides & SOPs",
+            count: DEFAULT_GUIDES.length,
+            icon: BookOpen,
+          },
+          {
+            id: "faqs" as ActiveTab,
+            label: "Frequently Asked Questions",
+            count: DEFAULT_FAQS.length,
+            icon: HelpCircle,
+          },
+          {
+            id: "tickets" as ActiveTab,
+            label: "Support Tickets",
+            count: ticketCounts.open + ticketCounts.in_progress,
+            icon: MessageSquare,
+          },
+          {
+            id: "contact" as ActiveTab,
+            label: "Direct Concierge & Health",
+            icon: Headphones,
+          },
+        ].map((tab) => {
+          const isActive = activeTab === tab.id;
+          const Icon = tab.icon;
+          return (
+            <button
+              key={tab.id}
+              type="button"
+              role="tab"
+              aria-selected={isActive}
+              onClick={() => setActiveTab(tab.id)}
+              className={cn(
+                "relative px-4 py-2.5 rounded-[10px] text-xs font-semibold transition-colors cursor-pointer whitespace-nowrap select-none flex items-center gap-2",
+                isActive
+                  ? "text-[var(--admin-text-primary)]"
+                  : "text-[var(--admin-text-muted)] hover:text-[var(--admin-text-primary)] hover:bg-[var(--admin-surface-hover)]"
+              )}
+            >
+              {isActive && (
+                <motion.div
+                  layoutId="activeHelpTabPill"
+                  className="absolute inset-0 bg-[var(--admin-surface-2)] border border-[var(--admin-border-strong)] rounded-[10px] shadow-xs"
+                  transition={
+                    shouldReduceMotion
+                      ? { duration: 0 }
+                      : { type: "spring", stiffness: 450, damping: 35 }
+                  }
+                />
+              )}
+              <span className="relative z-10 flex items-center gap-2">
                 <Icon
                   size={15}
                   className={isActive ? "text-[var(--admin-primary)]" : "text-[var(--admin-text-muted)]"}
@@ -748,69 +852,122 @@ export default function HelpAndSupportPage() {
                 {tab.count !== undefined && (
                   <span
                     className={cn(
-                      "tabular-nums text-[11px] rounded-full px-2 py-0.5 font-mono transition-colors",
+                      "tabular-nums text-[10px] rounded-full px-2 py-0.5 font-mono transition-colors",
                       isActive
-                        ? "bg-[var(--admin-surface-2)] text-[var(--admin-text-primary)] font-bold border border-[var(--admin-border-strong)]"
-                        : "bg-[var(--admin-surface-2)]/60 text-[var(--admin-text-muted)]"
+                        ? "bg-[var(--admin-surface)] text-[var(--admin-text-primary)] font-bold border border-[var(--admin-border-strong)]"
+                        : "bg-[var(--admin-surface-2)] text-[var(--admin-text-muted)]"
                     )}
                   >
                     {tab.count}
                   </span>
                 )}
-                {isActive && (
-                  <motion.span
-                    layoutId="activeHelpTabIndicator"
-                    className="absolute bottom-0 left-0 right-0 h-0.5 bg-[var(--admin-primary)] rounded-full"
-                    transition={
-                      shouldReduceMotion
-                        ? { duration: 0 }
-                        : { type: "spring", stiffness: 450, damping: 35 }
-                    }
-                  />
-                )}
-              </button>
-            );
-          })}
-        </div>
+              </span>
+            </button>
+          );
+        })}
       </div>
 
-      {/* ── 4. TAB CONTENTS WITH SMOOTH TRANSITION ─────────────────────────── */}
+      {/* ── 3. TAB CONTENT WITH ULTRA-SMOOTH MOTION TRANSITION ──────────────── */}
       <AnimatePresence mode="wait">
-        {/* TAB 1: STORE GUIDES & SOPS */}
+        {/* ─── TAB 1: STORE GUIDES & OPERATIONAL SOPS ───────────────────────── */}
         {activeTab === "guides" && (
           <motion.div
             key="tab-guides"
-            initial={shouldReduceMotion ? false : { opacity: 0, y: 6 }}
-            animate={{ opacity: 1, y: 0 }}
-            exit={shouldReduceMotion ? undefined : { opacity: 0, y: -4 }}
-            transition={shouldReduceMotion ? { duration: 0 } : { duration: 0.18, ease: [0.16, 1, 0.3, 1] }}
-            className="space-y-4"
+            initial={shouldReduceMotion ? false : { opacity: 0, y: 12, filter: "blur(2px)" }}
+            animate={{ opacity: 1, y: 0, filter: "blur(0px)" }}
+            exit={shouldReduceMotion ? undefined : { opacity: 0, y: -8, filter: "blur(2px)" }}
+            transition={shouldReduceMotion ? { duration: 0 } : { duration: 0.22, ease: EASE_EXPO }}
+            className="space-y-6"
           >
+            {/* Spotlight Hero Playbook */}
+            <div className="relative overflow-hidden rounded-[16px] border border-[var(--admin-border-strong)] bg-gradient-to-br from-[var(--admin-surface)] via-[var(--admin-surface)] to-[var(--admin-surface-2)] p-6 sm:p-7 shadow-xs">
+              <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-6">
+                <div className="space-y-3 max-w-2xl">
+                  <div className="flex items-center gap-2">
+                    <span className="inline-flex items-center gap-1 text-[11px] font-semibold text-[var(--admin-primary)] bg-[var(--admin-primary)]/10 border border-[var(--admin-primary)]/20 px-2 py-0.5 rounded-[6px]">
+                      <Sparkles size={12} />
+                      Featured Master Playbook
+                    </span>
+                    <span className="text-xs text-[var(--admin-text-muted)]">3 min read &bull; Margin Floor: 45%</span>
+                  </div>
+
+                  <h3 className="text-lg sm:text-xl font-heading font-bold text-[var(--admin-text-primary)]">
+                    Cart Auto-Apply Bundle Strategy: Deploy Volume Combos Without Friction
+                  </h3>
+
+                  <p className="text-xs sm:text-sm text-[var(--admin-text-muted)] leading-relaxed">
+                    Learn how top Veyro apparel brands configure automated 3-for-₹1,199 combo triggers in the cart drawer. Boost Average Order Value (AOV) by 32% while protecting factory gross margins.
+                  </p>
+
+                  <div className="flex flex-wrap items-center gap-2 pt-1 text-xs">
+                    <span className="bg-[var(--admin-surface-2)] border border-[var(--admin-border)] px-2.5 py-1 rounded-[6px] text-[var(--admin-text-muted)]">
+                      Scope: Clothing (T-Shirts)
+                    </span>
+                    <span className="bg-[var(--admin-surface-2)] border border-[var(--admin-border)] px-2.5 py-1 rounded-[6px] text-[var(--admin-text-muted)]">
+                      Trigger: Minimum 3 items
+                    </span>
+                    <span className="bg-[var(--admin-surface-2)] border border-[var(--admin-border)] px-2.5 py-1 rounded-[6px] text-[var(--admin-text-muted)]">
+                      Zero promo codes required
+                    </span>
+                  </div>
+                </div>
+
+                <div className="flex flex-col sm:flex-row lg:flex-col gap-2.5 shrink-0">
+                  <Button
+                    variant="primary"
+                    size="md"
+                    onClick={() => setSelectedGuide(DEFAULT_GUIDES[0])}
+                    className="gap-2 font-semibold cursor-pointer shadow-sm"
+                  >
+                    <span>Launch Step-by-Step SOP</span>
+                    <ArrowRight size={14} />
+                  </Button>
+                  <a
+                    href="/admin/discounts/bundles"
+                    className="inline-flex items-center justify-center gap-1.5 px-4 py-2 text-xs font-semibold text-[var(--admin-text-primary)] bg-[var(--admin-surface-2)] hover:bg-[var(--admin-surface-hover)] border border-[var(--admin-border-strong)] rounded-[8px] transition-colors"
+                  >
+                    <span>Open Bundle Rules</span>
+                    <ArrowUpRight size={13} className="text-[var(--admin-text-muted)]" />
+                  </a>
+                </div>
+              </div>
+            </div>
+
             {/* Filter & Search Toolbar */}
-            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-              <div className="flex items-center gap-1.5 overflow-x-auto scrollbar-none [scrollbar-width:none] [-ms-overflow-style:none] [&::-webkit-scrollbar]:hidden py-0.5">
+            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pt-2">
+              <div className="flex items-center gap-1.5 overflow-x-auto scrollbar-none py-0.5">
                 {[
                   { value: "ALL", label: "All Guides" },
-                  { value: "Discounts & Bundles", label: "Discounts & Bundles" },
-                  { value: "Storefront & Sections", label: "Storefront & Sections" },
-                  { value: "Orders & Shipping", label: "Orders & Shipping" },
-                  { value: "Payments & Refunds", label: "Payments & Refunds" },
-                  { value: "Inventory & Stock", label: "Inventory & Stock" },
-                ].map((item) => (
-                  <button
-                    key={item.value}
-                    type="button"
-                    onClick={() => setGuideCategoryFilter(item.value)}
-                    className={cn(
-                      "rounded-[6px] px-2.5 py-1 text-xs font-medium transition-colors cursor-pointer whitespace-nowrap",
-                      guideCategoryFilter === item.value
-                        ? "bg-[var(--admin-surface-2)] text-[var(--admin-text-primary)] font-semibold border border-[var(--admin-border-strong)]"
-                        : "text-[var(--admin-text-muted)] hover:text-[var(--admin-text-primary)]"
-                    )}
-                  >
-                    {item.label}
-                  </button>
-                ))}
+                  { value: "Discounts & Bundles", label: "Discounts & Pricing" },
+                  { value: "Storefront & Sections", label: "Storefront Curation" },
+                  { value: "Orders & Shipping", label: "Logistics & Returns" },
+                  { value: "Payments & Refunds", label: "Payments & Tax" },
+                  { value: "Inventory & Stock", label: "Stock Control" },
+                ].map((item) => {
+                  const isSelected = guideCategoryFilter === item.value;
+                  return (
+                    <button
+                      key={item.value}
+                      type="button"
+                      onClick={() => setGuideCategoryFilter(item.value)}
+                      className={cn(
+                        "relative rounded-[8px] px-3 py-1.5 text-xs font-medium transition-colors cursor-pointer whitespace-nowrap",
+                        isSelected
+                          ? "text-[var(--admin-text-primary)] font-semibold"
+                          : "text-[var(--admin-text-muted)] hover:text-[var(--admin-text-primary)]"
+                      )}
+                    >
+                      {isSelected && (
+                        <motion.div
+                          layoutId="guideFilterPill"
+                          className="absolute inset-0 bg-[var(--admin-surface-2)] border border-[var(--admin-border-strong)] rounded-[8px]"
+                          transition={shouldReduceMotion ? { duration: 0 } : { type: "spring", stiffness: 450, damping: 35 }}
+                        />
+                      )}
+                      <span className="relative z-10">{item.label}</span>
+                    </button>
+                  );
+                })}
               </div>
 
               <div className="relative w-full sm:w-72">
@@ -822,91 +979,157 @@ export default function HelpAndSupportPage() {
                   placeholder="Search store guides..."
                   value={guideSearchQuery}
                   onChange={(e) => setGuideSearchQuery(e.target.value)}
-                  className="pl-8 text-xs h-8.5 bg-[var(--admin-surface)]"
+                  className="pl-8 text-xs h-9 bg-[var(--admin-surface)] rounded-[8px]"
                 />
               </div>
             </div>
 
-            {/* Guides Grid */}
+            {/* High-Craft Interactive Guides Directory */}
             <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-              {filteredGuides.map((guide) => (
-                <div
-                  key={guide.id}
-                  onClick={() => setSelectedGuide(guide)}
-                  className="rounded-xl border border-[var(--admin-border)] bg-[var(--admin-surface)] p-5 hover:border-[var(--admin-border-strong)] hover:bg-[var(--admin-surface-hover)] transition-all cursor-pointer shadow-xs flex flex-col justify-between"
-                >
-                  <div className="space-y-2.5">
-                    <div className="flex items-center justify-between">
-                      <span className="font-mono text-xs font-bold text-[var(--admin-primary)] px-2 py-0.5 rounded-[5px] bg-[var(--admin-surface-2)] border border-[var(--admin-border-strong)]">
-                        {guide.code}
-                      </span>
-                      <span className="text-[11px] font-medium text-[var(--admin-text-muted)]">
-                        {guide.readTime}
-                      </span>
+              {filteredGuides.map((guide) => {
+                const CategoryIcon = GUIDE_CATEGORY_ICONS[guide.category] || BookOpen;
+                return (
+                  <div
+                    key={guide.id}
+                    onClick={() => setSelectedGuide(guide)}
+                    className="group rounded-[14px] border border-[var(--admin-border)] hover:border-[var(--admin-border-strong)] bg-[var(--admin-surface)] p-5 transition-all cursor-pointer shadow-xs hover:shadow-sm flex flex-col justify-between space-y-4"
+                  >
+                    <div className="space-y-3">
+                      <div className="flex items-center justify-between">
+                        <div className="flex items-center gap-2.5">
+                          <div className="p-2 rounded-[8px] bg-[var(--admin-surface-2)] border border-[var(--admin-border)] text-[var(--admin-primary)]">
+                            <CategoryIcon size={16} />
+                          </div>
+                          <div>
+                            <span className="text-xs font-semibold text-[var(--admin-text-primary)] block">
+                              {guide.category}
+                            </span>
+                            <span className="text-[11px] text-[var(--admin-text-muted)]">
+                              {guide.readTime} &bull; {guide.checklist.length} execution steps
+                            </span>
+                          </div>
+                        </div>
+                        <span className="text-xs font-mono font-semibold text-[var(--admin-text-muted)] group-hover:text-[var(--admin-primary)] transition-colors">
+                          {guide.code}
+                        </span>
+                      </div>
+
+                      <h4 className="text-sm font-bold text-[var(--admin-text-primary)] leading-snug group-hover:text-[var(--admin-primary)] transition-colors">
+                        {guide.title}
+                      </h4>
+
+                      <p className="text-xs text-[var(--admin-text-muted)] line-clamp-2 leading-relaxed">
+                        {guide.summary}
+                      </p>
+
+                      {/* Prerequisite Tags */}
+                      <div className="flex flex-wrap gap-1.5 pt-1">
+                        {guide.prerequisites.slice(0, 2).map((req, i) => (
+                          <span
+                            key={i}
+                            className="text-[10px] bg-[var(--admin-surface-2)] border border-[var(--admin-border)] text-[var(--admin-text-muted)] px-2 py-0.5 rounded-[5px] truncate max-w-[260px]"
+                          >
+                            {req}
+                          </span>
+                        ))}
+                      </div>
                     </div>
 
-                    <h4 className="text-sm font-semibold text-[var(--admin-text-primary)] leading-snug">
-                      {guide.title}
-                    </h4>
-
-                    <p className="text-xs text-[var(--admin-text-muted)] line-clamp-2 leading-relaxed">
-                      {guide.summary}
-                    </p>
+                    <div className="pt-3 border-t border-[var(--admin-border)] flex items-center justify-between text-xs">
+                      <span className="text-[11px] text-[var(--admin-text-muted)] font-medium">
+                        Click to view checklist &amp; SOP
+                      </span>
+                      <span className="inline-flex items-center gap-1 font-semibold text-[var(--admin-primary)] group-hover:translate-x-0.5 transition-transform">
+                        <span>Open Guide</span>
+                        <ChevronRight size={13} />
+                      </span>
+                    </div>
                   </div>
-
-                  <div className="mt-4 pt-3 border-t border-[var(--admin-border)] flex items-center justify-between text-xs text-[var(--admin-text-primary)] font-medium">
-                    <span className="text-[11px] text-[var(--admin-text-muted)]">{guide.category}</span>
-                    <span className="inline-flex items-center gap-1 text-[var(--admin-primary)] font-semibold">
-                      <span>View Checklist</span>
-                      <ChevronRight size={13} />
-                    </span>
-                  </div>
-                </div>
-              ))}
+                );
+              })}
             </div>
           </motion.div>
         )}
 
-        {/* TAB 2: FREQUENTLY ASKED QUESTIONS */}
+        {/* ─── TAB 2: FREQUENTLY ASKED QUESTIONS ────────────────────────────── */}
         {activeTab === "faqs" && (
           <motion.div
             key="tab-faqs"
-            initial={shouldReduceMotion ? false : { opacity: 0, y: 6 }}
-            animate={{ opacity: 1, y: 0 }}
-            exit={shouldReduceMotion ? undefined : { opacity: 0, y: -4 }}
-            transition={shouldReduceMotion ? { duration: 0 } : { duration: 0.18, ease: [0.16, 1, 0.3, 1] }}
-            className="space-y-4 max-w-4xl"
+            initial={shouldReduceMotion ? false : { opacity: 0, y: 12, filter: "blur(2px)" }}
+            animate={{ opacity: 1, y: 0, filter: "blur(0px)" }}
+            exit={shouldReduceMotion ? undefined : { opacity: 0, y: -8, filter: "blur(2px)" }}
+            transition={shouldReduceMotion ? { duration: 0 } : { duration: 0.22, ease: EASE_EXPO }}
+            className="space-y-6 max-w-4xl"
           >
-            {/* Search Input */}
-            <div className="relative w-full max-w-md">
-              <Search
-                size={14}
-                className="absolute left-3 top-1/2 -translate-y-1/2 text-[var(--admin-text-faint)]"
-              />
-              <Input
-                placeholder="Search FAQs by question or keyword..."
-                value={faqSearchQuery}
-                onChange={(e) => setFaqSearchQuery(e.target.value)}
-                className="pl-8 text-xs h-8.5 bg-[var(--admin-surface)]"
-              />
+            {/* Filter Pills & Search */}
+            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+              <div className="flex items-center gap-1.5 overflow-x-auto scrollbar-none py-0.5">
+                {[
+                  { value: "ALL", label: "All Questions" },
+                  { value: "Promotions & Bundles", label: "Bundles & Promos" },
+                  { value: "Custom Sections", label: "Custom Sections" },
+                  { value: "Orders & Pickups", label: "Orders & Shipping" },
+                  { value: "Refunds & Gateway", label: "Refunds & Payments" },
+                  { value: "Catalog & Stock", label: "Catalog & Inventory" },
+                ].map((cat) => {
+                  const isSelected = faqCategoryFilter === cat.value;
+                  return (
+                    <button
+                      key={cat.value}
+                      type="button"
+                      onClick={() => setFaqCategoryFilter(cat.value)}
+                      className={cn(
+                        "relative rounded-[8px] px-3 py-1.5 text-xs font-medium transition-colors cursor-pointer whitespace-nowrap",
+                        isSelected
+                          ? "text-[var(--admin-text-primary)] font-semibold"
+                          : "text-[var(--admin-text-muted)] hover:text-[var(--admin-text-primary)]"
+                      )}
+                    >
+                      {isSelected && (
+                        <motion.div
+                          layoutId="faqFilterPill"
+                          className="absolute inset-0 bg-[var(--admin-surface-2)] border border-[var(--admin-border-strong)] rounded-[8px]"
+                          transition={shouldReduceMotion ? { duration: 0 } : { type: "spring", stiffness: 450, damping: 35 }}
+                        />
+                      )}
+                      <span className="relative z-10">{cat.label}</span>
+                    </button>
+                  );
+                })}
+              </div>
+
+              <div className="relative w-full sm:w-72">
+                <Search
+                  size={14}
+                  className="absolute left-3 top-1/2 -translate-y-1/2 text-[var(--admin-text-faint)]"
+                />
+                <Input
+                  placeholder="Search FAQ answers..."
+                  value={faqSearchQuery}
+                  onChange={(e) => setFaqSearchQuery(e.target.value)}
+                  className="pl-8 text-xs h-9 bg-[var(--admin-surface)] rounded-[8px]"
+                />
+              </div>
             </div>
 
-            {/* Accordion List */}
+            {/* Accordion Questions */}
             <div className="space-y-3">
               {filteredFaqs.map((faq) => {
                 const isExpanded = Boolean(expandedFaqs[faq.id]);
+                const feedback = faqFeedback[faq.id];
+
                 return (
                   <div
                     key={faq.id}
-                    className="rounded-xl border border-[var(--admin-border)] bg-[var(--admin-surface)] overflow-hidden transition-all shadow-xs"
+                    className="rounded-[14px] border border-[var(--admin-border)] hover:border-[var(--admin-border-strong)] bg-[var(--admin-surface)] overflow-hidden transition-colors shadow-xs"
                   >
                     <button
                       type="button"
                       onClick={() => toggleFaq(faq.id)}
                       className="w-full px-5 py-4 text-left flex items-center justify-between gap-4 cursor-pointer hover:bg-[var(--admin-surface-hover)] transition-colors select-none"
                     >
-                      <div className="space-y-0.5">
-                        <span className="text-[11px] font-medium text-[var(--admin-primary)] block">
+                      <div className="space-y-1">
+                        <span className="text-[11px] font-semibold text-[var(--admin-primary)]">
                           {faq.category}
                         </span>
                         <h4 className="text-sm font-semibold text-[var(--admin-text-primary)]">
@@ -922,22 +1145,63 @@ export default function HelpAndSupportPage() {
                       />
                     </button>
 
-                    {isExpanded && (
-                      <div className="px-5 pb-5 pt-1 text-xs text-[var(--admin-text-muted)] leading-relaxed border-t border-[var(--admin-border)]/60 bg-[var(--admin-surface-2)]/30 space-y-3">
-                        <p>{faq.answer}</p>
-                        {faq.relatedLink && (
-                          <div className="pt-1">
-                            <a
-                              href={faq.relatedLink.href}
-                              className="inline-flex items-center gap-1 text-xs font-semibold text-[var(--admin-primary)] hover:underline"
-                            >
-                              <span>{faq.relatedLink.label}</span>
-                              <ArrowRight size={12} />
-                            </a>
+                    <AnimatePresence>
+                      {isExpanded && (
+                        <motion.div
+                          initial={shouldReduceMotion ? false : { opacity: 0, height: 0 }}
+                          animate={{ opacity: 1, height: "auto" }}
+                          exit={shouldReduceMotion ? undefined : { opacity: 0, height: 0 }}
+                          transition={shouldReduceMotion ? { duration: 0 } : { duration: 0.2, ease: EASE_EXPO }}
+                          className="overflow-hidden"
+                        >
+                          <div className="px-5 pb-5 pt-2 text-xs text-[var(--admin-text-muted)] leading-relaxed border-t border-[var(--admin-border)] bg-[var(--admin-surface-2)]/30 space-y-3.5">
+                            <p>{faq.answer}</p>
+
+                            <div className="flex flex-wrap items-center justify-between gap-3 pt-2 border-t border-[var(--admin-border)]">
+                              {faq.relatedLink ? (
+                                <a
+                                  href={faq.relatedLink.href}
+                                  className="inline-flex items-center gap-1.5 text-xs font-semibold text-[var(--admin-primary)] hover:underline"
+                                >
+                                  <span>{faq.relatedLink.label}</span>
+                                  <ArrowRight size={13} />
+                                </a>
+                              ) : <span />}
+
+                              {/* Interactive Helpful Feedback */}
+                              <div className="flex items-center gap-2">
+                                <span className="text-[11px] text-[var(--admin-text-muted)]">Was this helpful?</span>
+                                {feedback ? (
+                                  <span className="inline-flex items-center gap-1 text-[11px] font-semibold text-[var(--admin-success)]">
+                                    <Check size={12} />
+                                    <span>Thank you!</span>
+                                  </span>
+                                ) : (
+                                  <div className="flex items-center gap-1">
+                                    <button
+                                      type="button"
+                                      onClick={() => setFaqFeedback((prev) => ({ ...prev, [faq.id]: "yes" }))}
+                                      className="p-1 rounded hover:bg-[var(--admin-surface-2)] text-[var(--admin-text-muted)] hover:text-[var(--admin-text-primary)] cursor-pointer transition-colors"
+                                      aria-label="Mark FAQ as helpful"
+                                    >
+                                      <ThumbsUp size={13} />
+                                    </button>
+                                    <button
+                                      type="button"
+                                      onClick={() => setFaqFeedback((prev) => ({ ...prev, [faq.id]: "no" }))}
+                                      className="p-1 rounded hover:bg-[var(--admin-surface-2)] text-[var(--admin-text-muted)] hover:text-[var(--admin-text-primary)] cursor-pointer transition-colors"
+                                      aria-label="Mark FAQ as unhelpful"
+                                    >
+                                      <ThumbsDown size={13} />
+                                    </button>
+                                  </div>
+                                )}
+                              </div>
+                            </div>
                           </div>
-                        )}
-                      </div>
-                    )}
+                        </motion.div>
+                      )}
+                    </AnimatePresence>
                   </div>
                 );
               })}
@@ -945,39 +1209,49 @@ export default function HelpAndSupportPage() {
           </motion.div>
         )}
 
-        {/* TAB 3: SUPPORT TICKETS & INQUIRIES */}
+        {/* ─── TAB 3: SUPPORT TICKETS & ESCALATION DESK ─────────────────────── */}
         {activeTab === "tickets" && (
           <motion.div
             key="tab-tickets"
-            initial={shouldReduceMotion ? false : { opacity: 0, y: 6 }}
-            animate={{ opacity: 1, y: 0 }}
-            exit={shouldReduceMotion ? undefined : { opacity: 0, y: -4 }}
-            transition={shouldReduceMotion ? { duration: 0 } : { duration: 0.18, ease: [0.16, 1, 0.3, 1] }}
+            initial={shouldReduceMotion ? false : { opacity: 0, y: 12, filter: "blur(2px)" }}
+            animate={{ opacity: 1, y: 0, filter: "blur(0px)" }}
+            exit={shouldReduceMotion ? undefined : { opacity: 0, y: -8, filter: "blur(2px)" }}
+            transition={shouldReduceMotion ? { duration: 0 } : { duration: 0.22, ease: EASE_EXPO }}
             className="space-y-4"
           >
             {/* Filter Toolbar */}
             <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-              <div className="flex items-center gap-1.5">
+              <div className="flex items-center gap-1.5 overflow-x-auto scrollbar-none py-0.5">
                 {[
                   { value: "ALL", label: `All Tickets (${tickets.length})` },
                   { value: "open", label: `Open (${ticketCounts.open})` },
                   { value: "in_progress", label: `In Progress (${ticketCounts.in_progress})` },
                   { value: "resolved", label: `Resolved (${ticketCounts.resolved})` },
-                ].map((item) => (
-                  <button
-                    key={item.value}
-                    type="button"
-                    onClick={() => setTicketStatusFilter(item.value)}
-                    className={cn(
-                      "rounded-[6px] px-2.5 py-1 text-xs font-medium transition-colors cursor-pointer",
-                      ticketStatusFilter === item.value
-                        ? "bg-[var(--admin-surface-2)] text-[var(--admin-text-primary)] font-semibold border border-[var(--admin-border-strong)]"
-                        : "text-[var(--admin-text-muted)] hover:text-[var(--admin-text-primary)]"
-                    )}
-                  >
-                    {item.label}
-                  </button>
-                ))}
+                ].map((item) => {
+                  const isSelected = ticketStatusFilter === item.value;
+                  return (
+                    <button
+                      key={item.value}
+                      type="button"
+                      onClick={() => setTicketStatusFilter(item.value)}
+                      className={cn(
+                        "relative rounded-[8px] px-3 py-1.5 text-xs font-medium transition-colors cursor-pointer whitespace-nowrap",
+                        isSelected
+                          ? "text-[var(--admin-text-primary)] font-semibold"
+                          : "text-[var(--admin-text-muted)] hover:text-[var(--admin-text-primary)]"
+                      )}
+                    >
+                      {isSelected && (
+                        <motion.div
+                          layoutId="ticketFilterPill"
+                          className="absolute inset-0 bg-[var(--admin-surface-2)] border border-[var(--admin-border-strong)] rounded-[8px]"
+                          transition={shouldReduceMotion ? { duration: 0 } : { type: "spring", stiffness: 450, damping: 35 }}
+                        />
+                      )}
+                      <span className="relative z-10">{item.label}</span>
+                    </button>
+                  );
+                })}
               </div>
 
               <div className="relative w-full sm:w-72">
@@ -989,13 +1263,13 @@ export default function HelpAndSupportPage() {
                   placeholder="Search by ticket ID or subject..."
                   value={ticketSearchQuery}
                   onChange={(e) => setTicketSearchQuery(e.target.value)}
-                  className="pl-8 text-xs h-8.5 bg-[var(--admin-surface)]"
+                  className="pl-8 text-xs h-9 bg-[var(--admin-surface)] rounded-[8px]"
                 />
               </div>
             </div>
 
-            {/* Tickets Table */}
-            <div className="overflow-hidden rounded-xl border border-[var(--admin-border)] bg-[var(--admin-surface)] shadow-xs min-h-[380px] flex flex-col justify-between">
+            {/* High-Craft Animated Tickets Table */}
+            <div className="overflow-hidden rounded-[14px] border border-[var(--admin-border)] bg-[var(--admin-surface)] shadow-xs min-h-[420px] flex flex-col justify-between">
               <div>
                 <div className="px-5 py-3.5 border-b border-[var(--admin-border)] bg-[var(--admin-surface-2)]/40 flex items-center justify-between">
                   <div className="flex items-center gap-2">
@@ -1017,19 +1291,20 @@ export default function HelpAndSupportPage() {
                       <TH className="w-[110px]">Ticket ID</TH>
                       <TH className="w-[280px]">Subject &amp; Scope</TH>
                       <TH className="w-[150px]">Category</TH>
-                      <TH className="w-[100px] text-center">Priority</TH>
+                      <TH className="w-[110px] text-center">Priority</TH>
                       <TH className="w-[120px] text-center">Status</TH>
                       <TH className="w-[140px]">Last Update</TH>
-                      <TH className="w-[100px] text-right">Actions</TH>
+                      <TH className="w-[110px] text-right">Actions</TH>
                     </TR>
                   </THead>
                   <TBody>
                     {paginatedTickets.length === 0 ? (
                       <TR>
-                        <TD colSpan={7} className="py-16 text-center text-sm text-[var(--admin-text-muted)]">
+                        <TD colSpan={7} className="py-20 text-center text-sm text-[var(--admin-text-muted)]">
                           <div className="flex flex-col items-center justify-center gap-2">
-                            <Info size={20} className="text-[var(--admin-text-faint)]" />
-                            <span>No support tickets found matching your criteria.</span>
+                            <Info size={24} className="text-[var(--admin-text-faint)]" />
+                            <span className="font-semibold text-[var(--admin-text-primary)]">No support tickets found</span>
+                            <span className="text-xs">Adjust your search or filter criteria above.</span>
                             {(ticketSearchQuery || ticketStatusFilter !== "ALL") && (
                               <Button
                                 variant="secondary"
@@ -1038,7 +1313,7 @@ export default function HelpAndSupportPage() {
                                   setTicketSearchQuery("");
                                   setTicketStatusFilter("ALL");
                                 }}
-                                className="mt-2 text-xs"
+                                className="mt-3 text-xs"
                               >
                                 Reset Ticket Filters
                               </Button>
@@ -1047,8 +1322,12 @@ export default function HelpAndSupportPage() {
                         </TD>
                       </TR>
                     ) : (
-                      paginatedTickets.map((tkt) => (
-                        <TR key={tkt.id} className="hover:bg-[var(--admin-surface-hover)] transition-colors">
+                      paginatedTickets.map((tkt, idx) => (
+                        <TR
+                          key={tkt.id}
+                          onClick={() => setSelectedTicket(tkt)}
+                          className="hover:bg-[var(--admin-surface-hover)] transition-colors cursor-pointer group"
+                        >
                           {/* 1. Ticket ID */}
                           <TD className="align-middle">
                             <span className="font-mono text-xs font-bold text-[var(--admin-primary)] px-2 py-0.5 rounded-[5px] bg-[var(--admin-surface-2)] border border-[var(--admin-border-strong)]">
@@ -1059,14 +1338,14 @@ export default function HelpAndSupportPage() {
                           {/* 2. Subject & Order */}
                           <TD className="align-middle">
                             <div className="flex flex-col gap-0.5 py-1">
-                              <span className="text-[13px] font-semibold text-[var(--admin-text-primary)] leading-snug line-clamp-1">
+                              <span className="text-[13px] font-semibold text-[var(--admin-text-primary)] leading-snug line-clamp-1 group-hover:text-[var(--admin-primary)] transition-colors">
                                 {tkt.subject}
                               </span>
                               <div className="flex items-center gap-2 text-[11px] text-[var(--admin-text-muted)]">
                                 <span>Assigned: {tkt.assignedTo}</span>
                                 {tkt.relatedOrderId && (
                                   <>
-                                    <span>•</span>
+                                    <span>&bull;</span>
                                     <span className="font-mono font-medium text-[var(--admin-text-primary)]">
                                       Ref: {tkt.relatedOrderId}
                                     </span>
@@ -1083,12 +1362,20 @@ export default function HelpAndSupportPage() {
                             </span>
                           </TD>
 
-                          {/* 4. Priority */}
+                          {/* 4. Priority with Live Dot */}
                           <TD className="align-middle text-center">
-                            {tkt.priority === "urgent" && <Badge variant="danger">Urgent</Badge>}
-                            {tkt.priority === "high" && <Badge variant="warning">High</Badge>}
-                            {tkt.priority === "normal" && <Badge variant="info">Normal</Badge>}
-                            {tkt.priority === "low" && <Badge variant="neutral">Low</Badge>}
+                            <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[11px] font-semibold border border-[var(--admin-border)] bg-[var(--admin-surface-2)]">
+                              <span
+                                className={cn(
+                                  "w-1.5 h-1.5 rounded-full",
+                                  tkt.priority === "urgent" && "bg-red-500 animate-pulse",
+                                  tkt.priority === "high" && "bg-amber-500",
+                                  tkt.priority === "normal" && "bg-sky-500",
+                                  tkt.priority === "low" && "bg-slate-400"
+                                )}
+                              />
+                              <span className="capitalize">{tkt.priority}</span>
+                            </span>
                           </TD>
 
                           {/* 5. Status */}
@@ -1110,11 +1397,14 @@ export default function HelpAndSupportPage() {
                             <Button
                               variant="secondary"
                               size="sm"
-                              onClick={() => setSelectedTicket(tkt)}
-                              className="gap-1 text-xs cursor-pointer"
+                              onClick={(e) => {
+                                e.stopPropagation();
+                                setSelectedTicket(tkt);
+                              }}
+                              className="gap-1 text-xs cursor-pointer group-hover:border-[var(--admin-border-strong)]"
                             >
                               <span>Inspect</span>
-                              <ChevronRight size={12} />
+                              <ChevronRight size={12} className="group-hover:translate-x-0.5 transition-transform" />
                             </Button>
                           </TD>
                         </TR>
@@ -1174,7 +1464,7 @@ export default function HelpAndSupportPage() {
 
                       {Array.from({ length: totalPages }).map((_, i) => {
                         const pageNum = i + 1;
-                        const isActive = currentPage === pageNum;
+                        const isCurrent = currentPage === pageNum;
                         return (
                           <button
                             key={pageNum}
@@ -1182,12 +1472,12 @@ export default function HelpAndSupportPage() {
                             onClick={() => setCurrentPage(pageNum)}
                             className={cn(
                               "inline-flex h-7 min-w-7 px-1.5 items-center justify-center rounded-[6px] border text-xs font-semibold tabular-nums transition-colors cursor-pointer",
-                              isActive
+                              isCurrent
                                 ? "border-[var(--admin-primary)] bg-[var(--admin-primary)] text-white"
                                 : "border-[var(--admin-border-strong)] bg-[var(--admin-surface)] text-[var(--admin-text-primary)] hover:bg-[var(--admin-surface-hover)]"
                             )}
                             aria-label={`Page ${pageNum}`}
-                            aria-current={isActive ? "page" : undefined}
+                            aria-current={isCurrent ? "page" : undefined}
                           >
                             {pageNum}
                           </button>
@@ -1211,32 +1501,32 @@ export default function HelpAndSupportPage() {
           </motion.div>
         )}
 
-        {/* TAB 4: DIRECT CONCIERGE & CONTACTS */}
+        {/* ─── TAB 4: DIRECT CONCIERGE & STORE PLATFORM HEALTH ──────────────── */}
         {activeTab === "contact" && (
           <motion.div
             key="tab-contact"
-            initial={shouldReduceMotion ? false : { opacity: 0, y: 6 }}
-            animate={{ opacity: 1, y: 0 }}
-            exit={shouldReduceMotion ? undefined : { opacity: 0, y: -4 }}
-            transition={shouldReduceMotion ? { duration: 0 } : { duration: 0.18, ease: [0.16, 1, 0.3, 1] }}
+            initial={shouldReduceMotion ? false : { opacity: 0, y: 12, filter: "blur(2px)" }}
+            animate={{ opacity: 1, y: 0, filter: "blur(0px)" }}
+            exit={shouldReduceMotion ? undefined : { opacity: 0, y: -8, filter: "blur(2px)" }}
+            transition={shouldReduceMotion ? { duration: 0 } : { duration: 0.22, ease: EASE_EXPO }}
             className="grid grid-cols-1 lg:grid-cols-2 gap-6"
           >
-            {/* Left: Direct Support Channels */}
-            <div className="rounded-xl border border-[var(--admin-border)] bg-[var(--admin-surface)] p-6 space-y-5 shadow-xs">
+            {/* Direct Channels Card */}
+            <div className="rounded-[16px] border border-[var(--admin-border)] bg-[var(--admin-surface)] p-6 space-y-5 shadow-xs">
               <div className="pb-3 border-b border-[var(--admin-border)] flex items-center justify-between">
                 <div>
-                  <h3 className="text-sm font-semibold text-[var(--admin-text-primary)]">
+                  <h3 className="text-sm font-bold text-[var(--admin-text-primary)]">
                     Direct Merchant Support Desk
                   </h3>
                   <p className="text-xs text-[var(--admin-text-muted)] mt-0.5">
-                    Live assistance for orders, integrations, and storefront troubleshooting
+                    Live priority assistance for orders, integrations, and checkout escalations
                   </p>
                 </div>
-                <Badge variant="success">Online Now</Badge>
+                <Badge variant="success">Desk Online</Badge>
               </div>
 
               <div className="space-y-3.5 text-xs">
-                <div className="flex items-center justify-between p-3.5 rounded-lg border border-[var(--admin-border)] bg-[var(--admin-surface-2)]/60">
+                <div className="flex items-center justify-between p-3.5 rounded-[10px] border border-[var(--admin-border)] bg-[var(--admin-surface-2)]/60">
                   <div className="space-y-0.5">
                     <span className="font-semibold text-[var(--admin-text-primary)] block">
                       Merchant Support Email
@@ -1256,7 +1546,7 @@ export default function HelpAndSupportPage() {
                   </Button>
                 </div>
 
-                <div className="flex items-center justify-between p-3.5 rounded-lg border border-[var(--admin-border)] bg-[var(--admin-surface-2)]/60">
+                <div className="flex items-center justify-between p-3.5 rounded-[10px] border border-[var(--admin-border)] bg-[var(--admin-surface-2)]/60">
                   <div className="space-y-0.5">
                     <span className="font-semibold text-[var(--admin-text-primary)] block">
                       WhatsApp Priority Merchant Desk
@@ -1276,32 +1566,35 @@ export default function HelpAndSupportPage() {
                   </Button>
                 </div>
 
-                <div className="p-3.5 rounded-lg border border-[var(--admin-border)] bg-[var(--admin-surface-2)]/30 text-xs text-[var(--admin-text-muted)] space-y-1.5">
+                <div className="p-4 rounded-[10px] border border-[var(--admin-border)] bg-[var(--admin-surface-2)]/30 text-xs text-[var(--admin-text-muted)] space-y-2">
                   <span className="font-semibold text-[var(--admin-text-primary)] block">
                     Operating Hours &amp; Response SLAs:
                   </span>
                   <p className="leading-relaxed">
-                    • <strong>Standard Inquiries:</strong> Monday through Saturday, 9:00 AM – 8:00 PM IST (guaranteed response &lt; 15 mins).
+                    &bull; <strong>Standard Inquiries:</strong> Monday through Saturday, 9:00 AM – 8:00 PM IST (guaranteed response &lt; 15 mins).
                   </p>
                   <p className="leading-relaxed">
-                    • <strong>Critical Checkout Issues:</strong> 24/7 automated monitoring with immediate engineer on-call bridge.
+                    &bull; <strong>Critical Checkout Issues:</strong> 24/7 automated monitoring with immediate engineer on-call bridge.
                   </p>
                 </div>
               </div>
             </div>
 
-            {/* Right: Platform Health Summary */}
-            <div className="rounded-xl border border-[var(--admin-border)] bg-[var(--admin-surface)] p-6 space-y-5 shadow-xs">
+            {/* Platform Infrastructure Health */}
+            <div className="rounded-[16px] border border-[var(--admin-border)] bg-[var(--admin-surface)] p-6 space-y-5 shadow-xs">
               <div className="pb-3 border-b border-[var(--admin-border)] flex items-center justify-between">
                 <div>
-                  <h3 className="text-sm font-semibold text-[var(--admin-text-primary)]">
+                  <h3 className="text-sm font-bold text-[var(--admin-text-primary)]">
                     Store Platform Health &amp; Services
                   </h3>
                   <p className="text-xs text-[var(--admin-text-muted)] mt-0.5">
-                    Live operational status of your store&apos;s customer-facing services
+                    Live operational telemetry of your store&apos;s customer-facing services
                   </p>
                 </div>
-                <Badge variant="success">100% Healthy</Badge>
+                <span className="flex items-center gap-1.5 text-xs font-semibold text-emerald-600 bg-emerald-500/10 border border-emerald-500/20 px-2 py-0.5 rounded-[6px]">
+                  <span className="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-pulse" />
+                  100% Operational
+                </span>
               </div>
 
               <div className="space-y-3 text-xs">
@@ -1313,10 +1606,10 @@ export default function HelpAndSupportPage() {
                 ].map((item, idx) => (
                   <div
                     key={idx}
-                    className="flex items-center justify-between p-3 rounded-lg border border-[var(--admin-border)] bg-[var(--admin-surface-2)]/40"
+                    className="flex items-center justify-between p-3.5 rounded-[10px] border border-[var(--admin-border)] bg-[var(--admin-surface-2)]/40"
                   >
                     <div>
-                      <span className="font-medium text-[var(--admin-text-primary)] block">
+                      <span className="font-semibold text-[var(--admin-text-primary)] block">
                         {item.name}
                       </span>
                       <span className="text-[11px] text-[var(--admin-text-muted)]">
@@ -1342,130 +1635,128 @@ export default function HelpAndSupportPage() {
         )}
       </AnimatePresence>
 
-      {/* ── 5. OPEN SUPPORT TICKET DRAWER ──────────────────────────────────── */}
-      {isCreateDrawerOpen && (
+      {/* ── 4. INTERACTIVE GUIDE DETAIL DRAWER WITH LIVE CHECKLISTS ─────────── */}
+      {selectedGuide && (
         <Drawer
-          open={isCreateDrawerOpen}
-          onClose={() => setIsCreateDrawerOpen(false)}
+          open={Boolean(selectedGuide)}
+          onClose={() => setSelectedGuide(null)}
           size="lg"
-          title="Open Support Ticket"
-          description="Send an inquiry or issue report directly to the Veyro merchant support team."
+          title={`${selectedGuide.code}: ${selectedGuide.title}`}
+          description={`Store Operational Guide • Category: ${selectedGuide.category}`}
           footer={
-            <div className="flex items-center justify-end gap-2 w-full">
-              <Button
-                variant="secondary"
-                size="sm"
-                onClick={() => setIsCreateDrawerOpen(false)}
-                className="cursor-pointer"
-              >
-                Cancel
-              </Button>
+            <div className="flex items-center justify-between w-full">
+              {selectedGuide.deepLink ? (
+                <a
+                  href={selectedGuide.deepLink.href}
+                  className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold text-[var(--admin-primary)] bg-[var(--admin-surface-2)] border border-[var(--admin-border-strong)] rounded-[6px] hover:bg-[var(--admin-surface-hover)] transition-colors"
+                >
+                  <span>{selectedGuide.deepLink.label}</span>
+                  <ArrowUpRight size={13} />
+                </a>
+              ) : <span />}
+
               <Button
                 variant="primary"
                 size="sm"
-                onClick={handleCreateTicket}
+                onClick={() => setSelectedGuide(null)}
                 className="cursor-pointer"
               >
-                Submit Support Ticket
+                Done Reading
               </Button>
             </div>
           }
         >
-          <form onSubmit={handleCreateTicket} className="space-y-5 text-sm">
-            <div>
-              <label className="block text-xs font-semibold text-[var(--admin-text-primary)] mb-1">
-                Ticket Subject *
-              </label>
-              <Input
-                required
-                placeholder="e.g. Courier dispatch stalled on order ORD-9921"
-                value={newTicketForm.subject}
-                onChange={(e) =>
-                  setNewTicketForm((prev) => ({ ...prev, subject: e.target.value }))
-                }
-              />
+          <div className="space-y-6 text-xs text-[var(--admin-text-primary)]">
+            <div className="p-4 rounded-[12px] border border-[var(--admin-border)] bg-[var(--admin-surface-2)]/60 leading-relaxed text-[var(--admin-text-muted)]">
+              {selectedGuide.summary}
             </div>
 
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-              <div>
-                <label className="block text-xs font-semibold text-[var(--admin-text-primary)] mb-1">
-                  Store Topic Category *
-                </label>
-                <select
-                  value={newTicketForm.category}
-                  onChange={(e) =>
-                    setNewTicketForm((prev) => ({
-                      ...prev,
-                      category: e.target.value as SupportTicketCategory,
-                    }))
-                  }
-                  className="w-full h-9 rounded-lg border border-[var(--admin-border-strong)] bg-[var(--admin-surface)] px-3 text-xs text-[var(--admin-text-primary)] focus:outline-none focus:ring-1 focus:ring-[var(--admin-primary)] cursor-pointer"
-                >
-                  <option value="orders_shipping">Orders, Shipping &amp; Pickups</option>
-                  <option value="payments_refunds">Payments, Refunds &amp; Invoices</option>
-                  <option value="discounts_bundles">Discounts &amp; Bundle Pricing</option>
-                  <option value="storefront_sections">Storefront &amp; Custom Sections</option>
-                  <option value="inventory_products">Products &amp; Stock Inventory</option>
-                  <option value="admin_account">Admin Settings &amp; Access</option>
-                </select>
+            {/* Checklist Progress Bar */}
+            <div className="p-4 rounded-[12px] border border-[var(--admin-border)] bg-[var(--admin-surface)] space-y-2">
+              <div className="flex items-center justify-between">
+                <span className="font-semibold text-xs text-[var(--admin-text-primary)]">
+                  Interactive SOP Progress
+                </span>
+                <span className="font-mono font-semibold text-[var(--admin-primary)]">
+                  {completedStepsCount} of {selectedGuide.checklist.length} completed
+                </span>
               </div>
-
-              <div>
-                <label className="block text-xs font-semibold text-[var(--admin-text-primary)] mb-1">
-                  Priority Urgency *
-                </label>
-                <select
-                  value={newTicketForm.priority}
-                  onChange={(e) =>
-                    setNewTicketForm((prev) => ({
-                      ...prev,
-                      priority: e.target.value as SupportTicketPriority,
-                    }))
-                  }
-                  className="w-full h-9 rounded-lg border border-[var(--admin-border-strong)] bg-[var(--admin-surface)] px-3 text-xs text-[var(--admin-text-primary)] focus:outline-none focus:ring-1 focus:ring-[var(--admin-primary)] cursor-pointer"
-                >
-                  <option value="urgent">Urgent (Checkout or payments blocked)</option>
-                  <option value="high">High (Order or dispatch delayed)</option>
-                  <option value="normal">Normal (Standard inquiry or guidance)</option>
-                  <option value="low">Low (Feature feedback or question)</option>
-                </select>
+              <div className="w-full h-2 rounded-full bg-[var(--admin-surface-2)] border border-[var(--admin-border)] overflow-hidden">
+                <div
+                  className="h-full bg-[var(--admin-primary)] transition-all duration-300 rounded-full"
+                  style={{
+                    width: `${(completedStepsCount / selectedGuide.checklist.length) * 100}%`,
+                  }}
+                />
               </div>
             </div>
 
-            <div>
-              <label className="block text-xs font-semibold text-[var(--admin-text-primary)] mb-1">
-                Associated Order or Reference Number (Optional)
-              </label>
-              <Input
-                placeholder="e.g. ORD-9842 or BNDL-3TEES"
-                value={newTicketForm.relatedOrderId}
-                onChange={(e) =>
-                  setNewTicketForm((prev) => ({ ...prev, relatedOrderId: e.target.value }))
-                }
-                className="font-mono text-xs"
-              />
+            {selectedGuide.prerequisites.length > 0 && (
+              <div className="space-y-2">
+                <span className="text-xs font-bold uppercase tracking-wider text-[var(--admin-text-primary)] block">
+                  Prerequisites
+                </span>
+                <div className="space-y-1.5">
+                  {selectedGuide.prerequisites.map((req, idx) => (
+                    <div
+                      key={idx}
+                      className="flex items-start gap-2 p-2.5 rounded-[8px] border border-[var(--admin-border)] bg-[var(--admin-surface)] text-[var(--admin-text-muted)]"
+                    >
+                      <span className="h-1.5 w-1.5 rounded-full bg-[var(--admin-primary)] shrink-0 mt-1.5" />
+                      <span className="leading-relaxed">{req}</span>
+                    </div>
+                  ))}
+                </div>
+              </div>
+            )}
+
+            {/* Step-by-Step Interactive Checklist */}
+            <div className="space-y-3">
+              <div className="flex items-center justify-between">
+                <span className="text-xs font-bold uppercase tracking-wider text-[var(--admin-text-primary)]">
+                  Step-by-Step Checklist (Click to mark done)
+                </span>
+              </div>
+              <div className="space-y-2">
+                {selectedGuide.checklist.map((step, idx) => {
+                  const isChecked = Boolean(checkedSteps[`${selectedGuide.id}-${idx}`]);
+                  return (
+                    <div
+                      key={idx}
+                      onClick={() => toggleStep(selectedGuide.id, idx)}
+                      className={cn(
+                        "flex items-start gap-3 p-3 rounded-[10px] border transition-colors cursor-pointer select-none",
+                        isChecked
+                          ? "bg-emerald-500/5 border-emerald-500/30 text-[var(--admin-text-muted)] line-through"
+                          : "bg-[var(--admin-surface)] border-[var(--admin-border)] hover:border-[var(--admin-border-strong)] text-[var(--admin-text-primary)]"
+                      )}
+                    >
+                      <button
+                        type="button"
+                        className={cn(
+                          "mt-0.5 shrink-0 transition-colors",
+                          isChecked ? "text-emerald-500" : "text-[var(--admin-text-muted)]"
+                        )}
+                        aria-label={isChecked ? "Mark incomplete" : "Mark complete"}
+                      >
+                        {isChecked ? <CheckSquare size={16} /> : <Square size={16} />}
+                      </button>
+                      <span className="leading-relaxed text-xs">{step}</span>
+                    </div>
+                  );
+                })}
+              </div>
             </div>
 
-            <div>
-              <label className="block text-xs font-semibold text-[var(--admin-text-primary)] mb-1">
-                Description of the Issue *
-              </label>
-              <textarea
-                required
-                rows={4}
-                placeholder="Describe what happened, relevant order numbers, or questions you have..."
-                value={newTicketForm.description}
-                onChange={(e) =>
-                  setNewTicketForm((prev) => ({ ...prev, description: e.target.value }))
-                }
-                className="w-full rounded-lg border border-[var(--admin-border-strong)] bg-[var(--admin-surface)] p-3 text-xs text-[var(--admin-text-primary)] focus:outline-none focus:ring-1 focus:ring-[var(--admin-primary)] font-sans"
-              />
+            <div className="p-4 rounded-[12px] border border-[var(--admin-border)] bg-[var(--admin-surface-2)] text-[var(--admin-text-primary)] space-y-1.5">
+              <span className="font-semibold block text-[var(--admin-primary)]">Pro Operator Tip:</span>
+              <p className="leading-relaxed text-xs text-[var(--admin-text-muted)]">{selectedGuide.proTip}</p>
             </div>
-          </form>
+          </div>
         </Drawer>
       )}
 
-      {/* ── 6. INSPECT TICKET CONVERSATION DRAWER ───────────────────────────── */}
+      {/* ── 5. SUPPORT TICKET INSPECTION DRAWER ──────────────────────────────── */}
       {selectedTicket && (
         <Drawer
           open={Boolean(selectedTicket)}
@@ -1504,7 +1795,7 @@ export default function HelpAndSupportPage() {
         >
           <div className="space-y-5">
             {/* Meta Strip */}
-            <div className="p-3.5 rounded-lg border border-[var(--admin-border)] bg-[var(--admin-surface-2)]/60 flex flex-wrap items-center justify-between gap-3 text-xs">
+            <div className="p-3.5 rounded-[10px] border border-[var(--admin-border)] bg-[var(--admin-surface-2)]/60 flex flex-wrap items-center justify-between gap-3 text-xs">
               <div className="flex items-center gap-3">
                 <span className="text-[var(--admin-text-muted)]">Status:</span>
                 <Badge variant={selectedTicket.status === "resolved" ? "success" : "warning"}>
@@ -1525,12 +1816,12 @@ export default function HelpAndSupportPage() {
                 Conversation History
               </span>
 
-              <div className="space-y-3 max-h-[350px] overflow-y-auto scrollbar-none [scrollbar-width:none] [-ms-overflow-style:none] [&::-webkit-scrollbar]:hidden pr-1">
+              <div className="space-y-3 max-h-[350px] overflow-y-auto scrollbar-none pr-1">
                 {selectedTicket.messages.map((msg) => (
                   <div
                     key={msg.id}
                     className={cn(
-                      "p-3.5 rounded-lg border text-xs space-y-1.5",
+                      "p-3.5 rounded-[10px] border text-xs space-y-1.5",
                       msg.sender === "support"
                         ? "border-[var(--admin-primary)]/30 bg-[var(--admin-info-soft)] text-[var(--admin-text-primary)]"
                         : "border-[var(--admin-border)] bg-[var(--admin-surface)] text-[var(--admin-text-primary)]"
@@ -1559,7 +1850,7 @@ export default function HelpAndSupportPage() {
                     placeholder="Type a follow-up reply for support..."
                     value={replyMessage}
                     onChange={(e) => setReplyMessage(e.target.value)}
-                    className="text-xs"
+                    className="text-xs h-9 bg-[var(--admin-surface)] rounded-[8px]"
                     onKeyDown={(e) => {
                       if (e.key === "Enter" && !e.shiftKey) {
                         e.preventDefault();
@@ -1571,7 +1862,7 @@ export default function HelpAndSupportPage() {
                     variant="primary"
                     size="sm"
                     onClick={() => handleSendReply(selectedTicket.id)}
-                    className="shrink-0 gap-1 text-xs cursor-pointer"
+                    className="shrink-0 gap-1 text-xs cursor-pointer shadow-sm"
                   >
                     <Send size={13} />
                     <span>Send</span>
@@ -1583,71 +1874,127 @@ export default function HelpAndSupportPage() {
         </Drawer>
       )}
 
-      {/* ── 7. VIEW STORE GUIDE DETAIL DRAWER ──────────────────────────────── */}
-      {selectedGuide && (
+      {/* ── 6. OPEN NEW SUPPORT TICKET DRAWER ───────────────────────────────── */}
+      {isCreateDrawerOpen && (
         <Drawer
-          open={Boolean(selectedGuide)}
-          onClose={() => setSelectedGuide(null)}
+          open={isCreateDrawerOpen}
+          onClose={() => setIsCreateDrawerOpen(false)}
           size="lg"
-          title={`${selectedGuide.code}: ${selectedGuide.title}`}
-          description={`Store Operational Guide • Category: ${selectedGuide.category}`}
+          title="Open Support Ticket"
+          description="Send an inquiry or issue report directly to the Veyro merchant support team."
           footer={
-            <Button
-              variant="primary"
-              size="sm"
-              onClick={() => setSelectedGuide(null)}
-              className="cursor-pointer"
-            >
-              Done Reading
-            </Button>
+            <div className="flex items-center justify-end gap-2 w-full">
+              <Button
+                variant="secondary"
+                size="sm"
+                onClick={() => setIsCreateDrawerOpen(false)}
+                className="cursor-pointer"
+              >
+                Cancel
+              </Button>
+              <Button
+                variant="primary"
+                size="sm"
+                onClick={handleCreateTicket}
+                className="cursor-pointer shadow-sm"
+              >
+                Submit Support Ticket
+              </Button>
+            </div>
           }
         >
-          <div className="space-y-5 text-xs text-[var(--admin-text-primary)]">
-            <div className="p-3.5 rounded-lg border border-[var(--admin-border)] bg-[var(--admin-surface-2)]/60 leading-relaxed text-[var(--admin-text-muted)]">
-              {selectedGuide.summary}
+          <form onSubmit={handleCreateTicket} className="space-y-5 text-sm">
+            <div>
+              <label className="block text-xs font-semibold text-[var(--admin-text-primary)] mb-1">
+                Ticket Subject *
+              </label>
+              <Input
+                required
+                placeholder="e.g. Courier dispatch stalled on order ORD-9921"
+                value={newTicketForm.subject}
+                onChange={(e) =>
+                  setNewTicketForm((prev) => ({ ...prev, subject: e.target.value }))
+                }
+                className="text-xs h-9 bg-[var(--admin-surface)] rounded-[8px]"
+              />
             </div>
 
-            {selectedGuide.prerequisites.length > 0 && (
-              <div className="space-y-2">
-                <span className="text-xs font-semibold uppercase tracking-wider text-[var(--admin-text-primary)] block">
-                  Prerequisites
-                </span>
-                <div className="space-y-1.5">
-                  {selectedGuide.prerequisites.map((req, idx) => (
-                    <div
-                      key={idx}
-                      className="flex items-start gap-2 p-2.5 rounded-lg border border-[var(--admin-border)] bg-[var(--admin-surface)] text-[var(--admin-text-muted)]"
-                    >
-                      <span className="h-1.5 w-1.5 rounded-full bg-[var(--admin-primary)] shrink-0 mt-1.5" />
-                      <span className="leading-relaxed">{req}</span>
-                    </div>
-                  ))}
-                </div>
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+              <div>
+                <label className="block text-xs font-semibold text-[var(--admin-text-primary)] mb-1">
+                  Store Topic Category *
+                </label>
+                <select
+                  value={newTicketForm.category}
+                  onChange={(e) =>
+                    setNewTicketForm((prev) => ({
+                      ...prev,
+                      category: e.target.value as SupportTicketCategory,
+                    }))
+                  }
+                  className="w-full rounded-[8px] border border-[var(--admin-border-strong)] bg-[var(--admin-surface)] p-2 text-xs text-[var(--admin-text-primary)] focus:outline-none focus:ring-1 focus:ring-[var(--admin-primary)] cursor-pointer"
+                >
+                  <option value="orders_shipping">Orders &amp; Logistics</option>
+                  <option value="discounts_bundles">Discounts &amp; Bundle Rules</option>
+                  <option value="storefront_sections">Custom Homepage Sections</option>
+                  <option value="payments_refunds">Payments &amp; Refunds</option>
+                  <option value="inventory_products">Inventory &amp; Products</option>
+                  <option value="admin_account">Admin &amp; Account</option>
+                </select>
               </div>
-            )}
 
-            <div className="space-y-3">
-              <span className="text-xs font-semibold uppercase tracking-wider text-[var(--admin-text-primary)] block">
-                Step-by-Step Checklist
-              </span>
-              <div className="space-y-2">
-                {selectedGuide.checklist.map((step, idx) => (
-                  <div
-                    key={idx}
-                    className="flex items-start gap-2.5 p-3 rounded-lg border border-[var(--admin-border)] bg-[var(--admin-surface)]"
-                  >
-                    <CheckCircle2 size={15} className="text-[var(--admin-primary)] shrink-0 mt-0.5" />
-                    <span className="leading-relaxed">{step}</span>
-                  </div>
-                ))}
+              <div>
+                <label className="block text-xs font-semibold text-[var(--admin-text-primary)] mb-1">
+                  Priority Level *
+                </label>
+                <select
+                  value={newTicketForm.priority}
+                  onChange={(e) =>
+                    setNewTicketForm((prev) => ({
+                      ...prev,
+                      priority: e.target.value as SupportTicketPriority,
+                    }))
+                  }
+                  className="w-full rounded-[8px] border border-[var(--admin-border-strong)] bg-[var(--admin-surface)] p-2 text-xs text-[var(--admin-text-primary)] focus:outline-none focus:ring-1 focus:ring-[var(--admin-primary)] cursor-pointer"
+                >
+                  <option value="normal">Normal (Routine Inquiry)</option>
+                  <option value="high">High (Impacting Orders)</option>
+                  <option value="urgent">Urgent (Checkout Disrupted)</option>
+                  <option value="low">Low (General Feedback)</option>
+                </select>
               </div>
             </div>
 
-            <div className="p-3.5 rounded-lg border border-[var(--admin-border)] bg-[var(--admin-surface-2)] text-[var(--admin-text-primary)] space-y-1">
-              <span className="font-semibold block text-[var(--admin-primary)]">Pro Operator Tip:</span>
-              <p className="leading-relaxed text-[11px] text-[var(--admin-text-muted)]">{selectedGuide.proTip}</p>
+            <div>
+              <label className="block text-xs font-semibold text-[var(--admin-text-primary)] mb-1">
+                Related Order ID (Optional)
+              </label>
+              <Input
+                placeholder="e.g. ORD-9821"
+                value={newTicketForm.relatedOrderId}
+                onChange={(e) =>
+                  setNewTicketForm((prev) => ({ ...prev, relatedOrderId: e.target.value }))
+                }
+                className="text-xs h-9 bg-[var(--admin-surface)] rounded-[8px] font-mono"
+              />
             </div>
-          </div>
+
+            <div>
+              <label className="block text-xs font-semibold text-[var(--admin-text-primary)] mb-1">
+                Description of the Issue *
+              </label>
+              <textarea
+                required
+                rows={4}
+                placeholder="Describe what happened, relevant order numbers, or questions you have..."
+                value={newTicketForm.description}
+                onChange={(e) =>
+                  setNewTicketForm((prev) => ({ ...prev, description: e.target.value }))
+                }
+                className="w-full rounded-[8px] border border-[var(--admin-border-strong)] bg-[var(--admin-surface)] p-3 text-xs text-[var(--admin-text-primary)] focus:outline-none focus:ring-1 focus:ring-[var(--admin-primary)] font-sans resize-none"
+              />
+            </div>
+          </form>
         </Drawer>
       )}
     </div>
