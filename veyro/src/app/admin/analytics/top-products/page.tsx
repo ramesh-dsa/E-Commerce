@@ -31,8 +31,6 @@ import type { Product } from "@/types";
 import {
   PageHeader,
   StatCard,
-  Toolbar,
-  Tabs,
   Badge,
   Button,
   IconButton,
@@ -509,6 +507,55 @@ export default function TopProductsPage() {
     return displayedProducts.slice(startIndex, startIndex + pageSize);
   }, [displayedProducts, currentPage, pageSize]);
 
+  // Category distribution counts across current timeframe
+  const categoryCounts = useMemo(() => {
+    const counts: Record<string, number> = {
+      ALL: rankedProducts.length,
+      Clothing: 0,
+      Footwear: 0,
+      Watches: 0,
+    };
+    rankedProducts.forEach((item) => {
+      if (item.product.category === "Clothing") counts.Clothing++;
+      else if (item.product.category === "Footwear") counts.Footwear++;
+      else if (
+        item.product.category === "Watches" ||
+        item.product.subcategory.toLowerCase().includes("watch")
+      ) {
+        counts.Watches++;
+      }
+    });
+    return counts;
+  }, [rankedProducts]);
+
+  // Stock health counts based on currently selected category
+  const stockCounts = useMemo(() => {
+    const inCategory = rankedProducts.filter((item) => {
+      if (categoryFilter === "ALL") return true;
+      if (categoryFilter === "Clothing") return item.product.category === "Clothing";
+      if (categoryFilter === "Footwear") return item.product.category === "Footwear";
+      if (categoryFilter === "Watches") {
+        return (
+          item.product.category === "Watches" ||
+          item.product.subcategory.toLowerCase().includes("watch")
+        );
+      }
+      return true;
+    });
+
+    let low = 0;
+    let healthy = 0;
+    inCategory.forEach((item) => {
+      if (item.stockStatus === "Low Stock" || item.stockStatus === "Critical") {
+        low++;
+      } else {
+        healthy++;
+      }
+    });
+
+    return { total: inCategory.length, low, healthy };
+  }, [rankedProducts, categoryFilter]);
+
   // Filter change handlers that automatically reset pagination
   const handleTimeframeChange = (val: TimeframeKey) => {
     setTimeframe(val);
@@ -607,9 +654,33 @@ export default function TopProductsPage() {
       <PageHeader
         eyebrow="Commercial Intelligence"
         title="Top Products & Merchandising Velocity"
-        subtitle="SKU-level performance rankings, realized gross margins, inventory depletion runway, and return friction intelligence."
+        subtitle={`SKU-level performance rankings, realized gross margins, inventory depletion runway, and return friction calculated against ${timeframeLabel} volumes.`}
         actions={
-          <div className="flex flex-wrap items-center gap-2">
+          <div className="flex flex-wrap items-center gap-2.5">
+            {/* Global Timeframe Selector */}
+            <div className="inline-flex items-center p-0.5 rounded-lg bg-[var(--admin-surface-2)] border border-[var(--admin-border)] gap-0.5">
+              {TIMEFRAME_TABS.map((tab) => {
+                const active = timeframe === tab.value;
+                return (
+                  <button
+                    key={tab.value}
+                    type="button"
+                    onClick={() => handleTimeframeChange(tab.value as TimeframeKey)}
+                    className={cn(
+                      "px-3 py-1.5 text-xs rounded-md font-medium transition-all cursor-pointer",
+                      active
+                        ? "bg-[var(--admin-surface)] text-[var(--admin-text-primary)] font-semibold shadow-xs"
+                        : "text-[var(--admin-text-muted)] hover:text-[var(--admin-text-primary)]"
+                    )}
+                  >
+                    {tab.label}
+                  </button>
+                );
+              })}
+            </div>
+
+            <div className="h-5 w-px bg-[var(--admin-border)] hidden sm:block" />
+
             <Button
               variant="secondary"
               size="sm"
@@ -632,34 +703,6 @@ export default function TopProductsPage() {
           </div>
         }
       />
-
-      {/* ── TIMEFRAME SELECTOR SEGMENTED PILL ───────────────────────────── */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-        <div className="inline-flex items-center p-1 rounded-xl bg-[var(--admin-surface-2)] border border-[var(--admin-border)] gap-1">
-          {TIMEFRAME_TABS.map((tab) => {
-            const active = timeframe === tab.value;
-            return (
-              <button
-                key={tab.value}
-                type="button"
-                onClick={() => handleTimeframeChange(tab.value as TimeframeKey)}
-                className={cn(
-                  "px-3.5 py-1.5 text-xs rounded-lg transition-all cursor-pointer font-medium",
-                  active
-                    ? "bg-[var(--admin-surface)] text-[var(--admin-text-primary)] font-semibold shadow-xs"
-                    : "text-[var(--admin-text-muted)] hover:text-[var(--admin-text-primary)]"
-                )}
-              >
-                {tab.label}
-              </button>
-            );
-          })}
-        </div>
-        <div className="flex items-center gap-2 text-xs text-[var(--admin-text-muted)]">
-          <Clock size={13} className="text-[var(--admin-text-faint)]" />
-          <span>Calculated against {timeframeLabel} order volumes</span>
-        </div>
-      </div>
 
       {/* ── STATCARDS ──────────────────────────────────────────────────── */}
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
@@ -720,69 +763,115 @@ export default function TopProductsPage() {
         />
       </div>
 
-      {/* ── TOOLBAR / FILTERS ─────────────────────────────────────────── */}
-      <div className="space-y-3">
-        <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-3">
-          {/* Category Tabs (Clean Segmented Pill) */}
-          <Tabs
-            items={CATEGORY_TABS}
-            value={categoryFilter}
-            onValueChange={(val) => handleCategoryChange(val as CategoryFilter)}
-            variant="segmented"
-            ariaLabel="Product Category Filter"
-          />
+      {/* ── RANKED MERCHANDISING TABLE WORKSTATION ──────────────────────── */}
+      <div className="overflow-hidden rounded-xl border border-[var(--admin-border)] bg-[var(--admin-surface)] shadow-xs">
+        {/* Card Top Strip: Category Tabs & Stock Health Filter */}
+        <div className="border-b border-[var(--admin-border)] px-4 sm:px-5 pt-3 pb-0 flex flex-col md:flex-row md:items-center justify-between gap-3 bg-[var(--admin-surface)]">
+          {/* Category Tabs */}
+          <div className="flex items-center gap-1 sm:gap-2 -mb-px overflow-x-auto scrollbar-none">
+            {CATEGORY_TABS.map((cat) => {
+              const active = categoryFilter === cat.value;
+              const count = categoryCounts[cat.value] ?? 0;
+              return (
+                <button
+                  key={cat.value}
+                  type="button"
+                  onClick={() => handleCategoryChange(cat.value as CategoryFilter)}
+                  className={cn(
+                    "pb-3 px-2 sm:px-3 text-xs font-medium transition-all border-b-2 cursor-pointer flex items-center gap-2 whitespace-nowrap",
+                    active
+                      ? "border-[var(--admin-text-primary)] text-[var(--admin-text-primary)] font-semibold"
+                      : "border-transparent text-[var(--admin-text-muted)] hover:text-[var(--admin-text-primary)] hover:border-[var(--admin-border)]"
+                  )}
+                >
+                  <span>{cat.label}</span>
+                  <span
+                    className={cn(
+                      "px-1.5 py-0.5 rounded-full text-[10px] tabular-nums font-mono",
+                      active
+                        ? "bg-[var(--admin-text-primary)]/10 text-[var(--admin-text-primary)]"
+                        : "bg-[var(--admin-surface-2)] text-[var(--admin-text-muted)]"
+                    )}
+                  >
+                    {count}
+                  </span>
+                </button>
+              );
+            })}
+          </div>
 
-          {/* Quick Filter Pill Buttons (Single Unified Segmented Pill Track) */}
-          <div className="inline-flex items-center p-1 rounded-xl bg-[var(--admin-surface-2)] border border-[var(--admin-border)] gap-1">
+          {/* Stock Health Segmented Filter */}
+          <div className="inline-flex items-center p-0.5 mb-2.5 rounded-lg bg-[var(--admin-surface-2)] border border-[var(--admin-border)] gap-0.5 shrink-0 self-start md:self-auto">
             <button
               type="button"
               onClick={() => handleStockHealthChange("ALL")}
               className={cn(
-                "px-3 py-1.5 text-xs rounded-lg transition-all cursor-pointer font-medium",
+                "px-2.5 py-1 text-xs rounded-md transition-all cursor-pointer font-medium",
                 stockHealthFilter === "ALL"
                   ? "bg-[var(--admin-surface)] text-[var(--admin-text-primary)] font-semibold shadow-xs"
                   : "text-[var(--admin-text-muted)] hover:text-[var(--admin-text-primary)]"
               )}
             >
-              All Stock ({rankedProducts.length})
+              All Stock ({stockCounts.total})
             </button>
             <button
               type="button"
               onClick={() => handleStockHealthChange("LOW_STOCK")}
               className={cn(
-                "inline-flex items-center gap-1.5 px-3 py-1.5 text-xs rounded-lg transition-all cursor-pointer font-medium",
+                "inline-flex items-center gap-1.5 px-2.5 py-1 text-xs rounded-md transition-all cursor-pointer font-medium",
                 stockHealthFilter === "LOW_STOCK"
                   ? "bg-[var(--admin-surface)] text-[var(--admin-text-primary)] font-semibold shadow-xs"
                   : "text-[var(--admin-text-muted)] hover:text-[var(--admin-text-primary)]"
               )}
             >
               <span className="w-1.5 h-1.5 rounded-full bg-amber-500 inline-block" />
-              <span>Stockout Alerts (&le;15d)</span>
+              <span>Stockout Alerts ({stockCounts.low})</span>
             </button>
             <button
               type="button"
               onClick={() => handleStockHealthChange("HEALTHY")}
               className={cn(
-                "inline-flex items-center gap-1.5 px-3 py-1.5 text-xs rounded-lg transition-all cursor-pointer font-medium",
+                "inline-flex items-center gap-1.5 px-2.5 py-1 text-xs rounded-md transition-all cursor-pointer font-medium",
                 stockHealthFilter === "HEALTHY"
                   ? "bg-[var(--admin-surface)] text-[var(--admin-text-primary)] font-semibold shadow-xs"
                   : "text-[var(--admin-text-muted)] hover:text-[var(--admin-text-primary)]"
               )}
             >
               <span className="w-1.5 h-1.5 rounded-full bg-emerald-500 inline-block" />
-              <span>Healthy Runway</span>
+              <span>Healthy Runway ({stockCounts.healthy})</span>
             </button>
           </div>
         </div>
 
-        {/* Search & Sort Bar */}
-        <Toolbar
-          actions={
-            <div className="flex items-center gap-2">
+        {/* Card Sub-Strip: Search, Sort & SKU Count */}
+        <div className="px-4 sm:px-5 py-2.5 bg-[var(--admin-surface-2)]/30 border-b border-[var(--admin-border)] flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+          {/* Search Input */}
+          <div className="relative w-full sm:max-w-xs">
+            <Search
+              size={14}
+              className="absolute left-3 top-1/2 -translate-y-1/2 text-[var(--admin-text-faint)] pointer-events-none"
+            />
+            <Input
+              placeholder="Filter by SKU or title..."
+              value={searchQuery}
+              onChange={(e) => handleSearchChange(e.target.value)}
+              className="pl-8 text-xs h-8 bg-[var(--admin-surface)]"
+            />
+          </div>
+
+          {/* Right: Showing Count & User Sort Selector */}
+          <div className="flex flex-wrap items-center gap-3 sm:ml-auto">
+            <span className="text-xs text-[var(--admin-text-muted)] tabular-nums hidden sm:inline">
+              Showing <span className="font-semibold text-[var(--admin-text-primary)]">{displayedProducts.length}</span> of {stockCounts.total} SKUs
+            </span>
+
+            <div className="h-4 w-px bg-[var(--admin-border)] hidden sm:block" />
+
+            <div className="flex items-center gap-1.5">
               <span className="text-[11px] font-medium uppercase tracking-wider text-[var(--admin-text-faint)]">
-                Sort By:
+                Sort:
               </span>
-              <div className="inline-flex items-center p-1 rounded-lg bg-[var(--admin-surface-2)] border border-[var(--admin-border)] gap-1">
+              <div className="inline-flex items-center p-0.5 rounded-lg bg-[var(--admin-surface-2)] border border-[var(--admin-border)] gap-0.5">
                 {(
                   [
                     { key: "revenue", label: "Revenue" },
@@ -807,37 +896,7 @@ export default function TopProductsPage() {
                 ))}
               </div>
             </div>
-          }
-        >
-          <div className="relative w-full max-w-sm">
-            <Search
-              size={14}
-              className="absolute left-3 top-1/2 -translate-y-1/2 text-[var(--admin-text-faint)]"
-            />
-            <Input
-              placeholder="Filter by SKU or title..."
-              value={searchQuery}
-              onChange={(e) => handleSearchChange(e.target.value)}
-              className="pl-8 text-xs h-8.5 bg-[var(--admin-surface)]"
-            />
           </div>
-        </Toolbar>
-      </div>
-
-      {/* ── RANKED MERCHANDISING TABLE ─────────────────────────────────── */}
-      <div className="overflow-hidden rounded-xl border border-[var(--admin-border)] bg-[var(--admin-surface)] shadow-xs">
-        <div className="px-5 py-3.5 border-b border-[var(--admin-border)] flex flex-col sm:flex-row sm:items-center justify-between gap-2">
-          <div className="flex items-center gap-2">
-            <h3 className="text-sm font-semibold text-[var(--admin-text-primary)]">
-              SKU Performance Leaderboard
-            </h3>
-            <span className="text-xs text-[var(--admin-text-muted)]">
-              ({displayedProducts.length} SKU{displayedProducts.length !== 1 ? "s" : ""})
-            </span>
-          </div>
-          <span className="text-[11px] font-mono text-[var(--admin-text-faint)]">
-            Window: {timeframeLabel}
-          </span>
         </div>
 
         <Table>
