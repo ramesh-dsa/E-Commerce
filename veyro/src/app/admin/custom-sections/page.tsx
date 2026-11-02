@@ -1476,31 +1476,81 @@ const FILTER_PRESETS: FilterPreset[] = [
   },
 ];
 
-// ── Filter Form Modal ────────────────────────────────────────────────────────
-function FilterFormModal({
-  filter,
+// ── Filter Manager Modal ─────────────────────────────────────────────────────
+function FilterManagerModal({
+  section,
+  initialFilterId,
   onSave,
   onClose,
 }: {
-  filter?: CustomSectionFilter;
-  onSave: (filter: Omit<CustomSectionFilter, "id"> & { id?: string }) => void;
+  section: CustomSection;
+  initialFilterId?: string;
+  onSave: (updatedFilters: CustomSectionFilter[]) => void;
   onClose: () => void;
 }) {
-  const [label, setLabel] = useState(filter?.label || "");
-  const [key, setKey] = useState(filter?.key || "");
-  const [hasManualKey, setHasManualKey] = useState(Boolean(filter?.key));
-  const [type, setType] = useState<CustomSectionFilter["type"]>(filter?.type || "checkbox");
-  const [optionsList, setOptionsList] = useState<string[]>(filter?.options ? [...filter.options] : []);
+  // Initialize local filters array from section.filters
+  const [filters, setFilters] = useState<CustomSectionFilter[]>(() => {
+    if (section.filters && section.filters.length > 0) {
+      return section.filters.map((f) => ({
+        ...f,
+        options: [...f.options],
+      }));
+    }
+    // If section has no filters, initialize with one empty filter ready to edit
+    return [
+      {
+        id: `filter_${Date.now()}_${Math.random().toString(36).substring(2, 7)}`,
+        label: "",
+        key: "",
+        type: "checkbox",
+        options: [],
+      },
+    ];
+  });
+
+  const [activeFilterId, setActiveFilterId] = useState<string>(() => {
+    if (initialFilterId && section.filters.some((f) => f.id === initialFilterId)) {
+      return initialFilterId;
+    }
+    if (section.filters && section.filters.length > 0) {
+      return section.filters[0].id;
+    }
+    return "";
+  });
+
+  // Ensure activeFilterId is valid
+  useEffect(() => {
+    if (filters.length > 0 && (!activeFilterId || !filters.some((f) => f.id === activeFilterId))) {
+      setActiveFilterId(filters[0].id);
+    }
+  }, [filters, activeFilterId]);
+
+  const [hasManualKey, setHasManualKey] = useState<Record<string, boolean>>({});
   const [newOptionInput, setNewOptionInput] = useState("");
   const [inputMode, setInputMode] = useState<"builder" | "bulk">("builder");
-  const [bulkText, setBulkText] = useState(filter?.options?.join("\n") || "");
-  const [previewSelected, setPreviewSelected] = useState<string[]>(
-    filter?.options && filter.options.length > 0 ? [filter.options[0]] : []
-  );
-  const [previewExpanded, setPreviewExpanded] = useState(true);
+  const [bulkText, setBulkText] = useState("");
   const [error, setError] = useState("");
+
+  // Storefront preview state: simulated shopper selected options for each filter key
+  const [previewSelected, setPreviewSelected] = useState<Record<string, string[]>>({});
+  const [previewExpanded, setPreviewExpanded] = useState<Record<string, boolean>>({});
+
   const backdropPointerDownRef = useRef(false);
   const optionInputRef = useRef<HTMLInputElement>(null);
+
+  // Active filter reference
+  const activeFilter = filters.find((f) => f.id === activeFilterId) || null;
+
+  // Sync bulk text when activeFilter changes or inputMode switches to bulk
+  useEffect(() => {
+    if (activeFilter) {
+      setBulkText(activeFilter.options.join("\n"));
+    } else {
+      setBulkText("");
+    }
+    setNewOptionInput("");
+    setError("");
+  }, [activeFilterId]);
 
   // Keyboard escape listener
   useEffect(() => {
@@ -1511,123 +1561,237 @@ function FilterFormModal({
     return () => window.removeEventListener("keydown", handleKeyDown);
   }, [onClose]);
 
-  const handleLabelChange = (newLabel: string) => {
-    setLabel(newLabel);
+  // Add a brand new empty filter topic
+  const handleAddNewFilter = () => {
+    const newId = `filter_${Date.now()}_${Math.random().toString(36).substring(2, 7)}`;
+    const newFilter: CustomSectionFilter = {
+      id: newId,
+      label: "",
+      key: "",
+      type: "checkbox",
+      options: [],
+    };
+    setFilters((prev) => [...prev, newFilter]);
+    setActiveFilterId(newId);
     setError("");
-    if (!hasManualKey) {
+    setTimeout(() => {
+      const input = document.getElementById("active-filter-label-input");
+      if (input) input.focus();
+    }, 50);
+  };
+
+  // Add from starter template (1-click setup)
+  const handleApplyPreset = (preset: FilterPreset) => {
+    // If the active filter is currently empty (no label, no key, no options), populate it
+    if (activeFilter && !activeFilter.label.trim() && activeFilter.options.length === 0) {
+      const updatedFilters = filters.map((f) =>
+        f.id === activeFilter.id
+          ? {
+              ...f,
+              label: preset.label,
+              key: preset.key,
+              type: preset.type,
+              options: [...preset.options],
+            }
+          : f
+      );
+      setFilters(updatedFilters);
+      setBulkText(preset.options.join("\n"));
+      setHasManualKey((prev) => ({ ...prev, [activeFilter.id]: true }));
+      setError("");
+      return;
+    }
+
+    // Check if a filter with this key already exists
+    const existing = filters.find((f) => f.key.toLowerCase() === preset.key.toLowerCase());
+    if (existing) {
+      setActiveFilterId(existing.id);
+      setError("");
+      return;
+    }
+
+    // Otherwise append new filter group from template
+    const newId = `filter_${Date.now()}_${Math.random().toString(36).substring(2, 7)}`;
+    const newFilter: CustomSectionFilter = {
+      id: newId,
+      label: preset.label,
+      key: preset.key,
+      type: preset.type,
+      options: [...preset.options],
+    };
+    setFilters((prev) => [...prev, newFilter]);
+    setActiveFilterId(newId);
+    setBulkText(preset.options.join("\n"));
+    setHasManualKey((prev) => ({ ...prev, [newId]: true }));
+    setError("");
+  };
+
+  // Remove a filter topic
+  const handleRemoveFilter = (filterId: string) => {
+    const nextFilters = filters.filter((f) => f.id !== filterId);
+    setFilters(nextFilters);
+    if (activeFilterId === filterId) {
+      setActiveFilterId(nextFilters.length > 0 ? nextFilters[0].id : "");
+    }
+  };
+
+  // Reorder filter topics
+  const handleMoveFilter = (fromIndex: number, toIndex: number) => {
+    if (toIndex < 0 || toIndex >= filters.length) return;
+    const updated = [...filters];
+    const [moved] = updated.splice(fromIndex, 1);
+    updated.splice(toIndex, 0, moved);
+    setFilters(updated);
+  };
+
+  // Update active filter fields
+  const updateActiveFilter = (updates: Partial<CustomSectionFilter>) => {
+    if (!activeFilterId) return;
+    setFilters((prev) =>
+      prev.map((f) => (f.id === activeFilterId ? { ...f, ...updates } : f))
+    );
+  };
+
+  const handleLabelChange = (newLabel: string) => {
+    if (!activeFilter) return;
+    setError("");
+    const isManual = hasManualKey[activeFilter.id];
+    if (!isManual) {
       const slug = newLabel
         .toLowerCase()
         .trim()
         .replace(/[^a-z0-9]+/g, "_")
         .replace(/^_+|_+$/g, "");
-      setKey(slug);
+      updateActiveFilter({ label: newLabel, key: slug });
+    } else {
+      updateActiveFilter({ label: newLabel });
     }
   };
 
   const handleKeyChange = (newKey: string) => {
-    setKey(newKey.toLowerCase().replace(/\s+/g, "_"));
-    setHasManualKey(true);
+    if (!activeFilter) return;
     setError("");
+    setHasManualKey((prev) => ({ ...prev, [activeFilter.id]: true }));
+    updateActiveFilter({ key: newKey.toLowerCase().replace(/\s+/g, "_") });
   };
 
-  const applyPreset = (preset: FilterPreset) => {
-    setLabel(preset.label);
-    setKey(preset.key);
-    setHasManualKey(true);
-    setType(preset.type);
-    setOptionsList([...preset.options]);
-    setBulkText(preset.options.join("\n"));
-    setPreviewSelected([preset.options[0]]);
-    setError("");
-  };
-
-  const addOption = () => {
+  // Sub-options management for active filter
+  const handleAddOption = () => {
+    if (!activeFilter) return;
     const trimmed = newOptionInput.trim();
     if (!trimmed) return;
-    if (optionsList.some((opt) => opt.toLowerCase() === trimmed.toLowerCase())) {
-      setError(`Option "${trimmed}" is already in the list.`);
+    if (activeFilter.options.some((opt) => opt.toLowerCase() === trimmed.toLowerCase())) {
+      setError(`Option "${trimmed}" is already in this filter group.`);
       return;
     }
-    const updated = [...optionsList, trimmed];
-    setOptionsList(updated);
+    const updated = [...activeFilter.options, trimmed];
+    updateActiveFilter({ options: updated });
     setBulkText(updated.join("\n"));
-    if (previewSelected.length === 0) {
-      setPreviewSelected([trimmed]);
-    }
     setNewOptionInput("");
     setError("");
     optionInputRef.current?.focus();
   };
 
-  const removeOption = (indexToRemove: number) => {
-    const removedItem = optionsList[indexToRemove];
-    const updated = optionsList.filter((_, idx) => idx !== indexToRemove);
-    setOptionsList(updated);
+  const handleRemoveOption = (indexToRemove: number) => {
+    if (!activeFilter) return;
+    const updated = activeFilter.options.filter((_, idx) => idx !== indexToRemove);
+    updateActiveFilter({ options: updated });
     setBulkText(updated.join("\n"));
-    setPreviewSelected((prev) => prev.filter((p) => p !== removedItem));
   };
 
-  const moveOption = (fromIndex: number, toIndex: number) => {
-    if (toIndex < 0 || toIndex >= optionsList.length) return;
-    const updated = [...optionsList];
+  const handleMoveOption = (fromIndex: number, toIndex: number) => {
+    if (!activeFilter) return;
+    if (toIndex < 0 || toIndex >= activeFilter.options.length) return;
+    const updated = [...activeFilter.options];
     const [moved] = updated.splice(fromIndex, 1);
     updated.splice(toIndex, 0, moved);
-    setOptionsList(updated);
+    updateActiveFilter({ options: updated });
     setBulkText(updated.join("\n"));
   };
 
-  const clearAllOptions = () => {
-    setOptionsList([]);
+  const handleClearAllOptions = () => {
+    if (!activeFilter) return;
+    updateActiveFilter({ options: [] });
     setBulkText("");
-    setPreviewSelected([]);
   };
 
   const handleBulkChange = (text: string) => {
     setBulkText(text);
+    if (!activeFilter) return;
     const parsed = text
       .split("\n")
       .map((s) => s.trim())
       .filter(Boolean);
-    setOptionsList(parsed);
+    updateActiveFilter({ options: parsed });
     setError("");
   };
 
-  const togglePreviewOption = (option: string) => {
-    if (type === "radio") {
-      setPreviewSelected([option]);
-    } else {
-      setPreviewSelected((prev) =>
-        prev.includes(option) ? prev.filter((o) => o !== option) : [...prev, option]
-      );
-    }
+  // Preview interactions
+  const handleTogglePreviewOption = (filterKey: string, option: string, filterType: "checkbox" | "radio" | "range") => {
+    setPreviewSelected((prev) => {
+      const current = prev[filterKey] || [];
+      if (filterType === "radio") {
+        return {
+          ...prev,
+          [filterKey]: current.includes(option) ? [] : [option],
+        };
+      }
+      return {
+        ...prev,
+        [filterKey]: current.includes(option)
+          ? current.filter((o) => o !== option)
+          : [...current, option],
+      };
+    });
   };
 
-  const handleSubmit = () => {
-    if (!label.trim()) {
-      setError("Filter label (Main Topic) is required.");
-      return;
-    }
-    if (!key.trim()) {
-      setError("Filter key (attribute key) is required.");
-      return;
-    }
-    if (optionsList.length < 1) {
-      setError("Please add at least one sub-option / choice.");
+  const toggleAccordion = (filterId: string) => {
+    setPreviewExpanded((prev) => ({
+      ...prev,
+      [filterId]: prev[filterId] === undefined ? false : !prev[filterId],
+    }));
+  };
+
+  // Validation & Save
+  const handleSaveAll = () => {
+    if (filters.length === 0) {
+      setError("Please add at least one filter group before saving.");
       return;
     }
 
-    onSave({
-      id: filter?.id,
-      label: label.trim(),
-      key: key.trim().toLowerCase().replace(/\s+/g, "_"),
-      type,
-      options: optionsList,
-    });
+    for (let i = 0; i < filters.length; i++) {
+      const f = filters[i];
+      if (!f.label.trim()) {
+        setActiveFilterId(f.id);
+        setError(`Filter topic #${i + 1} has an empty label. Please specify a title.`);
+        return;
+      }
+      if (!f.key.trim()) {
+        setActiveFilterId(f.id);
+        setError(`Filter "${f.label}" has an empty attribute key.`);
+        return;
+      }
+      if (f.options.length === 0) {
+        setActiveFilterId(f.id);
+        setError(`Filter "${f.label}" has no sub-options. Please add at least one choice.`);
+        return;
+      }
+    }
+
+    // Check for duplicate keys
+    const keys = filters.map((f) => f.key.trim().toLowerCase());
+    const duplicateKey = keys.find((k, index) => keys.indexOf(k) !== index);
+    if (duplicateKey) {
+      setError(`Duplicate filter key "${duplicateKey}" found. Each filter must have a unique key.`);
+      return;
+    }
+
+    onSave(filters);
   };
 
   return (
     <div
-      className="fixed inset-0 z-[200] flex items-center justify-center admin-scrim p-3 sm:p-5"
+      className="fixed inset-0 z-[200] flex items-center justify-center bg-black/75 backdrop-blur-md p-3 sm:p-5"
       onPointerDown={(e) => {
         backdropPointerDownRef.current = e.target === e.currentTarget;
       }}
@@ -1639,489 +1803,666 @@ function FilterFormModal({
       }}
       role="dialog"
       aria-modal="true"
-      aria-labelledby="filter-modal-heading"
+      aria-labelledby="filter-manager-heading"
     >
       <div
-        className="relative w-full max-w-4xl max-h-[92vh] flex flex-col bg-[var(--admin-elevated)] border border-[var(--admin-border-strong)] rounded-[14px] shadow-[0_24px_80px_rgba(0,0,0,0.24)] overflow-hidden"
+        className="relative w-full max-w-6xl max-h-[92vh] flex flex-col bg-[var(--admin-surface)] border border-[var(--admin-border-strong)] rounded-[16px] shadow-2xl overflow-hidden"
         onPointerDown={(e) => e.stopPropagation()}
         onClick={(e) => e.stopPropagation()}
       >
         {/* Sticky Header */}
-        <div className="sticky top-0 z-20 flex items-center justify-between px-5 py-4 border-b border-[var(--admin-border)] bg-[var(--admin-elevated)]">
+        <div className="flex items-center justify-between px-5 sm:px-6 py-4 border-b border-[var(--admin-border)] bg-[var(--admin-surface)]">
           <div className="flex items-center gap-3">
             <div className="p-2 bg-[var(--admin-surface-2)] border border-[var(--admin-border)] rounded-[8px] text-[var(--admin-text-primary)]">
               <SlidersHorizontal size={18} />
             </div>
             <div>
-              <h3 id="filter-modal-heading" className="text-base font-heading font-bold text-[var(--admin-text-primary)]">
-                {filter ? "Edit Filter Group" : "Create Filter Group"}
+              <h3 id="filter-manager-heading" className="text-base font-heading font-bold text-[var(--admin-text-primary)]">
+                Catalog Filter Manager
               </h3>
               <p className="text-xs text-[var(--admin-text-muted)]">
-                Define the main category topic and its selectable sub-options for storefront shoppers
+                Configure all shopper filter topics and sub-options for &ldquo;{section.name}&rdquo;
               </p>
             </div>
           </div>
           <button
             onClick={onClose}
             className="p-1.5 hover:bg-[var(--admin-surface-hover)] text-[var(--admin-text-muted)] hover:text-[var(--admin-text-primary)] rounded-[6px] transition-colors cursor-pointer"
-            aria-label="Close modal"
+            aria-label="Close filter manager"
           >
             <X size={18} />
           </button>
         </div>
 
-        {/* Scrollable Content */}
-        <div className="p-5 sm:p-6 overflow-y-auto admin-scroll space-y-6 flex-1">
-          {error && (
-            <div
-              className="flex items-center gap-2 p-3 bg-[var(--admin-danger)]/15 border border-[var(--admin-danger)]/30 rounded-[10px] text-xs text-[var(--admin-danger)] font-medium"
-              role="alert"
-            >
-              <AlertCircle size={15} className="shrink-0" />
-              <span>{error}</span>
-            </div>
-          )}
-
-          {/* Quick Starter Presets Bar */}
-          <div className="bg-[var(--admin-surface)] border border-[var(--admin-border)] rounded-[10px] p-3.5 space-y-2">
-            <div className="flex items-center justify-between flex-wrap gap-2">
-              <span className="text-[11px] font-semibold uppercase tracking-wider text-[var(--admin-text-muted)] flex items-center gap-1.5">
-                <Sparkles size={13} className="text-[var(--admin-primary)]" />
-                Quick Starter Templates (1-Click Setup)
-              </span>
-              <span className="text-[11px] text-[var(--admin-text-muted)]">Click any template to auto-populate</span>
-            </div>
-            <div className="flex flex-wrap gap-2">
-              {FILTER_PRESETS.map((preset) => {
-                const isMatch = label.toLowerCase() === preset.label.toLowerCase() && key === preset.key;
-                return (
-                  <button
-                    key={preset.id}
-                    type="button"
-                    onClick={() => applyPreset(preset)}
-                    className={`flex items-center gap-1.5 px-3 py-1.5 rounded-[8px] text-xs font-medium border transition-colors cursor-pointer ${
-                      isMatch
-                        ? "bg-[var(--admin-primary)] text-[var(--admin-on-primary)] border-[var(--admin-primary)] shadow-sm"
-                        : "bg-[var(--admin-surface-2)] hover:bg-[var(--admin-surface-hover)] border-[var(--admin-border-strong)] text-[var(--admin-text-primary)]"
+        {/* Quick Starter Templates Bar */}
+        <div className="px-5 sm:px-6 py-3 border-b border-[var(--admin-border)] bg-[var(--admin-surface-2)]/40 flex items-center justify-between flex-wrap gap-2.5">
+          <div className="flex items-center gap-2">
+            <Sparkles size={14} className="text-[var(--admin-primary)] shrink-0" />
+            <span className="text-xs font-semibold text-[var(--admin-text-primary)]">
+              Quick Starter Templates
+            </span>
+            <span className="text-[11px] text-[var(--admin-text-muted)] hidden sm:inline">
+              (Click any template to auto-populate or add a new topic)
+            </span>
+          </div>
+          <div className="flex flex-wrap items-center gap-2">
+            {FILTER_PRESETS.map((preset) => {
+              const isPresent = filters.some((f) => f.key.toLowerCase() === preset.key.toLowerCase());
+              const isActive = activeFilter?.key.toLowerCase() === preset.key.toLowerCase();
+              return (
+                <button
+                  key={preset.id}
+                  type="button"
+                  onClick={() => handleApplyPreset(preset)}
+                  className={`flex items-center gap-1.5 px-3 py-1.5 rounded-[8px] text-xs font-medium border transition-colors cursor-pointer ${
+                    isActive
+                      ? "bg-[var(--admin-primary)] text-[var(--admin-on-primary)] border-[var(--admin-primary)] shadow-sm"
+                      : isPresent
+                      ? "bg-[var(--admin-surface-2)] border-[var(--admin-border-strong)] text-[var(--admin-text-primary)] font-semibold"
+                      : "bg-[var(--admin-surface)] hover:bg-[var(--admin-surface-hover)] border-[var(--admin-border)] text-[var(--admin-text-muted)] hover:text-[var(--admin-text-primary)]"
+                  }`}
+                >
+                  <span>{preset.name}</span>
+                  <span
+                    className={`text-[11px] px-1.5 py-0.5 rounded font-mono ${
+                      isActive
+                        ? "bg-white/20 text-white"
+                        : "bg-[var(--admin-surface-2)] text-[var(--admin-text-muted)] border border-[var(--admin-border)]"
                     }`}
                   >
-                    <span>{preset.name}</span>
-                    <span
-                      className={`text-[10px] px-1.5 py-0.5 rounded font-mono ${
-                        isMatch
-                          ? "bg-white/20 text-white"
-                          : "bg-[var(--admin-surface)] text-[var(--admin-text-muted)] border border-[var(--admin-border)]"
+                    {preset.options.length}
+                  </span>
+                </button>
+              );
+            })}
+          </div>
+        </div>
+
+        {/* Error Banner */}
+        {error && (
+          <div
+            className="mx-5 sm:mx-6 mt-3 flex items-center gap-2 p-3 bg-[var(--admin-danger)]/15 border border-[var(--admin-danger)]/30 rounded-[10px] text-xs text-[var(--admin-danger)] font-medium"
+            role="alert"
+          >
+            <AlertCircle size={15} className="shrink-0" />
+            <span>{error}</span>
+          </div>
+        )}
+
+        {/* 3-Column Workspace */}
+        <div className="flex-1 overflow-hidden grid grid-cols-1 lg:grid-cols-12 min-h-[460px]">
+          {/* Column 1: Filter Topics List (3 cols) */}
+          <div className="lg:col-span-3 border-r border-[var(--admin-border)] flex flex-col bg-[var(--admin-surface)]">
+            <div className="p-3.5 border-b border-[var(--admin-border)] flex items-center justify-between">
+              <div className="flex items-center gap-1.5">
+                <span className="text-xs font-bold uppercase tracking-wider text-[var(--admin-text-primary)]">
+                  Filter Topics
+                </span>
+                <span className="text-xs font-mono text-[var(--admin-text-muted)]">
+                  ({filters.length})
+                </span>
+              </div>
+              <button
+                type="button"
+                onClick={handleAddNewFilter}
+                className="flex items-center gap-1 text-xs font-semibold text-[var(--admin-primary)] hover:underline cursor-pointer"
+              >
+                <Plus size={13} />
+                Add
+              </button>
+            </div>
+
+            {/* Scrollable list */}
+            <div className="flex-1 overflow-y-auto admin-scroll p-2.5 space-y-1.5">
+              {filters.length === 0 ? (
+                <div className="p-4 text-center text-xs text-[var(--admin-text-muted)]">
+                  No filter topics yet. Click &quot;Add Topic&quot; or choose a template above.
+                </div>
+              ) : (
+                filters.map((f, idx) => {
+                  const isActive = f.id === activeFilterId;
+                  return (
+                    <div
+                      key={f.id}
+                      onClick={() => {
+                        setActiveFilterId(f.id);
+                        setError("");
+                      }}
+                      className={`group relative flex items-center justify-between p-2.5 rounded-[10px] border transition-colors cursor-pointer ${
+                        isActive
+                          ? "bg-[var(--admin-surface-2)] border-[var(--admin-border-strong)] text-[var(--admin-text-primary)]"
+                          : "bg-transparent hover:bg-[var(--admin-surface-hover)] border-transparent text-[var(--admin-text-muted)] hover:text-[var(--admin-text-primary)]"
                       }`}
                     >
-                      {preset.options.length} options
-                    </span>
-                  </button>
-                );
-              })}
+                      <div className="flex items-center gap-2.5 min-w-0 flex-1">
+                        <span className="text-[10px] font-mono text-[var(--admin-text-muted)] bg-[var(--admin-surface-2)] px-1.5 py-0.5 rounded border border-[var(--admin-border)] shrink-0">
+                          #{idx + 1}
+                        </span>
+                        <div className="min-w-0 flex-1">
+                          <p className={`text-xs truncate ${isActive ? "font-bold text-[var(--admin-text-primary)]" : "font-medium"}`}>
+                            {f.label.trim() ? f.label : <span className="italic text-[var(--admin-text-muted)]">Untitled Topic</span>}
+                          </p>
+                          <p className="text-[10px] font-mono text-[var(--admin-text-muted)] truncate">
+                            {f.key ? `key: ${f.key}` : "no key set"} &bull; {f.options.length} choices
+                          </p>
+                        </div>
+                      </div>
+
+                      {/* Item Actions */}
+                      <div className="flex items-center gap-1 shrink-0 ml-2" onClick={(e) => e.stopPropagation()}>
+                        <button
+                          type="button"
+                          onClick={() => handleMoveFilter(idx, idx - 1)}
+                          disabled={idx === 0}
+                          className="p-1 text-[var(--admin-text-muted)] hover:text-[var(--admin-text-primary)] disabled:opacity-20 disabled:pointer-events-none rounded hover:bg-[var(--admin-surface)] transition-colors cursor-pointer"
+                          aria-label={`Move topic ${f.label || idx + 1} up`}
+                        >
+                          <ChevronUp size={12} />
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => handleMoveFilter(idx, idx + 1)}
+                          disabled={idx === filters.length - 1}
+                          className="p-1 text-[var(--admin-text-muted)] hover:text-[var(--admin-text-primary)] disabled:opacity-20 disabled:pointer-events-none rounded hover:bg-[var(--admin-surface)] transition-colors cursor-pointer"
+                          aria-label={`Move topic ${f.label || idx + 1} down`}
+                        >
+                          <ChevronDown size={12} />
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => handleRemoveFilter(f.id)}
+                          className="p-1 text-[var(--admin-text-muted)] hover:text-[var(--admin-danger)] hover:bg-[var(--admin-danger)]/15 rounded transition-colors cursor-pointer ml-0.5"
+                          aria-label={`Delete topic ${f.label || idx + 1}`}
+                        >
+                          <Trash2 size={12} />
+                        </button>
+                      </div>
+                    </div>
+                  );
+                })
+              )}
+            </div>
+
+            {/* Bottom Add button */}
+            <div className="p-3 border-t border-[var(--admin-border)]">
+              <button
+                type="button"
+                onClick={handleAddNewFilter}
+                className="w-full flex items-center justify-center gap-1.5 py-2 px-3 bg-[var(--admin-surface-2)] hover:bg-[var(--admin-surface-hover)] border border-[var(--admin-border-strong)] rounded-[8px] text-xs font-semibold text-[var(--admin-text-primary)] transition-colors cursor-pointer"
+              >
+                <Plus size={14} />
+                Add New Filter Group
+              </button>
             </div>
           </div>
 
-          {/* 2-Column Grid */}
-          <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
-            {/* Left Column: Topic & Sub-Options Configuration (7 cols) */}
-            <div className="lg:col-span-7 space-y-5">
-              {/* Step 1: Main Category Topic */}
-              <div className="bg-[var(--admin-surface)] border border-[var(--admin-border)] rounded-[12px] p-4.5 space-y-4">
-                <div className="flex items-center justify-between border-b border-[var(--admin-border)] pb-3">
-                  <div className="flex items-center gap-2">
-                    <span className="w-5 h-5 rounded-full bg-[var(--admin-primary)] text-[var(--admin-on-primary)] text-[11px] font-bold flex items-center justify-center">
-                      1
-                    </span>
+          {/* Column 2: Active Topic Configuration (5 cols) */}
+          <div className="lg:col-span-5 border-r border-[var(--admin-border)] flex flex-col overflow-y-auto admin-scroll p-5 space-y-5 bg-[var(--admin-surface)]">
+            {activeFilter ? (
+              <>
+                {/* Topic Metadata */}
+                <div className="space-y-4">
+                  <div className="border-b border-[var(--admin-border)] pb-2.5">
                     <h4 className="text-xs font-bold uppercase tracking-wider text-[var(--admin-text-primary)]">
-                      Main Filter Topic
+                      Topic Configuration
                     </h4>
-                  </div>
-                  <span className="text-[11px] text-[var(--admin-text-muted)]">Category title in sidebar</span>
-                </div>
-
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
-                  <div>
-                    <label className="block text-xs font-semibold text-[var(--admin-text-primary)] mb-1.5">
-                      Filter Label <span className="text-[var(--admin-danger)]">*</span>
-                    </label>
-                    <input
-                      type="text"
-                      value={label}
-                      onChange={(e) => handleLabelChange(e.target.value)}
-                      placeholder="e.g. Price Range, Color, Size"
-                      className="w-full px-3 py-2 bg-[var(--admin-surface-2)] border border-[var(--admin-border-strong)] rounded-[8px] text-xs text-[var(--admin-text-primary)] placeholder-[var(--admin-text-muted)] focus:outline-none focus:border-[var(--admin-primary)] transition-colors"
-                    />
-                    <p className="text-[10px] text-[var(--admin-text-muted)] mt-1">Display title shown to buyers</p>
+                    <p className="text-[11px] text-[var(--admin-text-muted)] mt-0.5">
+                      Define the category title shown in the catalog sidebar and product attribute key
+                    </p>
                   </div>
 
-                  <div>
-                    <label className="block text-xs font-semibold text-[var(--admin-text-primary)] mb-1.5">
-                      Filter Key <span className="text-[var(--admin-danger)]">*</span>
-                    </label>
-                    <input
-                      type="text"
-                      value={key}
-                      onChange={(e) => handleKeyChange(e.target.value)}
-                      placeholder="e.g. price, color, size"
-                      className="w-full px-3 py-2 bg-[var(--admin-surface-2)] border border-[var(--admin-border-strong)] rounded-[8px] text-xs font-mono text-[var(--admin-text-primary)] placeholder-[var(--admin-text-muted)] focus:outline-none focus:border-[var(--admin-primary)] transition-colors"
-                    />
-                    <p className="text-[10px] text-[var(--admin-text-muted)] mt-1">Tag key used for product matching</p>
-                  </div>
-                </div>
-
-                {/* Filter Type Toggle */}
-                <div>
-                  <label className="block text-xs font-semibold text-[var(--admin-text-primary)] mb-1.5">
-                    Selection Mode (Filter Type)
-                  </label>
-                  <div className="grid grid-cols-2 gap-2">
-                    <button
-                      type="button"
-                      onClick={() => setType("checkbox")}
-                      className={`flex items-start gap-2.5 p-2.5 rounded-[8px] border text-left transition-colors cursor-pointer ${
-                        type === "checkbox"
-                          ? "bg-[var(--admin-surface-2)] border-[var(--admin-primary)] text-[var(--admin-text-primary)]"
-                          : "bg-[var(--admin-surface-2)]/50 border-[var(--admin-border-strong)] text-[var(--admin-text-muted)] hover:text-[var(--admin-text-primary)]"
-                      }`}
-                    >
-                      <CheckSquare
-                        size={16}
-                        className={`mt-0.5 shrink-0 ${
-                          type === "checkbox" ? "text-[var(--admin-primary)]" : "text-[var(--admin-text-muted)]"
-                        }`}
-                      />
-                      <div>
-                        <p className="text-xs font-semibold text-[var(--admin-text-primary)]">Checkbox</p>
-                        <p className="text-[10px] text-[var(--admin-text-muted)] leading-tight mt-0.5">
-                          Multi-select (shoppers can pick several options)
-                        </p>
-                      </div>
-                    </button>
-
-                    <button
-                      type="button"
-                      onClick={() => setType("radio")}
-                      className={`flex items-start gap-2.5 p-2.5 rounded-[8px] border text-left transition-colors cursor-pointer ${
-                        type === "radio"
-                          ? "bg-[var(--admin-surface-2)] border-[var(--admin-primary)] text-[var(--admin-text-primary)]"
-                          : "bg-[var(--admin-surface-2)]/50 border-[var(--admin-border-strong)] text-[var(--admin-text-muted)] hover:text-[var(--admin-text-primary)]"
-                      }`}
-                    >
-                      <CircleDot
-                        size={16}
-                        className={`mt-0.5 shrink-0 ${
-                          type === "radio" ? "text-[var(--admin-primary)]" : "text-[var(--admin-text-muted)]"
-                        }`}
-                      />
-                      <div>
-                        <p className="text-xs font-semibold text-[var(--admin-text-primary)]">Radio</p>
-                        <p className="text-[10px] text-[var(--admin-text-muted)] leading-tight mt-0.5">
-                          Single-select (shoppers pick one option, e.g. price)
-                        </p>
-                      </div>
-                    </button>
-                  </div>
-                </div>
-              </div>
-
-              {/* Step 2: Sub-Options / Choices Builder */}
-              <div className="bg-[var(--admin-surface)] border border-[var(--admin-border)] rounded-[12px] p-4.5 space-y-4">
-                <div className="flex items-center justify-between border-b border-[var(--admin-border)] pb-3 flex-wrap gap-2">
-                  <div className="flex items-center gap-2">
-                    <span className="w-5 h-5 rounded-full bg-[var(--admin-primary)] text-[var(--admin-on-primary)] text-[11px] font-bold flex items-center justify-center">
-                      2
-                    </span>
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
                     <div>
+                      <label className="block text-xs font-semibold text-[var(--admin-text-primary)] mb-1.5">
+                        Filter Label <span className="text-[var(--admin-danger)]">*</span>
+                      </label>
+                      <input
+                        id="active-filter-label-input"
+                        type="text"
+                        value={activeFilter.label}
+                        onChange={(e) => handleLabelChange(e.target.value)}
+                        placeholder="e.g. Price Range, Color, Size"
+                        className="w-full px-3 py-2 bg-[var(--admin-surface-2)] border border-[var(--admin-border-strong)] rounded-[8px] text-xs text-[var(--admin-text-primary)] placeholder-[var(--admin-text-muted)] focus:outline-none focus:border-[var(--admin-primary)] transition-colors"
+                      />
+                      <p className="text-[10px] text-[var(--admin-text-muted)] mt-1">Display title shown to buyers</p>
+                    </div>
+
+                    <div>
+                      <label className="block text-xs font-semibold text-[var(--admin-text-primary)] mb-1.5">
+                        Filter Key <span className="text-[var(--admin-danger)]">*</span>
+                      </label>
+                      <input
+                        type="text"
+                        value={activeFilter.key}
+                        onChange={(e) => handleKeyChange(e.target.value)}
+                        placeholder="e.g. price, color, size"
+                        className="w-full px-3 py-2 bg-[var(--admin-surface-2)] border border-[var(--admin-border-strong)] rounded-[8px] text-xs font-mono text-[var(--admin-text-primary)] placeholder-[var(--admin-text-muted)] focus:outline-none focus:border-[var(--admin-primary)] transition-colors"
+                      />
+                      <p className="text-[10px] text-[var(--admin-text-muted)] mt-1">Tag key used for product matching</p>
+                    </div>
+                  </div>
+
+                  {/* Selection Mode Toggle */}
+                  <div>
+                    <label className="block text-xs font-semibold text-[var(--admin-text-primary)] mb-1.5">
+                      Selection Mode
+                    </label>
+                    <div className="grid grid-cols-2 gap-2">
+                      <button
+                        type="button"
+                        onClick={() => updateActiveFilter({ type: "checkbox" })}
+                        className={`flex items-start gap-2.5 p-2.5 rounded-[8px] border text-left transition-colors cursor-pointer ${
+                          activeFilter.type === "checkbox"
+                            ? "bg-[var(--admin-surface-2)] border-[var(--admin-primary)] text-[var(--admin-text-primary)]"
+                            : "bg-[var(--admin-surface-2)]/40 border-[var(--admin-border)] text-[var(--admin-text-muted)] hover:text-[var(--admin-text-primary)]"
+                        }`}
+                      >
+                        <CheckSquare
+                          size={16}
+                          className={`mt-0.5 shrink-0 ${
+                            activeFilter.type === "checkbox" ? "text-[var(--admin-primary)]" : "text-[var(--admin-text-muted)]"
+                          }`}
+                        />
+                        <div>
+                          <p className="text-xs font-semibold text-[var(--admin-text-primary)]">Checkbox</p>
+                          <p className="text-[10px] text-[var(--admin-text-muted)] leading-tight mt-0.5">
+                            Multi-select (shoppers can pick several options)
+                          </p>
+                        </div>
+                      </button>
+
+                      <button
+                        type="button"
+                        onClick={() => updateActiveFilter({ type: "radio" })}
+                        className={`flex items-start gap-2.5 p-2.5 rounded-[8px] border text-left transition-colors cursor-pointer ${
+                          activeFilter.type === "radio"
+                            ? "bg-[var(--admin-surface-2)] border-[var(--admin-primary)] text-[var(--admin-text-primary)]"
+                            : "bg-[var(--admin-surface-2)]/40 border-[var(--admin-border)] text-[var(--admin-text-muted)] hover:text-[var(--admin-text-primary)]"
+                        }`}
+                      >
+                        <CircleDot
+                          size={16}
+                          className={`mt-0.5 shrink-0 ${
+                            activeFilter.type === "radio" ? "text-[var(--admin-primary)]" : "text-[var(--admin-text-muted)]"
+                          }`}
+                        />
+                        <div>
+                          <p className="text-xs font-semibold text-[var(--admin-text-primary)]">Radio</p>
+                          <p className="text-[10px] text-[var(--admin-text-muted)] leading-tight mt-0.5">
+                            Single-select (shoppers pick one option at a time)
+                          </p>
+                        </div>
+                      </button>
+                    </div>
+                  </div>
+                </div>
+
+                {/* Sub-Options & Choices Section */}
+                <div className="space-y-3 pt-2">
+                  <div className="flex items-center justify-between border-b border-[var(--admin-border)] pb-2 flex-wrap gap-2">
+                    <div className="flex items-center gap-1.5">
                       <h4 className="text-xs font-bold uppercase tracking-wider text-[var(--admin-text-primary)]">
                         Sub-Options &amp; Choices
                       </h4>
+                      <span className="text-xs font-mono text-[var(--admin-text-muted)]">
+                        ({activeFilter.options.length})
+                      </span>
                     </div>
-                  </div>
 
-                  {/* Mode switcher (Visual Chips vs Bulk Textarea) */}
-                  <div className="flex items-center gap-1 bg-[var(--admin-surface-2)] border border-[var(--admin-border-strong)] p-0.5 rounded-[6px]">
-                    <button
-                      type="button"
-                      onClick={() => setInputMode("builder")}
-                      className={`px-2 py-1 text-[11px] font-medium rounded-[4px] transition-colors cursor-pointer ${
-                        inputMode === "builder"
-                          ? "bg-[var(--admin-surface)] text-[var(--admin-text-primary)] shadow-xs"
-                          : "text-[var(--admin-text-muted)] hover:text-[var(--admin-text-primary)]"
-                      }`}
-                    >
-                      Visual List ({optionsList.length})
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => setInputMode("bulk")}
-                      className={`px-2 py-1 text-[11px] font-medium rounded-[4px] transition-colors cursor-pointer ${
-                        inputMode === "bulk"
-                          ? "bg-[var(--admin-surface)] text-[var(--admin-text-primary)] shadow-xs"
-                          : "text-[var(--admin-text-muted)] hover:text-[var(--admin-text-primary)]"
-                      }`}
-                    >
-                      Bulk Paste
-                    </button>
-                  </div>
-                </div>
-
-                {inputMode === "builder" ? (
-                  <div className="space-y-3">
-                    {/* Input Bar */}
-                    <div className="flex items-center gap-2">
-                      <div className="relative flex-1">
-                        <input
-                          ref={optionInputRef}
-                          type="text"
-                          value={newOptionInput}
-                          onChange={(e) => {
-                            setNewOptionInput(e.target.value);
-                            setError("");
-                          }}
-                          onKeyDown={(e) => {
-                            if (e.key === "Enter") {
-                              e.preventDefault();
-                              addOption();
-                            }
-                          }}
-                          placeholder={`Enter sub-option (e.g. ${
-                            label.toLowerCase().includes("price")
-                              ? "₹1,000 – ₹2,000"
-                              : label.toLowerCase().includes("color")
-                              ? "Olive Green"
-                              : "Oversized"
-                          })...`}
-                          className="w-full px-3 py-2 bg-[var(--admin-surface-2)] border border-[var(--admin-border-strong)] rounded-[8px] text-xs text-[var(--admin-text-primary)] placeholder-[var(--admin-text-muted)] focus:outline-none focus:border-[var(--admin-primary)] transition-colors pr-14"
-                        />
-                        <span className="absolute right-2.5 top-1/2 -translate-y-1/2 text-[10px] font-mono text-[var(--admin-text-muted)] bg-[var(--admin-surface)] px-1 py-0.5 rounded border border-[var(--admin-border)] pointer-events-none">
-                          ↵ Enter
-                        </span>
-                      </div>
+                    {/* Mode switcher (Visual Chips vs Bulk Textarea) */}
+                    <div className="flex items-center gap-1 bg-[var(--admin-surface-2)] border border-[var(--admin-border-strong)] p-0.5 rounded-[6px]">
                       <button
                         type="button"
-                        onClick={addOption}
-                        disabled={!newOptionInput.trim()}
-                        className="flex items-center gap-1.5 px-3.5 py-2 bg-[var(--admin-primary)] hover:bg-[var(--admin-primary-hover)] disabled:opacity-40 disabled:pointer-events-none text-[var(--admin-on-primary)] text-xs font-semibold rounded-[8px] transition-colors cursor-pointer shrink-0"
+                        onClick={() => setInputMode("builder")}
+                        className={`px-2.5 py-1 text-xs font-medium rounded-[4px] transition-colors cursor-pointer ${
+                          inputMode === "builder"
+                            ? "bg-[var(--admin-surface)] text-[var(--admin-text-primary)] font-semibold shadow-xs"
+                            : "text-[var(--admin-text-muted)] hover:text-[var(--admin-text-primary)]"
+                        }`}
                       >
-                        <Plus size={14} />
-                        Add Option
+                        Visual List
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => setInputMode("bulk")}
+                        className={`px-2.5 py-1 text-xs font-medium rounded-[4px] transition-colors cursor-pointer ${
+                          inputMode === "bulk"
+                            ? "bg-[var(--admin-surface)] text-[var(--admin-text-primary)] font-semibold shadow-xs"
+                            : "text-[var(--admin-text-muted)] hover:text-[var(--admin-text-primary)]"
+                        }`}
+                      >
+                        Bulk Paste
                       </button>
                     </div>
+                  </div>
 
-                    {/* Sub-Options List */}
-                    {optionsList.length === 0 ? (
-                      <div className="border border-dashed border-[var(--admin-border-strong)] rounded-[10px] p-6 text-center bg-[var(--admin-surface-2)]/30">
-                        <SlidersHorizontal size={24} className="mx-auto text-[var(--admin-text-muted)] mb-2 opacity-60" />
-                        <p className="text-xs font-medium text-[var(--admin-text-primary)]">No sub-options added yet</p>
-                        <p className="text-[11px] text-[var(--admin-text-muted)] mt-1">
-                          Type an option above and press Enter, or select a starter template
-                        </p>
-                      </div>
-                    ) : (
-                      <div className="space-y-1.5 max-h-[220px] overflow-y-auto admin-scroll pr-1">
-                        {optionsList.map((opt, idx) => (
-                          <div
-                            key={`${opt}-${idx}`}
-                            className="flex items-center justify-between px-3 py-2 bg-[var(--admin-surface-2)] border border-[var(--admin-border)] hover:border-[var(--admin-border-strong)] rounded-[8px] text-xs group transition-colors"
-                          >
-                            <div className="flex items-center gap-2.5 min-w-0">
-                              <span className="text-[10px] font-mono text-[var(--admin-text-muted)] bg-[var(--admin-surface)] px-1.5 py-0.5 rounded border border-[var(--admin-border)] shrink-0">
-                                #{idx + 1}
-                              </span>
-                              <span className="font-medium text-[var(--admin-text-primary)] truncate">{opt}</span>
-                            </div>
-
-                            <div className="flex items-center gap-1 shrink-0">
-                              <button
-                                type="button"
-                                onClick={() => moveOption(idx, idx - 1)}
-                                disabled={idx === 0}
-                                className="p-1 text-[var(--admin-text-muted)] hover:text-[var(--admin-text-primary)] disabled:opacity-20 disabled:pointer-events-none rounded hover:bg-[var(--admin-surface-hover)] transition-colors cursor-pointer"
-                                aria-label="Move sub-option up"
-                              >
-                                <ChevronUp size={13} />
-                              </button>
-                              <button
-                                type="button"
-                                onClick={() => moveOption(idx, idx + 1)}
-                                disabled={idx === optionsList.length - 1}
-                                className="p-1 text-[var(--admin-text-muted)] hover:text-[var(--admin-text-primary)] disabled:opacity-20 disabled:pointer-events-none rounded hover:bg-[var(--admin-surface-hover)] transition-colors cursor-pointer"
-                                aria-label="Move sub-option down"
-                              >
-                                <ChevronDown size={13} />
-                              </button>
-                              <button
-                                type="button"
-                                onClick={() => removeOption(idx)}
-                                className="p-1 text-[var(--admin-text-muted)] hover:text-[var(--admin-danger)] hover:bg-[var(--admin-danger)]/15 rounded transition-colors cursor-pointer ml-1"
-                                aria-label={`Remove option ${opt}`}
-                              >
-                                <X size={13} />
-                              </button>
-                            </div>
-                          </div>
-                        ))}
-                      </div>
-                    )}
-
-                    {/* Bottom options summary & clear */}
-                    {optionsList.length > 0 && (
-                      <div className="flex items-center justify-between pt-2 border-t border-[var(--admin-border)] text-[11px] text-[var(--admin-text-muted)]">
-                        <span>
-                          {optionsList.length} sub-option{optionsList.length !== 1 ? "s" : ""} under{" "}
-                          <strong className="text-[var(--admin-text-primary)]">{label || "this topic"}</strong>
-                        </span>
+                  {inputMode === "builder" ? (
+                    <div className="space-y-3">
+                      {/* Input Bar */}
+                      <div className="flex items-center gap-2">
+                        <div className="relative flex-1">
+                          <input
+                            ref={optionInputRef}
+                            type="text"
+                            value={newOptionInput}
+                            onChange={(e) => {
+                              setNewOptionInput(e.target.value);
+                              setError("");
+                            }}
+                            onKeyDown={(e) => {
+                              if (e.key === "Enter") {
+                                e.preventDefault();
+                                handleAddOption();
+                              }
+                            }}
+                            placeholder={`Enter choice (e.g. ${
+                              activeFilter.label.toLowerCase().includes("price")
+                                ? "₹1,000 – ₹2,000"
+                                : activeFilter.label.toLowerCase().includes("color")
+                                ? "Olive Green"
+                                : "Oversized"
+                            })...`}
+                            className="w-full px-3 py-2 bg-[var(--admin-surface-2)] border border-[var(--admin-border-strong)] rounded-[8px] text-xs text-[var(--admin-text-primary)] placeholder-[var(--admin-text-muted)] focus:outline-none focus:border-[var(--admin-primary)] transition-colors pr-14"
+                          />
+                          <span className="absolute right-2.5 top-1/2 -translate-y-1/2 text-[10px] font-mono text-[var(--admin-text-muted)] bg-[var(--admin-surface)] px-1 py-0.5 rounded border border-[var(--admin-border)] pointer-events-none">
+                            ↵ Enter
+                          </span>
+                        </div>
                         <button
                           type="button"
-                          onClick={clearAllOptions}
-                          className="text-[var(--admin-text-muted)] hover:text-[var(--admin-danger)] transition-colors cursor-pointer"
+                          onClick={handleAddOption}
+                          disabled={!newOptionInput.trim()}
+                          className="flex items-center gap-1.5 px-3.5 py-2 bg-[var(--admin-primary)] hover:bg-[var(--admin-primary-hover)] disabled:opacity-40 disabled:pointer-events-none text-[var(--admin-on-primary)] text-xs font-semibold rounded-[8px] transition-colors cursor-pointer shrink-0"
                         >
-                          Clear All
+                          <Plus size={14} />
+                          Add Option
                         </button>
                       </div>
-                    )}
-                  </div>
-                ) : (
-                  /* Bulk Paste Mode */
-                  <div className="space-y-2">
-                    <textarea
-                      value={bulkText}
-                      onChange={(e) => handleBulkChange(e.target.value)}
-                      placeholder={"Enter each sub-option on a new line:\nUnder ₹1,000\n₹1,000 – ₹1,999\n₹2,000 – ₹2,999"}
-                      rows={6}
-                      className="w-full px-3 py-2 bg-[var(--admin-surface-2)] border border-[var(--admin-border-strong)] rounded-[8px] text-xs font-mono text-[var(--admin-text-primary)] placeholder-[var(--admin-text-muted)] focus:outline-none focus:border-[var(--admin-primary)] transition-colors resize-none"
-                    />
-                    <div className="flex items-center justify-between text-[11px] text-[var(--admin-text-muted)]">
-                      <span>One sub-option per line. Lines automatically convert into individual choices.</span>
-                      <span>{optionsList.length} parsed</span>
-                    </div>
-                  </div>
-                )}
-              </div>
-            </div>
 
-            {/* Right Column: Live Storefront Customer Preview (5 cols) */}
-            <div className="lg:col-span-5 space-y-4">
-              <div className="bg-[var(--admin-surface)] border border-[var(--admin-border-strong)] rounded-[12px] p-4.5 space-y-4">
-                <div className="flex items-center justify-between border-b border-[var(--admin-border)] pb-3">
-                  <div className="flex items-center gap-1.5">
-                    <Eye size={14} className="text-[var(--admin-primary)]" />
-                    <span className="text-xs font-bold uppercase tracking-wider text-[var(--admin-text-primary)]">
-                      Storefront Preview
-                    </span>
-                  </div>
-                  <span className="flex items-center gap-1 text-[10px] font-mono font-medium text-[var(--admin-success)] bg-[var(--admin-success)]/10 border border-[var(--admin-success)]/20 px-1.5 py-0.5 rounded">
-                    <span className="w-1.5 h-1.5 rounded-full bg-[var(--admin-success)] animate-pulse" />
-                    Interactive
-                  </span>
-                </div>
-
-                <p className="text-[11px] text-[var(--admin-text-muted)] leading-relaxed">
-                  Real-time preview of how shoppers will see and interact with this filter group in the catalog sidebar:
-                </p>
-
-                {/* Real Storefront Accordion Mockup */}
-                <div className="bg-[var(--admin-surface-2)] border border-[var(--admin-border)] rounded-[10px] p-4 space-y-3">
-                  {/* Accordion Header */}
-                  <button
-                    type="button"
-                    onClick={() => setPreviewExpanded(!previewExpanded)}
-                    className="flex items-center justify-between w-full text-left cursor-pointer group"
-                    aria-expanded={previewExpanded}
-                  >
-                    <span className="text-xs font-bold text-[var(--admin-text-primary)] uppercase tracking-wider group-hover:text-[var(--admin-primary)] transition-colors">
-                      {label.trim() ? label.toUpperCase() : "UNTITLED FILTER"}
-                    </span>
-                    <ChevronRight
-                      size={14}
-                      className={`text-[var(--admin-text-muted)] transition-transform duration-200 ${
-                        previewExpanded ? "rotate-90" : ""
-                      }`}
-                    />
-                  </button>
-
-                  {/* Accordion Options List */}
-                  {previewExpanded && (
-                    <div className="pt-2 border-t border-[var(--admin-border)] space-y-2">
-                      {optionsList.length === 0 ? (
-                        <p className="text-[11px] italic text-[var(--admin-text-muted)] py-2 text-center">
-                          (Sub-options added on the left will appear here)
-                        </p>
+                      {/* Sub-Options List */}
+                      {activeFilter.options.length === 0 ? (
+                        <div className="border border-dashed border-[var(--admin-border-strong)] rounded-[10px] p-6 text-center bg-[var(--admin-surface-2)]/30">
+                          <SlidersHorizontal size={24} className="mx-auto text-[var(--admin-text-muted)] mb-2 opacity-60" />
+                          <p className="text-xs font-medium text-[var(--admin-text-primary)]">No choices added yet</p>
+                          <p className="text-[11px] text-[var(--admin-text-muted)] mt-1">
+                            Type an option above and press Enter, or pick a starter template above
+                          </p>
+                        </div>
                       ) : (
-                        optionsList.map((option) => {
-                          const isActive = previewSelected.includes(option);
-                          return (
+                        <div className="space-y-1.5 max-h-[220px] overflow-y-auto admin-scroll pr-1">
+                          {activeFilter.options.map((opt, idx) => (
                             <div
-                              key={option}
-                              onClick={() => togglePreviewOption(option)}
-                              className="flex items-center gap-2.5 py-1 px-1.5 rounded hover:bg-[var(--admin-surface-hover)] cursor-pointer group transition-colors"
+                              key={`${opt}-${idx}`}
+                              className="flex items-center justify-between px-3 py-2 bg-[var(--admin-surface-2)] border border-[var(--admin-border)] hover:border-[var(--admin-border-strong)] rounded-[8px] text-xs group transition-colors"
                             >
-                              <div
-                                className={`w-4 h-4 ${
-                                  type === "radio" ? "rounded-full" : "rounded"
-                                } border-2 flex items-center justify-center transition-colors shrink-0 ${
-                                  isActive
-                                    ? "bg-[var(--admin-primary)] border-[var(--admin-primary)] text-[var(--admin-on-primary)]"
-                                    : "bg-[var(--admin-surface)] border-[var(--admin-border-strong)] group-hover:border-[var(--admin-text-muted)]"
-                                }`}
-                              >
-                                {isActive && (
-                                  type === "radio" ? (
-                                    <span className="w-1.5 h-1.5 rounded-full bg-[var(--admin-on-primary)]" />
-                                  ) : (
-                                    <Check size={10} strokeWidth={3} />
-                                  )
-                                )}
+                              <div className="flex items-center gap-2.5 min-w-0">
+                                <span className="text-[10px] font-mono text-[var(--admin-text-muted)] bg-[var(--admin-surface)] px-1.5 py-0.5 rounded border border-[var(--admin-border)] shrink-0">
+                                  #{idx + 1}
+                                </span>
+                                <span className="font-medium text-[var(--admin-text-primary)] truncate">{opt}</span>
                               </div>
-                              <span
-                                className={`text-xs transition-colors ${
-                                  isActive
-                                    ? "font-semibold text-[var(--admin-text-primary)]"
-                                    : "text-[var(--admin-text-muted)] group-hover:text-[var(--admin-text-primary)]"
-                                }`}
-                              >
-                                {option}
-                              </span>
+
+                              <div className="flex items-center gap-1 shrink-0">
+                                <button
+                                  type="button"
+                                  onClick={() => handleMoveOption(idx, idx - 1)}
+                                  disabled={idx === 0}
+                                  className="p-1 text-[var(--admin-text-muted)] hover:text-[var(--admin-text-primary)] disabled:opacity-20 disabled:pointer-events-none rounded hover:bg-[var(--admin-surface-hover)] transition-colors cursor-pointer"
+                                  aria-label="Move sub-option up"
+                                >
+                                  <ChevronUp size={13} />
+                                </button>
+                                <button
+                                  type="button"
+                                  onClick={() => handleMoveOption(idx, idx + 1)}
+                                  disabled={idx === activeFilter.options.length - 1}
+                                  className="p-1 text-[var(--admin-text-muted)] hover:text-[var(--admin-text-primary)] disabled:opacity-20 disabled:pointer-events-none rounded hover:bg-[var(--admin-surface-hover)] transition-colors cursor-pointer"
+                                  aria-label="Move sub-option down"
+                                >
+                                  <ChevronDown size={13} />
+                                </button>
+                                <button
+                                  type="button"
+                                  onClick={() => handleRemoveOption(idx)}
+                                  className="p-1 text-[var(--admin-text-muted)] hover:text-[var(--admin-danger)] hover:bg-[var(--admin-danger)]/15 rounded transition-colors cursor-pointer ml-1"
+                                  aria-label={`Remove option ${opt}`}
+                                >
+                                  <X size={13} />
+                                </button>
+                              </div>
                             </div>
-                          );
-                        })
+                          ))}
+                        </div>
                       )}
+
+                      {/* Bottom options summary & clear */}
+                      {activeFilter.options.length > 0 && (
+                        <div className="flex items-center justify-between pt-2 border-t border-[var(--admin-border)] text-[11px] text-[var(--admin-text-muted)]">
+                          <span>
+                            {activeFilter.options.length} choice{activeFilter.options.length !== 1 ? "s" : ""} under{" "}
+                            <strong className="text-[var(--admin-text-primary)]">{activeFilter.label || "this topic"}</strong>
+                          </span>
+                          <button
+                            type="button"
+                            onClick={handleClearAllOptions}
+                            className="text-[var(--admin-text-muted)] hover:text-[var(--admin-danger)] transition-colors cursor-pointer font-medium"
+                          >
+                            Clear All Choices
+                          </button>
+                        </div>
+                      )}
+                    </div>
+                  ) : (
+                    /* Bulk Paste Mode */
+                    <div className="space-y-2">
+                      <textarea
+                        value={bulkText}
+                        onChange={(e) => handleBulkChange(e.target.value)}
+                        placeholder={"Enter each sub-option on a new line:\nUnder ₹1,000\n₹1,000 – ₹1,999\n₹2,000 – ₹2,999"}
+                        rows={7}
+                        className="w-full px-3 py-2 bg-[var(--admin-surface-2)] border border-[var(--admin-border-strong)] rounded-[8px] text-xs font-mono text-[var(--admin-text-primary)] placeholder-[var(--admin-text-muted)] focus:outline-none focus:border-[var(--admin-primary)] transition-colors resize-none"
+                      />
+                      <div className="flex items-center justify-between text-[11px] text-[var(--admin-text-muted)]">
+                        <span>One choice per line. Automatically converted into individual options.</span>
+                        <span className="font-semibold text-[var(--admin-text-primary)]">
+                          {activeFilter.options.length} parsed
+                        </span>
+                      </div>
                     </div>
                   )}
                 </div>
+              </>
+            ) : (
+              <div className="h-full flex flex-col items-center justify-center p-8 text-center">
+                <SlidersHorizontal size={36} className="text-[var(--admin-text-muted)] mb-3 opacity-50" />
+                <p className="text-sm font-semibold text-[var(--admin-text-primary)]">No Topic Selected</p>
+                <p className="text-xs text-[var(--admin-text-muted)] mt-1 max-w-xs">
+                  Select a topic from the left sidebar or click &ldquo;Add New Filter Group&rdquo; to begin editing.
+                </p>
+              </div>
+            )}
+          </div>
 
-                {/* Explanation Card for Product Tag Matching */}
-                <div className="bg-[var(--admin-surface-2)]/70 border border-[var(--admin-border)] rounded-[8px] p-3 space-y-1.5 text-[11px] text-[var(--admin-text-muted)]">
-                  <div className="flex items-center gap-1.5 text-[var(--admin-text-primary)] font-semibold text-xs">
-                    <Tag size={13} className="text-[var(--admin-primary)]" />
-                    Catalog Tag Matching
-                  </div>
-                  <p>
-                    Products in this custom section matching the tag:
-                  </p>
-                  <div className="flex flex-wrap gap-1 mt-1">
-                    <span className="bg-[var(--admin-surface)] border border-[var(--admin-border-strong)] text-[var(--admin-text-primary)] font-mono text-[10px] px-2 py-0.5 rounded">
-                      tag: &quot;{key || "attribute"}&quot; or &quot;{previewSelected[0] || optionsList[0] || "option"}&quot;
+          {/* Column 3: Live Storefront Customer Preview (4 cols) */}
+          <div className="lg:col-span-4 flex flex-col overflow-y-auto admin-scroll p-5 space-y-4 bg-[var(--admin-surface-2)]/30">
+            <div className="flex items-center justify-between border-b border-[var(--admin-border)] pb-3">
+              <div className="flex items-center gap-1.5">
+                <Eye size={14} className="text-[var(--admin-primary)]" />
+                <span className="text-xs font-bold uppercase tracking-wider text-[var(--admin-text-primary)]">
+                  Storefront Preview
+                </span>
+              </div>
+              <span className="flex items-center gap-1.5 text-[11px] font-mono font-medium text-[var(--admin-success)] bg-[var(--admin-success)]/10 border border-[var(--admin-success)]/20 px-2 py-0.5 rounded">
+                <span className="w-1.5 h-1.5 rounded-full bg-[var(--admin-success)] animate-pulse" />
+                Live Simulation
+              </span>
+            </div>
+
+            <p className="text-[11px] text-[var(--admin-text-muted)] leading-relaxed">
+              Interactive preview of how shoppers will see and interact with all section filters in the storefront catalog sidebar:
+            </p>
+
+            {/* Real Storefront Accordion Mockup Container */}
+            <div className="bg-[var(--admin-surface)] border border-[var(--admin-border)] rounded-[12px] p-4 space-y-4">
+              <div className="border-b border-[var(--admin-border)] pb-2 flex items-center justify-between">
+                <span className="text-[11px] font-bold text-[var(--admin-text-muted)] uppercase tracking-wider">
+                  Catalog Filters ({filters.length})
+                </span>
+                <span className="text-[10px] text-[var(--admin-text-muted)]">
+                  /section/{section.slug}
+                </span>
+              </div>
+
+              {filters.length === 0 ? (
+                <div className="py-8 text-center text-xs text-[var(--admin-text-muted)] italic">
+                  (No filters configured yet)
+                </div>
+              ) : (
+                <div className="space-y-3.5 divide-y divide-[var(--admin-border)]">
+                  {filters.map((f) => {
+                    const isOpen = previewExpanded[f.id] !== false;
+                    const isSelectedTopic = f.id === activeFilterId;
+                    const activeValues = previewSelected[f.key] || [];
+
+                    return (
+                      <div key={f.id} className={f.id !== filters[0].id ? "pt-3.5" : ""}>
+                        {/* Accordion Header */}
+                        <button
+                          type="button"
+                          onClick={() => toggleAccordion(f.id)}
+                          className="flex items-center justify-between w-full text-left cursor-pointer group"
+                          aria-expanded={isOpen}
+                        >
+                          <div className="flex items-center gap-1.5 min-w-0">
+                            <span
+                              className={`text-xs font-bold uppercase tracking-wider transition-colors truncate ${
+                                isSelectedTopic
+                                  ? "text-[var(--admin-primary)] font-extrabold"
+                                  : "text-[var(--admin-text-primary)] group-hover:text-[var(--admin-primary)]"
+                              }`}
+                            >
+                              {f.label.trim() ? f.label : "UNTITLED FILTER"}
+                            </span>
+                            {isSelectedTopic && (
+                              <span className="text-[9px] font-semibold bg-[var(--admin-primary)]/15 text-[var(--admin-primary)] px-1.5 py-0.2 rounded shrink-0">
+                                Editing
+                              </span>
+                            )}
+                          </div>
+                          <ChevronRight
+                            size={14}
+                            className={`text-[var(--admin-text-muted)] transition-transform duration-200 shrink-0 ${
+                              isOpen ? "rotate-90" : ""
+                            }`}
+                          />
+                        </button>
+
+                        {/* Accordion Choices */}
+                        {isOpen && (
+                          <div className="mt-2.5 space-y-1.5 pl-0.5">
+                            {f.options.length === 0 ? (
+                              <p className="text-[11px] italic text-[var(--admin-text-muted)] py-1">
+                                (Add choices in the editor to see them appear here)
+                              </p>
+                            ) : (
+                              f.options.map((opt) => {
+                                const isActive = activeValues.includes(opt);
+                                return (
+                                  <div
+                                    key={opt}
+                                    onClick={() => handleTogglePreviewOption(f.key, opt, f.type)}
+                                    className="flex items-center gap-2.5 py-1 px-1.5 rounded hover:bg-[var(--admin-surface-hover)] cursor-pointer group transition-colors"
+                                  >
+                                    <div
+                                      className={`w-4 h-4 ${
+                                        f.type === "radio" ? "rounded-full" : "rounded"
+                                      } border-2 flex items-center justify-center transition-colors shrink-0 ${
+                                        isActive
+                                          ? "bg-[var(--admin-primary)] border-[var(--admin-primary)] text-[var(--admin-on-primary)]"
+                                          : "bg-[var(--admin-surface-2)] border-[var(--admin-border-strong)] group-hover:border-[var(--admin-text-muted)]"
+                                      }`}
+                                    >
+                                      {isActive && (
+                                        f.type === "radio" ? (
+                                          <span className="w-1.5 h-1.5 rounded-full bg-[var(--admin-on-primary)]" />
+                                        ) : (
+                                          <Check size={10} strokeWidth={3} />
+                                        )
+                                      )}
+                                    </div>
+                                    <span
+                                      className={`text-xs transition-colors ${
+                                        isActive
+                                          ? "font-semibold text-[var(--admin-text-primary)]"
+                                          : "text-[var(--admin-text-muted)] group-hover:text-[var(--admin-text-primary)]"
+                                      }`}
+                                    >
+                                      {opt}
+                                    </span>
+                                  </div>
+                                );
+                              })
+                            )}
+                          </div>
+                        )}
+                      </div>
+                    );
+                  })}
+                </div>
+              )}
+            </div>
+
+            {/* Catalog Tag Matching Details */}
+            {activeFilter && (
+              <div className="bg-[var(--admin-surface)] border border-[var(--admin-border)] rounded-[10px] p-3.5 space-y-1.5 text-[11px] text-[var(--admin-text-muted)]">
+                <div className="flex items-center gap-1.5 text-[var(--admin-text-primary)] font-semibold text-xs">
+                  <Tag size={13} className="text-[var(--admin-primary)]" />
+                  Product Tag Matching: {activeFilter.label || "Active Filter"}
+                </div>
+                <p>
+                  Products in this section will match when tagged with:
+                </p>
+                <div className="flex flex-wrap gap-1 mt-1 font-mono text-[10px]">
+                  <span className="bg-[var(--admin-surface-2)] border border-[var(--admin-border-strong)] text-[var(--admin-text-primary)] px-2 py-0.5 rounded">
+                    tag: &quot;{activeFilter.key || "attribute"}&quot;
+                  </span>
+                  {activeFilter.options.slice(0, 3).map((opt) => (
+                    <span
+                      key={opt}
+                      className="bg-[var(--admin-surface-2)] border border-[var(--admin-border)] text-[var(--admin-text-muted)] px-1.5 py-0.5 rounded"
+                    >
+                      &quot;{opt}&quot;
                     </span>
-                  </div>
+                  ))}
+                  {activeFilter.options.length > 3 && (
+                    <span className="text-[var(--admin-text-muted)] py-0.5">
+                      +{activeFilter.options.length - 3} more
+                    </span>
+                  )}
                 </div>
               </div>
-            </div>
+            )}
           </div>
         </div>
 
         {/* Sticky Footer */}
-        <div className="sticky bottom-0 z-20 flex items-center justify-between px-5 py-4 border-t border-[var(--admin-border)] bg-[var(--admin-elevated)] gap-3 flex-wrap">
-          <div className="text-xs text-[var(--admin-text-muted)]">
-            {optionsList.length > 0 ? (
-              <span>
-                Ready to save: <strong className="text-[var(--admin-text-primary)]">{optionsList.length}</strong> sub-option{optionsList.length !== 1 ? "s" : ""} under &ldquo;{label || "Filter"}&rdquo;
-              </span>
-            ) : (
-              <span className="text-[var(--admin-warning)]">
-                Please add at least one sub-option before saving
-              </span>
-            )}
+        <div className="flex items-center justify-between px-5 sm:px-6 py-4 border-t border-[var(--admin-border)] bg-[var(--admin-surface)] gap-3 flex-wrap">
+          <div className="flex items-center gap-2">
+            <span className="text-xs text-[var(--admin-text-muted)]">
+              Configured: <strong className="text-[var(--admin-text-primary)] font-semibold">{filters.length}</strong> topic{filters.length !== 1 ? "s" : ""},{" "}
+              <strong className="text-[var(--admin-text-primary)] font-semibold">
+                {filters.reduce((acc, f) => acc + f.options.length, 0)}
+              </strong>{" "}
+              total choices
+            </span>
+            <button
+              type="button"
+              onClick={handleAddNewFilter}
+              className="flex items-center gap-1 text-xs font-semibold text-[var(--admin-primary)] hover:underline ml-2 cursor-pointer"
+            >
+              <Plus size={13} />
+              Add another topic
+            </button>
           </div>
 
           <div className="flex items-center gap-2.5">
@@ -2134,11 +2475,11 @@ function FilterFormModal({
             </button>
             <button
               type="button"
-              onClick={handleSubmit}
-              className="flex items-center gap-1.5 px-4.5 py-2 bg-[var(--admin-primary)] hover:bg-[var(--admin-primary-hover)] text-[var(--admin-on-primary)] text-xs font-semibold rounded-[8px] transition-colors cursor-pointer shadow-sm"
+              onClick={handleSaveAll}
+              className="flex items-center gap-1.5 px-5 py-2 bg-[var(--admin-primary)] hover:bg-[var(--admin-primary-hover)] text-[var(--admin-on-primary)] text-xs font-semibold rounded-[8px] transition-colors cursor-pointer shadow-sm"
             >
               <Check size={14} />
-              {filter ? "Update Filter" : "Save Filter"}
+              Save All Filters ({filters.length})
             </button>
           </div>
         </div>
@@ -2171,7 +2512,7 @@ function SectionEditor({
   const [activeTab, setActiveTab] = useState<"details" | "carousel" | "products" | "filters">("details");
   const [toast, setToast] = useState<{ message: string; type: "success" | "error" } | null>(null);
   const [productModal, setProductModal] = useState<{ open: boolean; product?: CustomSectionProduct }>({ open: false });
-  const [filterModal, setFilterModal] = useState<{ open: boolean; filter?: CustomSectionFilter }>({ open: false });
+  const [filterModal, setFilterModal] = useState<{ open: boolean; filterId?: string }>({ open: false });
   const carouselFileInputRef = useRef<HTMLInputElement>(null);
   const [isCarouselDragging, setIsCarouselDragging] = useState(false);
   const [carouselUrlInput, setCarouselUrlInput] = useState("");
@@ -2272,15 +2613,9 @@ function SectionEditor({
     setProductModal({ open: false });
   };
 
-  const handleSaveFilter = (filter: Omit<CustomSectionFilter, "id"> & { id?: string }) => {
-    if (filterModal.filter && filter.id) {
-      updateFilterInSection(section.id, filter.id, filter);
-      showToast("Filter updated!", "success");
-    } else {
-      const { id: _id, ...filterData } = filter;
-      const result = addFilterToSection(section.id, filterData);
-      showToast(result.message, result.success ? "success" : "error");
-    }
+  const handleSaveFilters = (updatedFilters: CustomSectionFilter[]) => {
+    const result = updateSection(section.id, { filters: updatedFilters });
+    showToast(result.message || "Filters updated successfully!", result.success ? "success" : "error");
     setFilterModal({ open: false });
   };
 
@@ -2710,7 +3045,7 @@ function SectionEditor({
                     <div className="flex items-center gap-1 shrink-0">
                       <button
                         type="button"
-                        onClick={() => setFilterModal({ open: true, filter })}
+                        onClick={() => setFilterModal({ open: true, filterId: filter.id })}
                         className="p-2 text-[var(--admin-text-muted)] hover:text-[var(--admin-text-primary)] hover:bg-[var(--admin-surface-hover)] rounded-[6px] transition-colors cursor-pointer"
                         aria-label={`Edit filter ${filter.label}`}
                       >
@@ -2742,9 +3077,10 @@ function SectionEditor({
         />
       )}
       {filterModal.open && (
-        <FilterFormModal
-          filter={filterModal.filter}
-          onSave={handleSaveFilter}
+        <FilterManagerModal
+          section={currentSection}
+          initialFilterId={filterModal.filterId}
+          onSave={handleSaveFilters}
           onClose={() => setFilterModal({ open: false })}
         />
       )}
