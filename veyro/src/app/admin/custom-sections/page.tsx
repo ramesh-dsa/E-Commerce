@@ -38,6 +38,7 @@ import {
   CornerDownLeft,
   ChevronRight,
 } from "lucide-react";
+import { motion, AnimatePresence } from "motion/react";
 import {
   useCustomSections,
   type CustomSection,
@@ -45,7 +46,7 @@ import {
   type CustomSectionFilter,
 } from "@/context/CustomSectionsContext";
 import { AdminSelect } from "@/components/admin/AdminSelect";
-import { Button, PageHeader } from "@/components/admin/ui";
+import { Button, PageHeader, AdminPortal, cn } from "@/components/admin/ui";
 
 const BADGE_OPTIONS = [
   { value: "", label: "No Badge" },
@@ -1790,26 +1791,31 @@ function FilterManagerModal({
   };
 
   return (
-    <div
-      className="fixed inset-0 z-[200] flex items-center justify-center bg-black/75 backdrop-blur-md p-3 sm:p-5"
-      onPointerDown={(e) => {
-        backdropPointerDownRef.current = e.target === e.currentTarget;
-      }}
-      onClick={(e) => {
-        if (e.target === e.currentTarget && backdropPointerDownRef.current) {
-          onClose();
-        }
-        backdropPointerDownRef.current = false;
-      }}
-      role="dialog"
-      aria-modal="true"
-      aria-labelledby="filter-manager-heading"
-    >
+    <AdminPortal>
       <div
-        className="relative w-full max-w-6xl max-h-[92vh] flex flex-col bg-[var(--admin-surface)] border border-[var(--admin-border-strong)] rounded-[16px] shadow-2xl overflow-hidden"
-        onPointerDown={(e) => e.stopPropagation()}
-        onClick={(e) => e.stopPropagation()}
+        className="fixed inset-0 z-[100000] flex items-center justify-center p-4 sm:p-6 md:p-8 bg-black/50 backdrop-blur-sm select-none"
+        onPointerDown={(e) => {
+          backdropPointerDownRef.current = e.target === e.currentTarget;
+        }}
+        onClick={(e) => {
+          if (e.target === e.currentTarget && backdropPointerDownRef.current) {
+            onClose();
+          }
+          backdropPointerDownRef.current = false;
+        }}
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby="filter-manager-heading"
       >
+        <motion.div
+          initial={{ opacity: 0, scale: 0.97, y: 10 }}
+          animate={{ opacity: 1, scale: 1, y: 0 }}
+          exit={{ opacity: 0, scale: 0.97, y: 10 }}
+          transition={{ duration: 0.18, ease: [0.16, 1, 0.3, 1] }}
+          className="relative w-full max-w-5xl max-h-[85vh] flex flex-col bg-[var(--admin-surface)] border border-[var(--admin-border)] rounded-[16px] shadow-2xl overflow-hidden select-text"
+          onPointerDown={(e) => e.stopPropagation()}
+          onClick={(e) => e.stopPropagation()}
+        >
         {/* Sticky Header */}
         <div className="flex items-center justify-between px-5 sm:px-6 py-4 border-b border-[var(--admin-border)] bg-[var(--admin-surface)]">
           <div className="flex items-center gap-3">
@@ -2483,8 +2489,9 @@ function FilterManagerModal({
             </button>
           </div>
         </div>
+        </motion.div>
       </div>
-    </div>
+    </AdminPortal>
   );
 }
 

@@ -36,6 +36,12 @@ import {
   AlertCircle,
   Headphones,
   Zap,
+  Code2,
+  Terminal,
+  GitBranch,
+  Wrench,
+  Laptop,
+  Bug,
 } from "lucide-react";
 import { motion, AnimatePresence, useReducedMotion } from "motion/react";
 import {
@@ -62,6 +68,38 @@ export type SupportTicketPriority = "urgent" | "high" | "normal" | "low";
 
 export type SupportTicketStatus = "open" | "in_progress" | "resolved";
 
+export type TicketTargetTeam = "developer" | "operations";
+
+export type DeveloperTaskType =
+  | "storefront_customization"
+  | "cart_checkout_logic"
+  | "custom_section_component"
+  | "api_webhook_integration"
+  | "bug_glitch_fix"
+  | "speed_performance";
+
+export type DeveloperEnvironment = "production" | "staging_sandbox";
+
+export const DEV_TASK_TYPE_LABELS: Record<DeveloperTaskType, string> = {
+  storefront_customization: "Storefront UI & CSS Modification",
+  cart_checkout_logic: "Cart Drawer & Checkout Flow Logic",
+  custom_section_component: "Custom Section / Layout Component",
+  api_webhook_integration: "API, Webhook & ERP Integration",
+  bug_glitch_fix: "Bug Report & Technical Glitch Fix",
+  speed_performance: "Store Speed & Asset Optimization",
+};
+
+export const DEV_SCOPE_OPTIONS = [
+  "Storefront Homepage (/)",
+  "Product Detail Page (/product/[slug])",
+  "Cart Drawer & Mini-Cart",
+  "Checkout & Payment Step",
+  "Custom Homepage Section (/section/[slug])",
+  "Header Navigation & Announcement Bar",
+  "API & Webhook Rails (/api/webhooks/*)",
+  "Admin Dashboard & Operations Portal",
+];
+
 export type SupportTicketCategory =
   | "storefront_sections"
   | "discounts_bundles"
@@ -72,7 +110,7 @@ export type SupportTicketCategory =
 
 export interface SupportTicketMessage {
   id: string;
-  sender: "merchant" | "support";
+  sender: "merchant" | "support" | "developer";
   senderName: string;
   timestamp: string;
   content: string;
@@ -80,6 +118,7 @@ export interface SupportTicketMessage {
 
 export interface SupportTicket {
   id: string;
+  targetTeam: TicketTargetTeam;
   subject: string;
   category: SupportTicketCategory;
   priority: SupportTicketPriority;
@@ -89,6 +128,11 @@ export interface SupportTicket {
   assignedTo: string;
   description: string;
   relatedOrderId?: string;
+  // Developer-specific modification fields
+  devTaskType?: DeveloperTaskType;
+  devEnvironment?: DeveloperEnvironment;
+  devScope?: string;
+  devGitReference?: string;
   messages: SupportTicketMessage[];
 }
 
@@ -333,14 +377,112 @@ const DEFAULT_FAQS: FAQItem[] = [
 
 const DEFAULT_TICKETS: SupportTicket[] = [
   {
-    id: "TKT-8488",
+    id: "DEV-1042",
+    targetTeam: "developer",
+    subject: "Add sticky 'Add to Bag' bar on mobile product detail pages",
+    category: "storefront_sections",
+    priority: "high",
+    status: "in_progress",
+    createdAt: "2026-11-02 08:30",
+    lastUpdated: "2026-11-02 09:15",
+    assignedTo: "Siddharth (Frontend Engineer)",
+    devTaskType: "storefront_customization",
+    devEnvironment: "staging_sandbox",
+    devScope: "Product Detail Page (/product/[slug])",
+    devGitReference: "branch: feat/mobile-sticky-cta",
+    description:
+      "When shoppers scroll past the primary Add to Cart button on mobile devices, display a persistent bottom bar with variant selector and immediate checkout button.",
+    messages: [
+      {
+        id: "msg-101",
+        sender: "merchant",
+        senderName: "Store Admin",
+        timestamp: "2026-11-02 08:30",
+        content:
+          "We want a sticky bottom CTA bar on mobile screens when users scroll past the primary Add to Cart button, with size selector pill to reduce bounce rate on long product descriptions.",
+      },
+      {
+        id: "msg-102",
+        sender: "developer",
+        senderName: "Siddharth (Frontend Dev)",
+        timestamp: "2026-11-02 09:15",
+        content:
+          "PR #88 created with intersection observer logic. Currently deployed on staging sandbox for your review. Size selection synchronizes bidirectionally with the main PDP form.",
+      },
+    ],
+  },
+  {
+    id: "DEV-1038",
+    targetTeam: "developer",
+    subject: "Custom tier discount script: Free Express Shipping above ₹2,500",
+    category: "discounts_bundles",
+    priority: "normal",
+    status: "resolved",
+    createdAt: "2026-10-31 16:45",
+    lastUpdated: "2026-11-01 11:20",
+    assignedTo: "Preethi (Core Platform Dev)",
+    devTaskType: "cart_checkout_logic",
+    devEnvironment: "production",
+    devScope: "Cart Drawer & Mini-Cart",
+    devGitReference: "commit 4a9f1c (Merged)",
+    description:
+      "Auto-calculating free shipping progress meter in the slide-out cart drawer showing dynamic delta: 'Add ₹X more for Free Express Delivery'.",
+    messages: [
+      {
+        id: "msg-103",
+        sender: "merchant",
+        senderName: "Store Admin",
+        timestamp: "2026-10-31 16:45",
+        content:
+          "Can we have an auto-calculating free shipping progress meter in the slide-out cart drawer showing 'Add ₹X more for Free Express Delivery'?",
+      },
+      {
+        id: "msg-104",
+        sender: "developer",
+        senderName: "Preethi (Platform Dev)",
+        timestamp: "2026-11-01 11:20",
+        content:
+          "Implemented in cart drawer component with dynamic calculation against ₹2,500 threshold. Tested across desktop and iOS safari, merged and deployed to production storefront.",
+      },
+    ],
+  },
+  {
+    id: "DEV-1051",
+    targetTeam: "developer",
+    subject: "Shiprocket order fulfillment webhook payload transformation",
+    category: "orders_shipping",
+    priority: "urgent",
+    status: "open",
+    createdAt: "2026-11-02 07:10",
+    lastUpdated: "Just now",
+    assignedTo: "Veyro Integrations Team",
+    devTaskType: "api_webhook_integration",
+    devEnvironment: "production",
+    devScope: "API & Webhooks (/api/webhooks/shiprocket)",
+    devGitReference: "issue #319",
+    description:
+      "Need custom metadata field 'gstin_number' forwarded in the outbound fulfillment webhook payload so invoices generate automatically with customer GST.",
+    messages: [
+      {
+        id: "msg-105",
+        sender: "merchant",
+        senderName: "Store Admin",
+        timestamp: "2026-11-02 07:10",
+        content:
+          "Need custom metadata field 'gstin_number' forwarded in the outbound fulfillment webhook payload so invoices generate with customer GST without manual tax correction.",
+      },
+    ],
+  },
+  {
+    id: "OPS-8488",
+    targetTeam: "operations",
     subject: "Courier pickup routing fallback for Bangalore central deliveries",
     category: "orders_shipping",
     priority: "high",
     status: "open",
     createdAt: "2026-11-01 14:10",
     lastUpdated: "2026-11-01 15:30",
-    assignedTo: "Veyro Shipping Concierge",
+    assignedTo: "Veyro Shipping Desk",
     description:
       "Delhivery air express dispatch experienced an API timeout for central Bangalore delivery hubs; carrier fallback did not auto-switch to BlueDart Express.",
     relatedOrderId: "ORD-9821",
@@ -364,7 +506,8 @@ const DEFAULT_TICKETS: SupportTicket[] = [
     ],
   },
   {
-    id: "TKT-8492",
+    id: "OPS-8492",
+    targetTeam: "operations",
     subject: "Payment gateway auto-capture confirmation for high-value orders",
     category: "payments_refunds",
     priority: "normal",
@@ -377,7 +520,7 @@ const DEFAULT_TICKETS: SupportTicket[] = [
     relatedOrderId: "ORD-9842",
     messages: [
       {
-        id: "msg-1",
+        id: "msg-3",
         sender: "merchant",
         senderName: "Store Admin",
         timestamp: "2026-11-01 18:24",
@@ -385,7 +528,7 @@ const DEFAULT_TICKETS: SupportTicket[] = [
           "Orders #ORD-9842 and #ORD-9844 were marked captured on the storefront but not included in today's morning payout advice.",
       },
       {
-        id: "msg-2",
+        id: "msg-4",
         sender: "support",
         senderName: "Fintech Support",
         timestamp: "2026-11-02 06:40",
@@ -394,39 +537,9 @@ const DEFAULT_TICKETS: SupportTicket[] = [
       },
     ],
   },
-  {
-    id: "TKT-8461",
-    subject: "GST-1 tax credit note format for customer combo returns",
-    category: "payments_refunds",
-    priority: "normal",
-    status: "resolved",
-    createdAt: "2026-10-28 11:00",
-    lastUpdated: "2026-10-29 17:15",
-    assignedTo: "Tax & Compliance Support",
-    description:
-      "Tax invoice credit notes required HSN 6109 breakdown for partially returned combo packs. Resolved with updated credit note template.",
-    messages: [
-      {
-        id: "msg-1",
-        sender: "merchant",
-        senderName: "Store Admin",
-        timestamp: "2026-10-28 11:00",
-        content:
-          "Need credit note PDF format adjusted with HSN itemization for partially returned 3-Tee bundles.",
-      },
-      {
-        id: "msg-2",
-        sender: "support",
-        senderName: "Tax Compliance",
-        timestamp: "2026-10-29 17:15",
-        content:
-          "Updated template deployed. Credit notes now automatically calculate proportional HSN 6109 tax credits for returned bundle units.",
-      },
-    ],
-  },
 ];
 
-const STORAGE_KEY_TICKETS = "veyro_admin_support_tickets_v2";
+const STORAGE_KEY_TICKETS = "veyro_admin_support_tickets_v3";
 
 type ActiveTab = "guides" | "faqs" | "tickets" | "contact";
 
@@ -455,6 +568,7 @@ export default function HelpAndSupportPage() {
 
   // Tickets state
   const [tickets, setTickets] = useState<SupportTicket[]>(DEFAULT_TICKETS);
+  const [ticketTeamFilter, setTicketTeamFilter] = useState<"ALL" | "developer" | "operations">("ALL");
   const [ticketStatusFilter, setTicketStatusFilter] = useState<string>("ALL");
   const [ticketSearchQuery, setTicketSearchQuery] = useState("");
 
@@ -483,13 +597,18 @@ export default function HelpAndSupportPage() {
   // Copy state
   const [copiedKey, setCopiedKey] = useState<string | null>(null);
 
-  // New Ticket Form State
+  // New Ticket Form State (Supports Developer Code Change & Operations Desk)
   const [newTicketForm, setNewTicketForm] = useState({
+    targetTeam: "developer" as TicketTargetTeam,
     subject: "",
-    category: "orders_shipping" as SupportTicketCategory,
+    category: "storefront_sections" as SupportTicketCategory,
     priority: "normal" as SupportTicketPriority,
     description: "",
     relatedOrderId: "",
+    devTaskType: "storefront_customization" as DeveloperTaskType,
+    devEnvironment: "staging_sandbox" as DeveloperEnvironment,
+    devScope: "Storefront Homepage (/)",
+    devGitReference: "",
   });
 
   // Reply Message State
@@ -502,7 +621,12 @@ export default function HelpAndSupportPage() {
       if (saved) {
         const parsed = JSON.parse(saved);
         if (Array.isArray(parsed) && parsed.length > 0) {
-          setTickets(parsed);
+          // Normalize legacy entries to include targetTeam
+          const normalized = parsed.map((t) => ({
+            ...t,
+            targetTeam: t.targetTeam || (t.id.startsWith("DEV-") ? "developer" : "operations"),
+          }));
+          setTickets(normalized);
         }
       }
     } catch (e) {
@@ -536,6 +660,8 @@ export default function HelpAndSupportPage() {
       open: tickets.filter((t) => t.status === "open").length,
       in_progress: tickets.filter((t) => t.status === "in_progress").length,
       resolved: tickets.filter((t) => t.status === "resolved").length,
+      developer: tickets.filter((t) => t.targetTeam === "developer").length,
+      operations: tickets.filter((t) => t.targetTeam === "operations").length,
     };
   }, [tickets]);
 
@@ -578,6 +704,9 @@ export default function HelpAndSupportPage() {
   // Filtered Tickets
   const filteredTickets = useMemo(() => {
     let list = [...tickets];
+    if (ticketTeamFilter !== "ALL") {
+      list = list.filter((t) => t.targetTeam === ticketTeamFilter);
+    }
     if (ticketStatusFilter !== "ALL") {
       list = list.filter((t) => t.status === ticketStatusFilter);
     }
@@ -587,16 +716,18 @@ export default function HelpAndSupportPage() {
         (t) =>
           t.id.toLowerCase().includes(q) ||
           t.subject.toLowerCase().includes(q) ||
+          t.assignedTo.toLowerCase().includes(q) ||
+          (t.devScope && t.devScope.toLowerCase().includes(q)) ||
           (t.relatedOrderId && t.relatedOrderId.toLowerCase().includes(q))
       );
     }
     return list;
-  }, [tickets, ticketStatusFilter, ticketSearchQuery]);
+  }, [tickets, ticketTeamFilter, ticketStatusFilter, ticketSearchQuery]);
 
   // Reset pagination on filter change
   useEffect(() => {
     setCurrentPage(1);
-  }, [ticketStatusFilter, ticketSearchQuery]);
+  }, [ticketTeamFilter, ticketStatusFilter, ticketSearchQuery]);
 
   // Paginated tickets
   const totalPages = Math.ceil(filteredTickets.length / pageSize) || 1;
@@ -615,25 +746,37 @@ export default function HelpAndSupportPage() {
   const handleCreateTicket = (e: React.FormEvent) => {
     e.preventDefault();
     if (!newTicketForm.subject.trim()) {
-      alert("Please enter a ticket subject.");
+      alert("Please enter a ticket subject or modification title.");
       return;
     }
     if (!newTicketForm.description.trim()) {
-      alert("Please describe the issue or question.");
+      alert("Please describe the technical requirements or issue.");
       return;
     }
 
+    const isDev = newTicketForm.targetTeam === "developer";
+    const newId = isDev
+      ? `DEV-${Math.floor(1000 + Math.random() * 900)}`
+      : `OPS-${Math.floor(8500 + Math.random() * 900)}`;
+
     const newTicket: SupportTicket = {
-      id: `TKT-${Math.floor(8500 + Math.random() * 900)}`,
+      id: newId,
+      targetTeam: newTicketForm.targetTeam,
       subject: newTicketForm.subject.trim(),
       category: newTicketForm.category,
       priority: newTicketForm.priority,
       status: "open",
       createdAt: new Date().toISOString().replace("T", " ").slice(0, 16),
       lastUpdated: "Just now",
-      assignedTo: "Veyro Merchant Concierge",
+      assignedTo: isDev ? "Siddharth (Frontend Dev)" : "Veyro Operations Desk",
       description: newTicketForm.description.trim(),
       relatedOrderId: newTicketForm.relatedOrderId.trim() || undefined,
+      devTaskType: isDev ? newTicketForm.devTaskType : undefined,
+      devEnvironment: isDev ? newTicketForm.devEnvironment : undefined,
+      devScope: isDev ? newTicketForm.devScope : undefined,
+      devGitReference: isDev
+        ? `branch: feat/${newTicketForm.subject.toLowerCase().replace(/[^a-z0-9]+/g, "-").slice(0, 20)}`
+        : undefined,
       messages: [
         {
           id: `msg-${Date.now()}`,
@@ -648,11 +791,16 @@ export default function HelpAndSupportPage() {
     persistTickets([newTicket, ...tickets]);
     setIsCreateDrawerOpen(false);
     setNewTicketForm({
+      targetTeam: "developer",
       subject: "",
-      category: "orders_shipping",
+      category: "storefront_sections",
       priority: "normal",
       description: "",
       relatedOrderId: "",
+      devTaskType: "storefront_customization",
+      devEnvironment: "staging_sandbox",
+      devScope: "Storefront Homepage (/)",
+      devGitReference: "",
     });
     setActiveTab("tickets");
   };
@@ -719,74 +867,32 @@ export default function HelpAndSupportPage() {
                 <span>Search FAQs</span>
               </Button>
               <Button
+                variant="secondary"
+                size="sm"
+                onClick={() => {
+                  setNewTicketForm((prev) => ({ ...prev, targetTeam: "operations" }));
+                  setIsCreateDrawerOpen(true);
+                }}
+                className="gap-1.5 font-medium cursor-pointer"
+              >
+                <Headphones size={14} />
+                <span>Open Ticket</span>
+              </Button>
+              <Button
                 variant="primary"
                 size="sm"
-                onClick={() => setIsCreateDrawerOpen(true)}
+                onClick={() => {
+                  setNewTicketForm((prev) => ({ ...prev, targetTeam: "developer" }));
+                  setIsCreateDrawerOpen(true);
+                }}
                 className="gap-1.5 font-medium cursor-pointer shadow-sm"
               >
-                <Plus size={14} />
-                <span>Open Priority Ticket</span>
+                <Code2 size={14} />
+                <span>Request Dev Change</span>
               </Button>
             </div>
           }
         />
-
-        {/* Dynamic Command Strip (High-craft system status & SLA highlight) */}
-        <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
-          {/* Health Signal */}
-          <div className="rounded-[12px] border border-[var(--admin-border)] bg-[var(--admin-surface)] p-3.5 flex items-center justify-between">
-            <div className="flex items-center gap-3">
-              <div className="relative flex items-center justify-center w-8 h-8 rounded-full bg-emerald-500/10 border border-emerald-500/20 text-emerald-600">
-                <span className="w-2 h-2 rounded-full bg-emerald-500 animate-ping absolute" />
-                <span className="w-2 h-2 rounded-full bg-emerald-500 relative" />
-              </div>
-              <div>
-                <p className="text-xs font-bold text-[var(--admin-text-primary)]">Storefront Services Live</p>
-                <p className="text-[11px] text-[var(--admin-text-muted)]">Cart, checkout, and webhook rails 100%</p>
-              </div>
-            </div>
-            <span className="font-mono text-xs font-semibold text-emerald-600 bg-emerald-500/10 border border-emerald-500/20 px-2 py-0.5 rounded-[6px]">
-              99.98%
-            </span>
-          </div>
-
-          {/* Response SLA */}
-          <div className="rounded-[12px] border border-[var(--admin-border)] bg-[var(--admin-surface)] p-3.5 flex items-center justify-between">
-            <div className="flex items-center gap-3">
-              <div className="flex items-center justify-center w-8 h-8 rounded-full bg-[var(--admin-primary)]/10 border border-[var(--admin-primary)]/20 text-[var(--admin-primary)]">
-                <Clock size={16} />
-              </div>
-              <div>
-                <p className="text-xs font-bold text-[var(--admin-text-primary)]">Concierge SLA</p>
-                <p className="text-[11px] text-[var(--admin-text-muted)]">Average first response: ~12 mins</p>
-              </div>
-            </div>
-            <span className="text-[11px] text-[var(--admin-text-muted)] font-medium">
-              Mon–Sat 9am–8pm
-            </span>
-          </div>
-
-          {/* Active Desk Activity */}
-          <div
-            onClick={() => setActiveTab("tickets")}
-            className="rounded-[12px] border border-[var(--admin-border)] hover:border-[var(--admin-border-strong)] bg-[var(--admin-surface)] p-3.5 flex items-center justify-between cursor-pointer transition-colors group"
-          >
-            <div className="flex items-center gap-3">
-              <div className="flex items-center justify-center w-8 h-8 rounded-full bg-amber-500/10 border border-amber-500/20 text-amber-600">
-                <MessageSquare size={16} />
-              </div>
-              <div>
-                <p className="text-xs font-bold text-[var(--admin-text-primary)] group-hover:text-[var(--admin-primary)] transition-colors">
-                  {ticketCounts.open + ticketCounts.in_progress} Active Inquiries
-                </p>
-                <p className="text-[11px] text-[var(--admin-text-muted)]">
-                  {ticketCounts.open} open &bull; {ticketCounts.in_progress} in progress
-                </p>
-              </div>
-            </div>
-            <ChevronRight size={14} className="text-[var(--admin-text-muted)] group-hover:translate-x-0.5 transition-transform" />
-          </div>
-        </div>
       </div>
 
       {/* ── 2. SEGMENTED FLOATING PILL TAB BAR ──────────────────────────────── */}
@@ -806,13 +912,13 @@ export default function HelpAndSupportPage() {
           },
           {
             id: "tickets" as ActiveTab,
-            label: "Support Tickets",
+            label: "Tickets & Dev Requests",
             count: ticketCounts.open + ticketCounts.in_progress,
             icon: MessageSquare,
           },
           {
             id: "contact" as ActiveTab,
-            label: "Direct Concierge & Health",
+            label: "Direct Concierge & Support",
             icon: Headphones,
           },
         ].map((tab) => {
@@ -879,62 +985,8 @@ export default function HelpAndSupportPage() {
             transition={shouldReduceMotion ? { duration: 0 } : { duration: 0.22, ease: EASE_EXPO }}
             className="space-y-6"
           >
-            {/* Spotlight Hero Playbook */}
-            <div className="relative overflow-hidden rounded-[16px] border border-[var(--admin-border-strong)] bg-gradient-to-br from-[var(--admin-surface)] via-[var(--admin-surface)] to-[var(--admin-surface-2)] p-6 sm:p-7 shadow-xs">
-              <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-6">
-                <div className="space-y-3 max-w-2xl">
-                  <div className="flex items-center gap-2">
-                    <span className="inline-flex items-center gap-1 text-[11px] font-semibold text-[var(--admin-primary)] bg-[var(--admin-primary)]/10 border border-[var(--admin-primary)]/20 px-2 py-0.5 rounded-[6px]">
-                      <Sparkles size={12} />
-                      Featured Master Playbook
-                    </span>
-                    <span className="text-xs text-[var(--admin-text-muted)]">3 min read &bull; Margin Floor: 45%</span>
-                  </div>
-
-                  <h3 className="text-lg sm:text-xl font-heading font-bold text-[var(--admin-text-primary)]">
-                    Cart Auto-Apply Bundle Strategy: Deploy Volume Combos Without Friction
-                  </h3>
-
-                  <p className="text-xs sm:text-sm text-[var(--admin-text-muted)] leading-relaxed">
-                    Learn how top Veyro apparel brands configure automated 3-for-₹1,199 combo triggers in the cart drawer. Boost Average Order Value (AOV) by 32% while protecting factory gross margins.
-                  </p>
-
-                  <div className="flex flex-wrap items-center gap-2 pt-1 text-xs">
-                    <span className="bg-[var(--admin-surface-2)] border border-[var(--admin-border)] px-2.5 py-1 rounded-[6px] text-[var(--admin-text-muted)]">
-                      Scope: Clothing (T-Shirts)
-                    </span>
-                    <span className="bg-[var(--admin-surface-2)] border border-[var(--admin-border)] px-2.5 py-1 rounded-[6px] text-[var(--admin-text-muted)]">
-                      Trigger: Minimum 3 items
-                    </span>
-                    <span className="bg-[var(--admin-surface-2)] border border-[var(--admin-border)] px-2.5 py-1 rounded-[6px] text-[var(--admin-text-muted)]">
-                      Zero promo codes required
-                    </span>
-                  </div>
-                </div>
-
-                <div className="flex flex-col sm:flex-row lg:flex-col gap-2.5 shrink-0">
-                  <Button
-                    variant="primary"
-                    size="md"
-                    onClick={() => setSelectedGuide(DEFAULT_GUIDES[0])}
-                    className="gap-2 font-semibold cursor-pointer shadow-sm"
-                  >
-                    <span>Launch Step-by-Step SOP</span>
-                    <ArrowRight size={14} />
-                  </Button>
-                  <a
-                    href="/admin/discounts/bundles"
-                    className="inline-flex items-center justify-center gap-1.5 px-4 py-2 text-xs font-semibold text-[var(--admin-text-primary)] bg-[var(--admin-surface-2)] hover:bg-[var(--admin-surface-hover)] border border-[var(--admin-border-strong)] rounded-[8px] transition-colors"
-                  >
-                    <span>Open Bundle Rules</span>
-                    <ArrowUpRight size={13} className="text-[var(--admin-text-muted)]" />
-                  </a>
-                </div>
-              </div>
-            </div>
-
             {/* Filter & Search Toolbar */}
-            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pt-2">
+            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
               <div className="flex items-center gap-1.5 overflow-x-auto scrollbar-none py-0.5">
                 {[
                   { value: "ALL", label: "All Guides" },
@@ -1220,10 +1272,72 @@ export default function HelpAndSupportPage() {
             className="space-y-4"
           >
             {/* Filter Toolbar */}
-            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-              <div className="flex items-center gap-1.5 overflow-x-auto scrollbar-none py-0.5">
+            <div className="flex flex-col gap-3">
+              {/* Row 1: Target Team Routing Selector & Search */}
+              <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                <div className="flex items-center gap-1.5 overflow-x-auto scrollbar-none py-0.5">
+                  {[
+                    { value: "ALL", label: "All Requests", count: ticketCounts.all, icon: Layers },
+                    { value: "developer", label: "Developer Tasks", count: ticketCounts.developer, icon: Code2, activeColor: "text-purple-400" },
+                    { value: "operations", label: "Operations Desk", count: ticketCounts.operations, icon: Headphones, activeColor: "text-emerald-400" },
+                  ].map((item) => {
+                    const isSelected = ticketTeamFilter === item.value;
+                    const Icon = item.icon;
+                    return (
+                      <button
+                        key={item.value}
+                        type="button"
+                        onClick={() => setTicketTeamFilter(item.value as any)}
+                        className={cn(
+                          "relative rounded-[8px] px-3 py-1.5 text-xs font-semibold transition-colors cursor-pointer whitespace-nowrap flex items-center gap-1.5",
+                          isSelected
+                            ? "text-[var(--admin-text-primary)] font-bold"
+                            : "text-[var(--admin-text-muted)] hover:text-[var(--admin-text-primary)]"
+                        )}
+                      >
+                        {isSelected && (
+                          <motion.div
+                            layoutId="ticketTeamFilterPill"
+                            className="absolute inset-0 bg-[var(--admin-surface-2)] border border-[var(--admin-border-strong)] rounded-[8px]"
+                            transition={shouldReduceMotion ? { duration: 0 } : { type: "spring", stiffness: 450, damping: 35 }}
+                          />
+                        )}
+                        <span className="relative z-10 flex items-center gap-1.5">
+                          <Icon size={13} className={isSelected ? item.activeColor || "text-[var(--admin-primary)]" : "text-[var(--admin-text-muted)]"} />
+                          <span>{item.label}</span>
+                          <span className={cn(
+                            "text-[10px] font-mono px-1.5 py-0.2 rounded-full",
+                            isSelected ? "bg-[var(--admin-surface)] text-[var(--admin-text-primary)] border border-[var(--admin-border-strong)]" : "bg-[var(--admin-surface-2)] text-[var(--admin-text-muted)]"
+                          )}>
+                            {item.count}
+                          </span>
+                        </span>
+                      </button>
+                    );
+                  })}
+                </div>
+
+                <div className="relative w-full sm:w-72">
+                  <Search
+                    size={14}
+                    className="absolute left-3 top-1/2 -translate-y-1/2 text-[var(--admin-text-faint)]"
+                  />
+                  <Input
+                    placeholder="Search by ticket ID, scope, branch..."
+                    value={ticketSearchQuery}
+                    onChange={(e) => setTicketSearchQuery(e.target.value)}
+                    className="pl-8 text-xs h-9 bg-[var(--admin-surface)] rounded-[8px]"
+                  />
+                </div>
+              </div>
+
+              {/* Row 2: Status Filter Pills */}
+              <div className="flex items-center gap-1.5 overflow-x-auto scrollbar-none py-0.5 border-t border-[var(--admin-border)] pt-2.5">
+                <span className="text-[11px] font-semibold text-[var(--admin-text-muted)] uppercase tracking-wider mr-1">
+                  Status:
+                </span>
                 {[
-                  { value: "ALL", label: `All Tickets (${tickets.length})` },
+                  { value: "ALL", label: `All (${filteredTickets.length})` },
                   { value: "open", label: `Open (${ticketCounts.open})` },
                   { value: "in_progress", label: `In Progress (${ticketCounts.in_progress})` },
                   { value: "resolved", label: `Resolved (${ticketCounts.resolved})` },
@@ -1235,36 +1349,16 @@ export default function HelpAndSupportPage() {
                       type="button"
                       onClick={() => setTicketStatusFilter(item.value)}
                       className={cn(
-                        "relative rounded-[8px] px-3 py-1.5 text-xs font-medium transition-colors cursor-pointer whitespace-nowrap",
+                        "relative rounded-[6px] px-2.5 py-1 text-xs font-medium transition-colors cursor-pointer whitespace-nowrap",
                         isSelected
-                          ? "text-[var(--admin-text-primary)] font-semibold"
+                          ? "text-[var(--admin-text-primary)] font-semibold bg-[var(--admin-surface-2)] border border-[var(--admin-border-strong)]"
                           : "text-[var(--admin-text-muted)] hover:text-[var(--admin-text-primary)]"
                       )}
                     >
-                      {isSelected && (
-                        <motion.div
-                          layoutId="ticketFilterPill"
-                          className="absolute inset-0 bg-[var(--admin-surface-2)] border border-[var(--admin-border-strong)] rounded-[8px]"
-                          transition={shouldReduceMotion ? { duration: 0 } : { type: "spring", stiffness: 450, damping: 35 }}
-                        />
-                      )}
-                      <span className="relative z-10">{item.label}</span>
+                      <span>{item.label}</span>
                     </button>
                   );
                 })}
-              </div>
-
-              <div className="relative w-full sm:w-72">
-                <Search
-                  size={14}
-                  className="absolute left-3 top-1/2 -translate-y-1/2 text-[var(--admin-text-faint)]"
-                />
-                <Input
-                  placeholder="Search by ticket ID or subject..."
-                  value={ticketSearchQuery}
-                  onChange={(e) => setTicketSearchQuery(e.target.value)}
-                  className="pl-8 text-xs h-9 bg-[var(--admin-surface)] rounded-[8px]"
-                />
               </div>
             </div>
 
@@ -1274,14 +1368,14 @@ export default function HelpAndSupportPage() {
                 <div className="px-5 py-3.5 border-b border-[var(--admin-border)] bg-[var(--admin-surface-2)]/40 flex items-center justify-between">
                   <div className="flex items-center gap-2">
                     <h3 className="text-sm font-semibold text-[var(--admin-text-primary)]">
-                      Merchant Support Tickets &amp; Inquiries
+                      Merchant Support Tickets &amp; Engineering Requests
                     </h3>
                     <span className="text-xs text-[var(--admin-text-muted)]">
-                      (Veyro Priority Desk)
+                      (Unified Routing Portal)
                     </span>
                   </div>
                   <span className="text-[11px] font-mono text-[var(--admin-text-muted)]">
-                    Average response: ~12 mins
+                    Dev SLA: ~4 hrs &bull; Ops SLA: ~12 mins
                   </span>
                 </div>
 
@@ -1289,29 +1383,31 @@ export default function HelpAndSupportPage() {
                   <THead>
                     <TR>
                       <TH className="w-[110px]">Ticket ID</TH>
+                      <TH className="w-[160px]">Routing &amp; Type</TH>
                       <TH className="w-[280px]">Subject &amp; Scope</TH>
-                      <TH className="w-[150px]">Category</TH>
+                      <TH className="w-[150px]">Assigned Lead</TH>
                       <TH className="w-[110px] text-center">Priority</TH>
                       <TH className="w-[120px] text-center">Status</TH>
-                      <TH className="w-[140px]">Last Update</TH>
-                      <TH className="w-[110px] text-right">Actions</TH>
+                      <TH className="w-[110px]">Last Update</TH>
+                      <TH className="w-[90px] text-right">Actions</TH>
                     </TR>
                   </THead>
                   <TBody>
                     {paginatedTickets.length === 0 ? (
                       <TR>
-                        <TD colSpan={7} className="py-20 text-center text-sm text-[var(--admin-text-muted)]">
+                        <TD colSpan={8} className="py-20 text-center text-sm text-[var(--admin-text-muted)]">
                           <div className="flex flex-col items-center justify-center gap-2">
                             <Info size={24} className="text-[var(--admin-text-faint)]" />
                             <span className="font-semibold text-[var(--admin-text-primary)]">No support tickets found</span>
                             <span className="text-xs">Adjust your search or filter criteria above.</span>
-                            {(ticketSearchQuery || ticketStatusFilter !== "ALL") && (
+                            {(ticketSearchQuery || ticketStatusFilter !== "ALL" || ticketTeamFilter !== "ALL") && (
                               <Button
                                 variant="secondary"
                                 size="sm"
                                 onClick={() => {
                                   setTicketSearchQuery("");
                                   setTicketStatusFilter("ALL");
+                                  setTicketTeamFilter("ALL");
                                 }}
                                 className="mt-3 text-xs"
                               >
@@ -1322,93 +1418,147 @@ export default function HelpAndSupportPage() {
                         </TD>
                       </TR>
                     ) : (
-                      paginatedTickets.map((tkt, idx) => (
-                        <TR
-                          key={tkt.id}
-                          onClick={() => setSelectedTicket(tkt)}
-                          className="hover:bg-[var(--admin-surface-hover)] transition-colors cursor-pointer group"
-                        >
-                          {/* 1. Ticket ID */}
-                          <TD className="align-middle">
-                            <span className="font-mono text-xs font-bold text-[var(--admin-primary)] px-2 py-0.5 rounded-[5px] bg-[var(--admin-surface-2)] border border-[var(--admin-border-strong)]">
-                              {tkt.id}
-                            </span>
-                          </TD>
-
-                          {/* 2. Subject & Order */}
-                          <TD className="align-middle">
-                            <div className="flex flex-col gap-0.5 py-1">
-                              <span className="text-[13px] font-semibold text-[var(--admin-text-primary)] leading-snug line-clamp-1 group-hover:text-[var(--admin-primary)] transition-colors">
-                                {tkt.subject}
-                              </span>
-                              <div className="flex items-center gap-2 text-[11px] text-[var(--admin-text-muted)]">
-                                <span>Assigned: {tkt.assignedTo}</span>
-                                {tkt.relatedOrderId && (
-                                  <>
-                                    <span>&bull;</span>
-                                    <span className="font-mono font-medium text-[var(--admin-text-primary)]">
-                                      Ref: {tkt.relatedOrderId}
-                                    </span>
-                                  </>
-                                )}
-                              </div>
-                            </div>
-                          </TD>
-
-                          {/* 3. Category */}
-                          <TD className="align-middle">
-                            <span className="text-xs font-medium text-[var(--admin-text-muted)]">
-                              {CATEGORY_LABELS[tkt.category]}
-                            </span>
-                          </TD>
-
-                          {/* 4. Priority with Live Dot */}
-                          <TD className="align-middle text-center">
-                            <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[11px] font-semibold border border-[var(--admin-border)] bg-[var(--admin-surface-2)]">
+                      paginatedTickets.map((tkt) => {
+                        const isDev = tkt.targetTeam === "developer";
+                        return (
+                          <TR
+                            key={tkt.id}
+                            onClick={() => setSelectedTicket(tkt)}
+                            className="hover:bg-[var(--admin-surface-hover)] transition-colors cursor-pointer group"
+                          >
+                            {/* 1. Ticket ID */}
+                            <TD className="align-middle">
                               <span
                                 className={cn(
-                                  "w-1.5 h-1.5 rounded-full",
-                                  tkt.priority === "urgent" && "bg-red-500 animate-pulse",
-                                  tkt.priority === "high" && "bg-amber-500",
-                                  tkt.priority === "normal" && "bg-sky-500",
-                                  tkt.priority === "low" && "bg-slate-400"
+                                  "font-mono text-xs font-bold px-2 py-0.5 rounded-[5px] border inline-flex items-center gap-1",
+                                  isDev
+                                    ? "bg-purple-500/10 text-purple-300 border-purple-500/30"
+                                    : "bg-emerald-500/10 text-emerald-300 border-emerald-500/30"
                                 )}
-                              />
-                              <span className="capitalize">{tkt.priority}</span>
-                            </span>
-                          </TD>
+                              >
+                                {tkt.id}
+                              </span>
+                            </TD>
 
-                          {/* 5. Status */}
-                          <TD className="align-middle text-center">
-                            {tkt.status === "open" && <Badge variant="info">Open</Badge>}
-                            {tkt.status === "in_progress" && <Badge variant="warning">In Progress</Badge>}
-                            {tkt.status === "resolved" && <Badge variant="success">Resolved</Badge>}
-                          </TD>
+                            {/* 2. Routing & Type */}
+                            <TD className="align-middle">
+                              <div className="flex flex-col gap-0.5">
+                                <span
+                                  className={cn(
+                                    "inline-flex items-center gap-1 text-[11px] font-semibold w-fit",
+                                    isDev ? "text-purple-400" : "text-emerald-400"
+                                  )}
+                                >
+                                  {isDev ? <Code2 size={12} /> : <Headphones size={12} />}
+                                  <span>{isDev ? "Developer Task" : "Operations Desk"}</span>
+                                </span>
+                                <span className="text-[11px] text-[var(--admin-text-muted)] line-clamp-1">
+                                  {isDev
+                                    ? (tkt.devTaskType ? DEV_TASK_TYPE_LABELS[tkt.devTaskType] : "Storefront Code")
+                                    : CATEGORY_LABELS[tkt.category]}
+                                </span>
+                              </div>
+                            </TD>
 
-                          {/* 6. Last Update */}
-                          <TD className="align-middle">
-                            <span className="text-xs text-[var(--admin-text-muted)] font-mono">
-                              {tkt.lastUpdated}
-                            </span>
-                          </TD>
+                            {/* 3. Subject & Scope */}
+                            <TD className="align-middle">
+                              <div className="flex flex-col gap-1 py-1">
+                                <span className="text-[13px] font-semibold text-[var(--admin-text-primary)] leading-snug line-clamp-1 group-hover:text-[var(--admin-primary)] transition-colors">
+                                  {tkt.subject}
+                                </span>
+                                <div className="flex flex-wrap items-center gap-1.5 text-[11px] text-[var(--admin-text-muted)]">
+                                  {isDev ? (
+                                    <>
+                                      {tkt.devScope && (
+                                        <span className="font-mono text-[10px] text-[var(--admin-text-muted)] bg-[var(--admin-surface-2)] px-1.5 py-0.2 rounded border border-[var(--admin-border)]">
+                                          {tkt.devScope}
+                                        </span>
+                                      )}
+                                      {tkt.devEnvironment && (
+                                        <span
+                                          className={cn(
+                                            "text-[10px] font-mono font-medium px-1.5 py-0.2 rounded",
+                                            tkt.devEnvironment === "staging_sandbox"
+                                              ? "bg-amber-500/10 text-amber-300 border border-amber-500/20"
+                                              : "bg-emerald-500/10 text-emerald-300 border border-emerald-500/20"
+                                          )}
+                                        >
+                                          {tkt.devEnvironment === "staging_sandbox" ? "Staging" : "Prod"}
+                                        </span>
+                                      )}
+                                    </>
+                                  ) : (
+                                    <>
+                                      <span>{CATEGORY_LABELS[tkt.category]}</span>
+                                      {tkt.relatedOrderId && (
+                                        <>
+                                          <span>&bull;</span>
+                                          <span className="font-mono font-medium text-[var(--admin-text-primary)]">
+                                            Ref: {tkt.relatedOrderId}
+                                          </span>
+                                        </>
+                                      )}
+                                    </>
+                                  )}
+                                </div>
+                              </div>
+                            </TD>
 
-                          {/* 7. Action */}
-                          <TD className="align-middle text-right">
-                            <Button
-                              variant="secondary"
-                              size="sm"
-                              onClick={(e) => {
-                                e.stopPropagation();
-                                setSelectedTicket(tkt);
-                              }}
-                              className="gap-1 text-xs cursor-pointer group-hover:border-[var(--admin-border-strong)]"
-                            >
-                              <span>Inspect</span>
-                              <ChevronRight size={12} className="group-hover:translate-x-0.5 transition-transform" />
-                            </Button>
-                          </TD>
-                        </TR>
-                      ))
+                            {/* 4. Assigned Lead */}
+                            <TD className="align-middle">
+                              <span className="text-xs font-medium text-[var(--admin-text-primary)]">
+                                {tkt.assignedTo}
+                              </span>
+                            </TD>
+
+                            {/* 5. Priority with Live Dot */}
+                            <TD className="align-middle text-center">
+                              <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[11px] font-semibold border border-[var(--admin-border)] bg-[var(--admin-surface-2)]">
+                                <span
+                                  className={cn(
+                                    "w-1.5 h-1.5 rounded-full",
+                                    tkt.priority === "urgent" && "bg-red-500 animate-pulse",
+                                    tkt.priority === "high" && "bg-amber-500",
+                                    tkt.priority === "normal" && "bg-sky-500",
+                                    tkt.priority === "low" && "bg-slate-400"
+                                  )}
+                                />
+                                <span className="capitalize">{tkt.priority}</span>
+                              </span>
+                            </TD>
+
+                            {/* 6. Status */}
+                            <TD className="align-middle text-center">
+                              {tkt.status === "open" && <Badge variant="info">Open</Badge>}
+                              {tkt.status === "in_progress" && <Badge variant="warning">In Progress</Badge>}
+                              {tkt.status === "resolved" && <Badge variant="success">Resolved</Badge>}
+                            </TD>
+
+                            {/* 7. Last Update */}
+                            <TD className="align-middle">
+                              <span className="text-xs text-[var(--admin-text-muted)] font-mono">
+                                {tkt.lastUpdated}
+                              </span>
+                            </TD>
+
+                            {/* 8. Action */}
+                            <TD className="align-middle text-right">
+                              <Button
+                                variant="secondary"
+                                size="sm"
+                                onClick={(e) => {
+                                  e.stopPropagation();
+                                  setSelectedTicket(tkt);
+                                }}
+                                className="gap-1 text-xs cursor-pointer group-hover:border-[var(--admin-border-strong)]"
+                              >
+                                <span>Inspect</span>
+                                <ChevronRight size={12} className="group-hover:translate-x-0.5 transition-transform" />
+                              </Button>
+                            </TD>
+                          </TR>
+                        );
+                      })
                     )}
                   </TBody>
                 </Table>
@@ -1762,8 +1912,16 @@ export default function HelpAndSupportPage() {
           open={Boolean(selectedTicket)}
           onClose={() => setSelectedTicket(null)}
           size="lg"
-          title={`Ticket ${selectedTicket.id}: ${selectedTicket.subject}`}
-          description={`Category: ${CATEGORY_LABELS[selectedTicket.category]} • Priority: ${selectedTicket.priority.toUpperCase()}`}
+          title={
+            selectedTicket.targetTeam === "developer"
+              ? `Dev Ticket ${selectedTicket.id}: ${selectedTicket.subject}`
+              : `Support Ticket ${selectedTicket.id}: ${selectedTicket.subject}`
+          }
+          description={
+            selectedTicket.targetTeam === "developer"
+              ? `Engineering Team • ${DEV_TASK_TYPE_LABELS[selectedTicket.devTaskType || "storefront_customization"]} • Priority: ${selectedTicket.priority.toUpperCase()}`
+              : `Operations Desk • ${CATEGORY_LABELS[selectedTicket.category]} • Priority: ${selectedTicket.priority.toUpperCase()}`
+          }
           footer={
             <div className="flex items-center justify-between w-full">
               <Button
@@ -1796,11 +1954,22 @@ export default function HelpAndSupportPage() {
           <div className="space-y-5">
             {/* Meta Strip */}
             <div className="p-3.5 rounded-[10px] border border-[var(--admin-border)] bg-[var(--admin-surface-2)]/60 flex flex-wrap items-center justify-between gap-3 text-xs">
-              <div className="flex items-center gap-3">
+              <div className="flex items-center gap-2">
                 <span className="text-[var(--admin-text-muted)]">Status:</span>
                 <Badge variant={selectedTicket.status === "resolved" ? "success" : "warning"}>
                   {selectedTicket.status.toUpperCase()}
                 </Badge>
+                <span
+                  className={cn(
+                    "font-mono text-[11px] px-2 py-0.5 rounded-[5px] border font-bold inline-flex items-center gap-1",
+                    selectedTicket.targetTeam === "developer"
+                      ? "bg-purple-500/10 text-purple-300 border-purple-500/30"
+                      : "bg-emerald-500/10 text-emerald-300 border-emerald-500/30"
+                  )}
+                >
+                  {selectedTicket.targetTeam === "developer" ? <Code2 size={11} /> : <Headphones size={11} />}
+                  <span>{selectedTicket.targetTeam === "developer" ? "Developer Ticket" : "Operations Desk"}</span>
+                </span>
               </div>
               <div className="flex items-center gap-3 text-[var(--admin-text-muted)]">
                 <span>Opened: <strong>{selectedTicket.createdAt}</strong></span>
@@ -1810,6 +1979,67 @@ export default function HelpAndSupportPage() {
               </div>
             </div>
 
+            {/* If Developer Task, Show Technical Specification Card */}
+            {selectedTicket.targetTeam === "developer" && (
+              <div className="p-4 rounded-[12px] border border-purple-500/20 bg-purple-500/5 space-y-3">
+                <div className="flex items-center justify-between border-b border-purple-500/15 pb-2.5">
+                  <div className="flex items-center gap-2 text-purple-300 font-semibold text-xs">
+                    <Terminal size={14} />
+                    <span>Technical Modification Specification</span>
+                  </div>
+                  <span
+                    className={cn(
+                      "font-mono text-[10px] font-semibold px-2 py-0.5 rounded border",
+                      selectedTicket.devEnvironment === "staging_sandbox"
+                        ? "bg-amber-500/10 text-amber-300 border-amber-500/30"
+                        : "bg-emerald-500/10 text-emerald-300 border-emerald-500/30"
+                    )}
+                  >
+                    {selectedTicket.devEnvironment === "staging_sandbox" ? "Staging Sandbox" : "Production"}
+                  </span>
+                </div>
+
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs">
+                  <div>
+                    <span className="text-[11px] text-[var(--admin-text-muted)] block">Change Type:</span>
+                    <span className="font-medium text-[var(--admin-text-primary)]">
+                      {selectedTicket.devTaskType ? DEV_TASK_TYPE_LABELS[selectedTicket.devTaskType] : "Storefront Code"}
+                    </span>
+                  </div>
+                  <div>
+                    <span className="text-[11px] text-[var(--admin-text-muted)] block">Target Scope:</span>
+                    <span className="font-mono text-[11px] text-[var(--admin-text-primary)]">
+                      {selectedTicket.devScope || "Storefront Homepage (/)"}
+                    </span>
+                  </div>
+                  <div>
+                    <span className="text-[11px] text-[var(--admin-text-muted)] block">Assigned Engineer:</span>
+                    <span className="font-medium text-[var(--admin-text-primary)]">
+                      {selectedTicket.assignedTo}
+                    </span>
+                  </div>
+                  <div>
+                    <span className="text-[11px] text-[var(--admin-text-muted)] block">Git Branch Reference:</span>
+                    <div className="flex items-center gap-1.5 mt-0.5">
+                      <span className="font-mono text-[11px] text-purple-300 bg-purple-500/15 px-2 py-0.5 rounded border border-purple-500/30 truncate max-w-[200px]">
+                        {selectedTicket.devGitReference || "branch: feat/custom-mod"}
+                      </span>
+                      {selectedTicket.devGitReference && (
+                        <button
+                          type="button"
+                          onClick={() => handleCopy(selectedTicket.devGitReference!, selectedTicket.id)}
+                          className="p-1 rounded hover:bg-[var(--admin-surface-2)] text-[var(--admin-text-muted)] hover:text-[var(--admin-text-primary)] cursor-pointer transition-colors"
+                          title="Copy Git Branch"
+                        >
+                          {copiedKey === selectedTicket.id ? <Check size={12} className="text-emerald-400" /> : <Copy size={12} />}
+                        </button>
+                      )}
+                    </div>
+                  </div>
+                </div>
+              </div>
+            )}
+
             {/* Conversation Thread */}
             <div className="space-y-3">
               <span className="text-xs font-semibold uppercase tracking-wider text-[var(--admin-text-muted)] block">
@@ -1817,25 +2047,47 @@ export default function HelpAndSupportPage() {
               </span>
 
               <div className="space-y-3 max-h-[350px] overflow-y-auto scrollbar-none pr-1">
-                {selectedTicket.messages.map((msg) => (
-                  <div
-                    key={msg.id}
-                    className={cn(
-                      "p-3.5 rounded-[10px] border text-xs space-y-1.5",
-                      msg.sender === "support"
-                        ? "border-[var(--admin-primary)]/30 bg-[var(--admin-info-soft)] text-[var(--admin-text-primary)]"
-                        : "border-[var(--admin-border)] bg-[var(--admin-surface)] text-[var(--admin-text-primary)]"
-                    )}
-                  >
-                    <div className="flex items-center justify-between font-semibold">
-                      <span>{msg.senderName}</span>
-                      <span className="text-[10px] font-normal text-[var(--admin-text-muted)]">
-                        {msg.timestamp}
-                      </span>
+                {selectedTicket.messages.map((msg) => {
+                  const isDevMsg = msg.sender === "developer";
+                  const isSupportMsg = msg.sender === "support";
+                  return (
+                    <div
+                      key={msg.id}
+                      className={cn(
+                        "p-3.5 rounded-[10px] border text-xs space-y-1.5",
+                        isDevMsg
+                          ? "border-purple-500/30 bg-purple-500/5 text-[var(--admin-text-primary)]"
+                          : isSupportMsg
+                          ? "border-[var(--admin-primary)]/30 bg-[var(--admin-info-soft)] text-[var(--admin-text-primary)]"
+                          : "border-[var(--admin-border)] bg-[var(--admin-surface)] text-[var(--admin-text-primary)]"
+                      )}
+                    >
+                      <div className="flex items-center justify-between font-semibold">
+                        <div className="flex items-center gap-1.5">
+                          {isDevMsg ? (
+                            <span className="inline-flex items-center gap-1 text-purple-400 font-bold">
+                              <Code2 size={12} />
+                              {msg.senderName}
+                            </span>
+                          ) : isSupportMsg ? (
+                            <span className="inline-flex items-center gap-1 text-[var(--admin-primary)] font-bold">
+                              <Headphones size={12} />
+                              {msg.senderName}
+                            </span>
+                          ) : (
+                            <span className="text-[var(--admin-text-primary)]">
+                              {msg.senderName}
+                            </span>
+                          )}
+                        </div>
+                        <span className="text-[10px] font-normal text-[var(--admin-text-muted)]">
+                          {msg.timestamp}
+                        </span>
+                      </div>
+                      <p className="leading-relaxed text-[var(--admin-text-primary)]">{msg.content}</p>
                     </div>
-                    <p className="leading-relaxed text-[var(--admin-text-primary)]">{msg.content}</p>
-                  </div>
-                ))}
+                  );
+                })}
               </div>
             </div>
 
@@ -1843,11 +2095,15 @@ export default function HelpAndSupportPage() {
             {selectedTicket.status !== "resolved" && (
               <div className="pt-2 border-t border-[var(--admin-border)] space-y-2">
                 <label className="block text-xs font-semibold text-[var(--admin-text-primary)]">
-                  Add Follow-Up Note
+                  {selectedTicket.targetTeam === "developer" ? "Add Note or Technical Clarification for Engineer" : "Add Follow-Up Note"}
                 </label>
                 <div className="flex gap-2">
                   <Input
-                    placeholder="Type a follow-up reply for support..."
+                    placeholder={
+                      selectedTicket.targetTeam === "developer"
+                        ? "Type feedback, CSS adjustment notes, or code clarification..."
+                        : "Type a follow-up reply for support..."
+                    }
                     value={replyMessage}
                     onChange={(e) => setReplyMessage(e.target.value)}
                     className="text-xs h-9 bg-[var(--admin-surface)] rounded-[8px]"
@@ -1874,14 +2130,18 @@ export default function HelpAndSupportPage() {
         </Drawer>
       )}
 
-      {/* ── 6. OPEN NEW SUPPORT TICKET DRAWER ───────────────────────────────── */}
+      {/* ── 6. OPEN NEW SUPPORT TICKET & DEV REQUEST DRAWER ─────────────────── */}
       {isCreateDrawerOpen && (
         <Drawer
           open={isCreateDrawerOpen}
           onClose={() => setIsCreateDrawerOpen(false)}
           size="lg"
-          title="Open Support Ticket"
-          description="Send an inquiry or issue report directly to the Veyro merchant support team."
+          title={newTicketForm.targetTeam === "developer" ? "Request Developer Modification" : "Open Support Ticket"}
+          description={
+            newTicketForm.targetTeam === "developer"
+              ? "Submit technical code changes, layout customizations, or bug fixes directly to Veyro engineers."
+              : "Send an operational inquiry, order escalation, or issue report to the Veyro support desk."
+          }
           footer={
             <div className="flex items-center justify-end gap-2 w-full">
               <Button
@@ -1896,21 +2156,105 @@ export default function HelpAndSupportPage() {
                 variant="primary"
                 size="sm"
                 onClick={handleCreateTicket}
-                className="cursor-pointer shadow-sm"
+                className={cn(
+                  "cursor-pointer shadow-sm gap-1.5",
+                  newTicketForm.targetTeam === "developer" && "bg-purple-600 hover:bg-purple-700 text-white"
+                )}
               >
-                Submit Support Ticket
+                {newTicketForm.targetTeam === "developer" ? (
+                  <>
+                    <Code2 size={14} />
+                    <span>Submit to Engineering Team</span>
+                  </>
+                ) : (
+                  <>
+                    <Headphones size={14} />
+                    <span>Submit Support Ticket</span>
+                  </>
+                )}
               </Button>
             </div>
           }
         >
           <form onSubmit={handleCreateTicket} className="space-y-5 text-sm">
+            {/* Target Team Routing Selector Cards */}
+            <div>
+              <label className="block text-xs font-semibold text-[var(--admin-text-primary)] mb-2">
+                Routing Destination &amp; Target Team *
+              </label>
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                <button
+                  type="button"
+                  onClick={() => setNewTicketForm((prev) => ({ ...prev, targetTeam: "developer" }))}
+                  className={cn(
+                    "p-3 rounded-[10px] border text-left transition-all cursor-pointer flex items-start gap-3",
+                    newTicketForm.targetTeam === "developer"
+                      ? "border-purple-500 bg-purple-500/10 text-[var(--admin-text-primary)] ring-1 ring-purple-500"
+                      : "border-[var(--admin-border)] bg-[var(--admin-surface)] hover:bg-[var(--admin-surface-hover)] text-[var(--admin-text-muted)]"
+                  )}
+                >
+                  <div
+                    className={cn(
+                      "p-2 rounded-[8px] shrink-0",
+                      newTicketForm.targetTeam === "developer" ? "bg-purple-500/20 text-purple-300" : "bg-[var(--admin-surface-2)] text-[var(--admin-text-muted)]"
+                    )}
+                  >
+                    <Code2 size={18} />
+                  </div>
+                  <div>
+                    <div className="text-xs font-bold text-[var(--admin-text-primary)] flex items-center gap-1.5">
+                      <span>Engineering Team</span>
+                      <span className="text-[10px] font-mono px-1.5 py-0.2 bg-purple-500/20 text-purple-300 rounded font-semibold">DEV</span>
+                    </div>
+                    <p className="text-[11px] text-[var(--admin-text-muted)] mt-0.5 leading-snug">
+                      Custom code, storefront CSS, checkout logic, components &amp; bug fixes
+                    </p>
+                  </div>
+                </button>
+
+                <button
+                  type="button"
+                  onClick={() => setNewTicketForm((prev) => ({ ...prev, targetTeam: "operations" }))}
+                  className={cn(
+                    "p-3 rounded-[10px] border text-left transition-all cursor-pointer flex items-start gap-3",
+                    newTicketForm.targetTeam === "operations"
+                      ? "border-emerald-500 bg-emerald-500/10 text-[var(--admin-text-primary)] ring-1 ring-emerald-500"
+                      : "border-[var(--admin-border)] bg-[var(--admin-surface)] hover:bg-[var(--admin-surface-hover)] text-[var(--admin-text-muted)]"
+                  )}
+                >
+                  <div
+                    className={cn(
+                      "p-2 rounded-[8px] shrink-0",
+                      newTicketForm.targetTeam === "operations" ? "bg-emerald-500/20 text-emerald-300" : "bg-[var(--admin-surface-2)] text-[var(--admin-text-muted)]"
+                    )}
+                  >
+                    <Headphones size={18} />
+                  </div>
+                  <div>
+                    <div className="text-xs font-bold text-[var(--admin-text-primary)] flex items-center gap-1.5">
+                      <span>Operations Desk</span>
+                      <span className="text-[10px] font-mono px-1.5 py-0.2 bg-emerald-500/20 text-emerald-300 rounded font-semibold">OPS</span>
+                    </div>
+                    <p className="text-[11px] text-[var(--admin-text-muted)] mt-0.5 leading-snug">
+                      Orders, couriers, payment reconciliations, refunds &amp; store setup
+                    </p>
+                  </div>
+                </button>
+              </div>
+            </div>
+
+            {/* Title / Subject */}
             <div>
               <label className="block text-xs font-semibold text-[var(--admin-text-primary)] mb-1">
-                Ticket Subject *
+                {newTicketForm.targetTeam === "developer" ? "Modification Title / Technical Objective *" : "Ticket Subject *"}
               </label>
               <Input
                 required
-                placeholder="e.g. Courier dispatch stalled on order ORD-9921"
+                placeholder={
+                  newTicketForm.targetTeam === "developer"
+                    ? "e.g. Add 3-item volume bundle trigger in Cart Drawer"
+                    : "e.g. Courier dispatch stalled on order ORD-9921"
+                }
                 value={newTicketForm.subject}
                 onChange={(e) =>
                   setNewTicketForm((prev) => ({ ...prev, subject: e.target.value }))
@@ -1919,81 +2263,205 @@ export default function HelpAndSupportPage() {
               />
             </div>
 
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-              <div>
-                <label className="block text-xs font-semibold text-[var(--admin-text-primary)] mb-1">
-                  Store Topic Category *
-                </label>
-                <select
-                  value={newTicketForm.category}
-                  onChange={(e) =>
-                    setNewTicketForm((prev) => ({
-                      ...prev,
-                      category: e.target.value as SupportTicketCategory,
-                    }))
-                  }
-                  className="w-full rounded-[8px] border border-[var(--admin-border-strong)] bg-[var(--admin-surface)] p-2 text-xs text-[var(--admin-text-primary)] focus:outline-none focus:ring-1 focus:ring-[var(--admin-primary)] cursor-pointer"
-                >
-                  <option value="orders_shipping">Orders &amp; Logistics</option>
-                  <option value="discounts_bundles">Discounts &amp; Bundle Rules</option>
-                  <option value="storefront_sections">Custom Homepage Sections</option>
-                  <option value="payments_refunds">Payments &amp; Refunds</option>
-                  <option value="inventory_products">Inventory &amp; Products</option>
-                  <option value="admin_account">Admin &amp; Account</option>
-                </select>
-              </div>
+            {/* Developer-Specific Fields */}
+            {newTicketForm.targetTeam === "developer" ? (
+              <>
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                  <div>
+                    <label className="block text-xs font-semibold text-[var(--admin-text-primary)] mb-1">
+                      Modification Type *
+                    </label>
+                    <select
+                      value={newTicketForm.devTaskType}
+                      onChange={(e) =>
+                        setNewTicketForm((prev) => ({
+                          ...prev,
+                          devTaskType: e.target.value as DeveloperTaskType,
+                        }))
+                      }
+                      className="w-full rounded-[8px] border border-[var(--admin-border-strong)] bg-[var(--admin-surface)] p-2 text-xs text-[var(--admin-text-primary)] focus:outline-none focus:ring-1 focus:ring-[var(--admin-primary)] cursor-pointer"
+                    >
+                      {Object.entries(DEV_TASK_TYPE_LABELS).map(([k, label]) => (
+                        <option key={k} value={k}>{label}</option>
+                      ))}
+                    </select>
+                  </div>
 
-              <div>
-                <label className="block text-xs font-semibold text-[var(--admin-text-primary)] mb-1">
-                  Priority Level *
-                </label>
-                <select
-                  value={newTicketForm.priority}
-                  onChange={(e) =>
-                    setNewTicketForm((prev) => ({
-                      ...prev,
-                      priority: e.target.value as SupportTicketPriority,
-                    }))
-                  }
-                  className="w-full rounded-[8px] border border-[var(--admin-border-strong)] bg-[var(--admin-surface)] p-2 text-xs text-[var(--admin-text-primary)] focus:outline-none focus:ring-1 focus:ring-[var(--admin-primary)] cursor-pointer"
-                >
-                  <option value="normal">Normal (Routine Inquiry)</option>
-                  <option value="high">High (Impacting Orders)</option>
-                  <option value="urgent">Urgent (Checkout Disrupted)</option>
-                  <option value="low">Low (General Feedback)</option>
-                </select>
-              </div>
-            </div>
+                  <div>
+                    <label className="block text-xs font-semibold text-[var(--admin-text-primary)] mb-1">
+                      Target Storefront Scope *
+                    </label>
+                    <select
+                      value={newTicketForm.devScope}
+                      onChange={(e) =>
+                        setNewTicketForm((prev) => ({
+                          ...prev,
+                          devScope: e.target.value,
+                        }))
+                      }
+                      className="w-full rounded-[8px] border border-[var(--admin-border-strong)] bg-[var(--admin-surface)] p-2 text-xs text-[var(--admin-text-primary)] focus:outline-none focus:ring-1 focus:ring-[var(--admin-primary)] cursor-pointer"
+                    >
+                      {DEV_SCOPE_OPTIONS.map((scope) => (
+                        <option key={scope} value={scope}>{scope}</option>
+                      ))}
+                    </select>
+                  </div>
+                </div>
 
-            <div>
-              <label className="block text-xs font-semibold text-[var(--admin-text-primary)] mb-1">
-                Related Order ID (Optional)
-              </label>
-              <Input
-                placeholder="e.g. ORD-9821"
-                value={newTicketForm.relatedOrderId}
-                onChange={(e) =>
-                  setNewTicketForm((prev) => ({ ...prev, relatedOrderId: e.target.value }))
-                }
-                className="text-xs h-9 bg-[var(--admin-surface)] rounded-[8px] font-mono"
-              />
-            </div>
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                  <div>
+                    <label className="block text-xs font-semibold text-[var(--admin-text-primary)] mb-1">
+                      Target Deployment Environment *
+                    </label>
+                    <div className="grid grid-cols-2 gap-2">
+                      <button
+                        type="button"
+                        onClick={() => setNewTicketForm((prev) => ({ ...prev, devEnvironment: "staging_sandbox" }))}
+                        className={cn(
+                          "px-2.5 py-1.5 rounded-[6px] text-xs font-medium border text-center transition-all cursor-pointer",
+                          newTicketForm.devEnvironment === "staging_sandbox"
+                            ? "bg-amber-500/10 border-amber-500/40 text-amber-300 font-semibold"
+                            : "bg-[var(--admin-surface)] border-[var(--admin-border)] text-[var(--admin-text-muted)]"
+                        )}
+                      >
+                        Staging Sandbox
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => setNewTicketForm((prev) => ({ ...prev, devEnvironment: "production" }))}
+                        className={cn(
+                          "px-2.5 py-1.5 rounded-[6px] text-xs font-medium border text-center transition-all cursor-pointer",
+                          newTicketForm.devEnvironment === "production"
+                            ? "bg-emerald-500/10 border-emerald-500/40 text-emerald-300 font-semibold"
+                            : "bg-[var(--admin-surface)] border-[var(--admin-border)] text-[var(--admin-text-muted)]"
+                        )}
+                      >
+                        Production Live
+                      </button>
+                    </div>
+                  </div>
 
-            <div>
-              <label className="block text-xs font-semibold text-[var(--admin-text-primary)] mb-1">
-                Description of the Issue *
-              </label>
-              <textarea
-                required
-                rows={4}
-                placeholder="Describe what happened, relevant order numbers, or questions you have..."
-                value={newTicketForm.description}
-                onChange={(e) =>
-                  setNewTicketForm((prev) => ({ ...prev, description: e.target.value }))
-                }
-                className="w-full rounded-[8px] border border-[var(--admin-border-strong)] bg-[var(--admin-surface)] p-3 text-xs text-[var(--admin-text-primary)] focus:outline-none focus:ring-1 focus:ring-[var(--admin-primary)] font-sans resize-none"
-              />
-            </div>
+                  <div>
+                    <label className="block text-xs font-semibold text-[var(--admin-text-primary)] mb-1">
+                      Priority Level *
+                    </label>
+                    <select
+                      value={newTicketForm.priority}
+                      onChange={(e) =>
+                        setNewTicketForm((prev) => ({
+                          ...prev,
+                          priority: e.target.value as SupportTicketPriority,
+                        }))
+                      }
+                      className="w-full rounded-[8px] border border-[var(--admin-border-strong)] bg-[var(--admin-surface)] p-2 text-xs text-[var(--admin-text-primary)] focus:outline-none focus:ring-1 focus:ring-[var(--admin-primary)] cursor-pointer"
+                    >
+                      <option value="normal">Normal (Feature Enhancement)</option>
+                      <option value="high">High (Impacting Conversion / UX)</option>
+                      <option value="urgent">Urgent (Checkout Disrupted / Store Down)</option>
+                      <option value="low">Low (Minor Style Polish)</option>
+                    </select>
+                  </div>
+                </div>
+
+                <div>
+                  <label className="block text-xs font-semibold text-[var(--admin-text-primary)] mb-1">
+                    Technical Requirements &amp; Expected Behavior *
+                  </label>
+                  <textarea
+                    required
+                    rows={4}
+                    placeholder="Describe exact behavior, styling requirements, component details, or steps to reproduce if this is a bug fix..."
+                    value={newTicketForm.description}
+                    onChange={(e) =>
+                      setNewTicketForm((prev) => ({ ...prev, description: e.target.value }))
+                    }
+                    className="w-full rounded-[8px] border border-[var(--admin-border-strong)] bg-[var(--admin-surface)] p-3 text-xs text-[var(--admin-text-primary)] focus:outline-none focus:ring-1 focus:ring-[var(--admin-primary)] font-sans resize-none"
+                  />
+                  <p className="text-[11px] text-[var(--admin-text-muted)] mt-1">
+                    Veyro engineers will review this request, spin up an isolated Git branch, and reply in this thread with a preview URL.
+                  </p>
+                </div>
+              </>
+            ) : (
+              /* Operations-Specific Fields */
+              <>
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                  <div>
+                    <label className="block text-xs font-semibold text-[var(--admin-text-primary)] mb-1">
+                      Store Topic Category *
+                    </label>
+                    <select
+                      value={newTicketForm.category}
+                      onChange={(e) =>
+                        setNewTicketForm((prev) => ({
+                          ...prev,
+                          category: e.target.value as SupportTicketCategory,
+                        }))
+                      }
+                      className="w-full rounded-[8px] border border-[var(--admin-border-strong)] bg-[var(--admin-surface)] p-2 text-xs text-[var(--admin-text-primary)] focus:outline-none focus:ring-1 focus:ring-[var(--admin-primary)] cursor-pointer"
+                    >
+                      <option value="orders_shipping">Orders &amp; Logistics</option>
+                      <option value="discounts_bundles">Discounts &amp; Bundle Rules</option>
+                      <option value="storefront_sections">Custom Homepage Sections</option>
+                      <option value="payments_refunds">Payments &amp; Refunds</option>
+                      <option value="inventory_products">Inventory &amp; Products</option>
+                      <option value="admin_account">Admin &amp; Account</option>
+                    </select>
+                  </div>
+
+                  <div>
+                    <label className="block text-xs font-semibold text-[var(--admin-text-primary)] mb-1">
+                      Priority Level *
+                    </label>
+                    <select
+                      value={newTicketForm.priority}
+                      onChange={(e) =>
+                        setNewTicketForm((prev) => ({
+                          ...prev,
+                          priority: e.target.value as SupportTicketPriority,
+                        }))
+                      }
+                      className="w-full rounded-[8px] border border-[var(--admin-border-strong)] bg-[var(--admin-surface)] p-2 text-xs text-[var(--admin-text-primary)] focus:outline-none focus:ring-1 focus:ring-[var(--admin-primary)] cursor-pointer"
+                    >
+                      <option value="normal">Normal (Routine Inquiry)</option>
+                      <option value="high">High (Impacting Orders)</option>
+                      <option value="urgent">Urgent (Checkout Disrupted)</option>
+                      <option value="low">Low (General Feedback)</option>
+                    </select>
+                  </div>
+                </div>
+
+                <div>
+                  <label className="block text-xs font-semibold text-[var(--admin-text-primary)] mb-1">
+                    Related Order ID (Optional)
+                  </label>
+                  <Input
+                    placeholder="e.g. ORD-9821"
+                    value={newTicketForm.relatedOrderId}
+                    onChange={(e) =>
+                      setNewTicketForm((prev) => ({ ...prev, relatedOrderId: e.target.value }))
+                    }
+                    className="text-xs h-9 bg-[var(--admin-surface)] rounded-[8px] font-mono"
+                  />
+                </div>
+
+                <div>
+                  <label className="block text-xs font-semibold text-[var(--admin-text-primary)] mb-1">
+                    Description of the Issue *
+                  </label>
+                  <textarea
+                    required
+                    rows={4}
+                    placeholder="Describe what happened, relevant order numbers, or questions you have..."
+                    value={newTicketForm.description}
+                    onChange={(e) =>
+                      setNewTicketForm((prev) => ({ ...prev, description: e.target.value }))
+                    }
+                    className="w-full rounded-[8px] border border-[var(--admin-border-strong)] bg-[var(--admin-surface)] p-3 text-xs text-[var(--admin-text-primary)] focus:outline-none focus:ring-1 focus:ring-[var(--admin-primary)] font-sans resize-none"
+                  />
+                </div>
+              </>
+            )}
           </form>
         </Drawer>
       )}

@@ -65,10 +65,11 @@ export const WIDGET_CATALOG: DashboardWidgetCatalogItem[] = [
   },
   {
     id: "trend_analysis",
-    title: "Trend Analysis",
-    description: "Group customers by purchasing behavior and track 30-day retention trajectories.",
-    category: "Analytics",
+    title: "Repeated Customers",
+    description: "Analyze repeat purchase cohorts, repurchase frequency, and customer lifetime loyalty rate.",
+    category: "Audience Insights",
     previewType: "retention_arc",
+    badge: "Retention",
   },
   {
     id: "inventory_health",
@@ -362,7 +363,7 @@ export function AddWidgetDrawer({
           animate={shouldReduceMotion ? { opacity: 1 } : { x: 0, opacity: 1 }}
           exit={shouldReduceMotion ? { opacity: 0 } : { x: "100%", opacity: 0.95 }}
           transition={{ duration: shouldReduceMotion ? 0.05 : 0.28, ease: [0.16, 1, 0.3, 1] }}
-          className="h-full w-full sm:w-[480px] lg:w-[540px] max-w-full bg-[var(--admin-surface)] border-l border-[var(--admin-border)] shadow-2xl flex flex-col overflow-hidden transform-gpu will-change-transform"
+          className="h-full w-full sm:w-[480px] lg:w-[540px] max-w-full bg-[var(--admin-surface)] border-l border-y-0 border-r-0 border-[var(--admin-border)] shadow-2xl flex flex-col overflow-hidden transform-gpu will-change-transform rounded-l-[20px] rounded-r-none"
           onClick={(e) => e.stopPropagation()}
           role="dialog"
           aria-modal="true"
@@ -377,7 +378,7 @@ export function AddWidgetDrawer({
                 <LayoutGrid size={18} />
               </div>
               <div>
-                <h2 className="text-[16px] sm:text-[17px] font-bold text-[var(--admin-text-primary)] tracking-[-0.01em] leading-tight">
+                <h2 className="text-[16px] sm:text-[17px] font-bold text-[var(--admin-text-primary)] tracking-[-0.01em] leading-tight font-heading">
                   Add widget
                 </h2>
                 <p className="text-[12px] text-[var(--admin-text-muted)] mt-0.5 truncate">
@@ -416,8 +417,8 @@ export function AddWidgetDrawer({
               />
             </div>
 
-            {/* Category Filter Chips */}
-            <div className="flex items-center gap-1.5 overflow-x-auto admin-scroll pb-0.5">
+            {/* Category Filter Chips with Smooth Sliding Pill */}
+            <div className="flex items-center gap-1 overflow-x-auto admin-scroll pb-0.5 relative">
               {categories.map((cat) => {
                 const isActive = selectedCategory === cat;
                 return (
@@ -426,12 +427,19 @@ export function AddWidgetDrawer({
                     type="button"
                     onClick={() => setSelectedCategory(cat)}
                     className={cn(
-                      "cursor-pointer rounded-[7px] px-2.5 py-1 text-[11px] font-medium whitespace-nowrap transition-all border",
+                      "relative cursor-pointer rounded-[7px] px-2.5 py-1 text-[11px] font-medium whitespace-nowrap transition-colors z-10",
                       isActive
-                        ? "bg-[var(--admin-surface)] text-[var(--admin-primary)] border-[var(--admin-border-strong)] font-bold shadow-xs"
-                        : "border-transparent text-[var(--admin-text-muted)] hover:text-[var(--admin-text-primary)] hover:bg-[var(--admin-surface-2)]"
+                        ? "text-[var(--admin-text-primary)] font-bold"
+                        : "text-[var(--admin-text-muted)] hover:text-[var(--admin-text-primary)]"
                     )}
                   >
+                    {isActive && (
+                      <motion.div
+                        layoutId="activeWidgetCategoryPill"
+                        className="absolute inset-0 rounded-[7px] bg-[var(--admin-surface)] border border-[var(--admin-border-strong)] shadow-xs -z-10"
+                        transition={{ duration: 0.22, ease: [0.16, 1, 0.3, 1] }}
+                      />
+                    )}
                     {cat}
                   </button>
                 );
@@ -493,14 +501,15 @@ export function AddWidgetDrawer({
                           {widget.category}
                         </span>
 
-                        <button
+                        <motion.button
                           type="button"
+                          whileTap={{ scale: 0.96 }}
                           onClick={() => onToggleWidget?.(widget.id)}
                           className={cn(
                             "cursor-pointer h-7 px-3.5 rounded-[7px] text-xs font-semibold transition-all flex items-center gap-1.5 shadow-xs",
                             isSelected
-                              ? "bg-emerald-50 text-emerald-700 border border-emerald-200/80 hover:bg-emerald-100/60"
-                              : "bg-[var(--admin-primary)] text-white hover:bg-[var(--admin-primary-hover)] shadow-xs"
+                              ? "bg-emerald-500/10 text-emerald-600 border border-emerald-500/25 hover:bg-emerald-500/15"
+                              : "bg-[var(--admin-primary)] text-[var(--admin-on-primary)] hover:bg-[var(--admin-primary-hover)] shadow-xs"
                           )}
                           aria-pressed={isSelected}
                         >
@@ -515,7 +524,7 @@ export function AddWidgetDrawer({
                               <span>Select</span>
                             </>
                           )}
-                        </button>
+                        </motion.button>
                       </div>
                     </div>
                   </div>
