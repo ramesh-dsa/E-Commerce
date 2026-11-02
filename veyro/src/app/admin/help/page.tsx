@@ -879,13 +879,13 @@ export default function HelpAndSupportPage() {
                 <span>Open Ticket</span>
               </Button>
               <Button
-                variant="primary"
+                variant="secondary"
                 size="sm"
                 onClick={() => {
                   setNewTicketForm((prev) => ({ ...prev, targetTeam: "developer" }));
                   setIsCreateDrawerOpen(true);
                 }}
-                className="gap-1.5 font-medium cursor-pointer shadow-sm"
+                className="gap-1.5 font-semibold bg-[var(--admin-text-primary)] hover:bg-[var(--admin-text-primary)]/90 text-[var(--admin-surface)] border border-transparent shadow-xs cursor-pointer"
               >
                 <Code2 size={14} />
                 <span>Request Dev Change</span>
@@ -1271,112 +1271,119 @@ export default function HelpAndSupportPage() {
             transition={shouldReduceMotion ? { duration: 0 } : { duration: 0.22, ease: EASE_EXPO }}
             className="space-y-4"
           >
-            {/* Filter Toolbar */}
-            <div className="flex flex-col gap-3">
-              {/* Row 1: Target Team Routing Selector & Search */}
-              <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-                <div className="flex items-center gap-1.5 overflow-x-auto scrollbar-none py-0.5">
-                  {[
-                    { value: "ALL", label: "All Requests", count: ticketCounts.all, icon: Layers },
-                    { value: "developer", label: "Developer Tasks", count: ticketCounts.developer, icon: Code2, activeColor: "text-purple-400" },
-                    { value: "operations", label: "Operations Desk", count: ticketCounts.operations, icon: Headphones, activeColor: "text-emerald-400" },
-                  ].map((item) => {
-                    const isSelected = ticketTeamFilter === item.value;
-                    const Icon = item.icon;
-                    return (
-                      <button
-                        key={item.value}
-                        type="button"
-                        onClick={() => setTicketTeamFilter(item.value as any)}
-                        className={cn(
-                          "relative rounded-[8px] px-3 py-1.5 text-xs font-semibold transition-colors cursor-pointer whitespace-nowrap flex items-center gap-1.5",
-                          isSelected
-                            ? "text-[var(--admin-text-primary)] font-bold"
-                            : "text-[var(--admin-text-muted)] hover:text-[var(--admin-text-primary)]"
-                        )}
-                      >
-                        {isSelected && (
-                          <motion.div
-                            layoutId="ticketTeamFilterPill"
-                            className="absolute inset-0 bg-[var(--admin-surface-2)] border border-[var(--admin-border-strong)] rounded-[8px]"
-                            transition={shouldReduceMotion ? { duration: 0 } : { type: "spring", stiffness: 450, damping: 35 }}
-                          />
-                        )}
-                        <span className="relative z-10 flex items-center gap-1.5">
-                          <Icon size={13} className={isSelected ? item.activeColor || "text-[var(--admin-primary)]" : "text-[var(--admin-text-muted)]"} />
-                          <span>{item.label}</span>
-                          <span className={cn(
-                            "text-[10px] font-mono px-1.5 py-0.2 rounded-full",
-                            isSelected ? "bg-[var(--admin-surface)] text-[var(--admin-text-primary)] border border-[var(--admin-border-strong)]" : "bg-[var(--admin-surface-2)] text-[var(--admin-text-muted)]"
-                          )}>
-                            {item.count}
-                          </span>
-                        </span>
-                      </button>
-                    );
-                  })}
-                </div>
-
-                <div className="relative w-full sm:w-72">
-                  <Search
-                    size={14}
-                    className="absolute left-3 top-1/2 -translate-y-1/2 text-[var(--admin-text-faint)]"
-                  />
-                  <Input
-                    placeholder="Search by ticket ID, scope, branch..."
-                    value={ticketSearchQuery}
-                    onChange={(e) => setTicketSearchQuery(e.target.value)}
-                    className="pl-8 text-xs h-9 bg-[var(--admin-surface)] rounded-[8px]"
-                  />
-                </div>
-              </div>
-
-              {/* Row 2: Status Filter Pills */}
-              <div className="flex items-center gap-1.5 overflow-x-auto scrollbar-none py-0.5 border-t border-[var(--admin-border)] pt-2.5">
-                <span className="text-[11px] font-semibold text-[var(--admin-text-muted)] uppercase tracking-wider mr-1">
-                  Status:
-                </span>
-                {[
-                  { value: "ALL", label: `All (${filteredTickets.length})` },
-                  { value: "open", label: `Open (${ticketCounts.open})` },
-                  { value: "in_progress", label: `In Progress (${ticketCounts.in_progress})` },
-                  { value: "resolved", label: `Resolved (${ticketCounts.resolved})` },
-                ].map((item) => {
-                  const isSelected = ticketStatusFilter === item.value;
-                  return (
-                    <button
-                      key={item.value}
-                      type="button"
-                      onClick={() => setTicketStatusFilter(item.value)}
-                      className={cn(
-                        "relative rounded-[6px] px-2.5 py-1 text-xs font-medium transition-colors cursor-pointer whitespace-nowrap",
-                        isSelected
-                          ? "text-[var(--admin-text-primary)] font-semibold bg-[var(--admin-surface-2)] border border-[var(--admin-border-strong)]"
-                          : "text-[var(--admin-text-muted)] hover:text-[var(--admin-text-primary)]"
-                      )}
-                    >
-                      <span>{item.label}</span>
-                    </button>
-                  );
-                })}
-              </div>
-            </div>
-
-            {/* High-Craft Animated Tickets Table */}
+            {/* ── UNIFIED TICKETS WORKSTATION CARD ── */}
             <div className="overflow-hidden rounded-[14px] border border-[var(--admin-border)] bg-[var(--admin-surface)] shadow-xs min-h-[420px] flex flex-col justify-between">
               <div>
-                <div className="px-5 py-3.5 border-b border-[var(--admin-border)] bg-[var(--admin-surface-2)]/40 flex items-center justify-between">
-                  <div className="flex items-center gap-2">
-                    <h3 className="text-sm font-semibold text-[var(--admin-text-primary)]">
-                      Merchant Support Tickets &amp; Engineering Requests
-                    </h3>
-                    <span className="text-xs text-[var(--admin-text-muted)]">
-                      (Unified Routing Portal)
-                    </span>
+                {/* Card Top Strip: Team Routing Tabs & Status Filter */}
+                <div className="border-b border-[var(--admin-border)] px-4 sm:px-5 pt-3 pb-0 flex flex-col md:flex-row md:items-center justify-between gap-3 bg-[var(--admin-surface)]">
+                  {/* Team Routing Tabs (Underline style) */}
+                  <div className="flex items-center gap-1 sm:gap-2 -mb-px overflow-x-auto scrollbar-none">
+                    {[
+                      { value: "ALL", label: "All Requests", count: ticketCounts.all, icon: Layers },
+                      { value: "developer", label: "Developer Tasks", count: ticketCounts.developer, icon: Code2 },
+                      { value: "operations", label: "Operations Desk", count: ticketCounts.operations, icon: Headphones },
+                    ].map((item) => {
+                      const isSelected = ticketTeamFilter === item.value;
+                      const Icon = item.icon;
+                      return (
+                        <button
+                          key={item.value}
+                          type="button"
+                          onClick={() => {
+                            setTicketTeamFilter(item.value as any);
+                            setCurrentPage(1);
+                          }}
+                          className={cn(
+                            "pb-3 px-2 sm:px-3 text-xs font-medium transition-all border-b-2 cursor-pointer flex items-center gap-2 whitespace-nowrap",
+                            isSelected
+                              ? "border-[var(--admin-text-primary)] text-[var(--admin-text-primary)] font-semibold"
+                              : "border-transparent text-[var(--admin-text-muted)] hover:text-[var(--admin-text-primary)] hover:border-[var(--admin-border)]"
+                          )}
+                        >
+                          <Icon size={14} className="shrink-0" />
+                          <span>{item.label}</span>
+                          <span
+                            className={cn(
+                              "px-1.5 py-0.5 rounded-full text-[10px] tabular-nums font-mono",
+                              isSelected
+                                ? "bg-[var(--admin-text-primary)]/10 text-[var(--admin-text-primary)]"
+                                : "bg-[var(--admin-surface-2)] text-[var(--admin-text-muted)]"
+                            )}
+                          >
+                            {item.count}
+                          </span>
+                        </button>
+                      );
+                    })}
                   </div>
-                  <span className="text-[11px] font-mono text-[var(--admin-text-muted)]">
-                    Dev SLA: ~4 hrs &bull; Ops SLA: ~12 mins
-                  </span>
+
+                  {/* Status Filter (Segmented pill track on the right) */}
+                  <div className="inline-flex items-center p-0.5 mb-2.5 rounded-lg bg-[var(--admin-surface-2)] border border-[var(--admin-border)] gap-0.5 shrink-0 self-start md:self-auto">
+                    {[
+                      { value: "ALL", label: "All", count: filteredTickets.length },
+                      { value: "open", label: "Open", count: ticketCounts.open },
+                      { value: "in_progress", label: "In Progress", count: ticketCounts.in_progress },
+                      { value: "resolved", label: "Resolved", count: ticketCounts.resolved },
+                    ].map((item) => {
+                      const isSelected = ticketStatusFilter === item.value;
+                      return (
+                        <button
+                          key={item.value}
+                          type="button"
+                          onClick={() => {
+                            setTicketStatusFilter(item.value);
+                            setCurrentPage(1);
+                          }}
+                          className={cn(
+                            "px-2.5 py-1 text-xs rounded-md transition-all cursor-pointer font-medium flex items-center gap-1.5",
+                            isSelected
+                              ? "bg-[var(--admin-surface)] text-[var(--admin-text-primary)] font-semibold shadow-xs"
+                              : "text-[var(--admin-text-muted)] hover:text-[var(--admin-text-primary)]"
+                          )}
+                        >
+                          <span>{item.label}</span>
+                          <span className="text-[10px] tabular-nums text-[var(--admin-text-faint)]">
+                            ({item.count})
+                          </span>
+                        </button>
+                      );
+                    })}
+                  </div>
+                </div>
+
+                {/* Card Sub-Strip: Search, SLA info & Showing count */}
+                <div className="px-4 sm:px-5 py-2.5 bg-[var(--admin-surface-2)]/30 border-b border-[var(--admin-border)] flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                  {/* Search Input */}
+                  <div className="relative w-full sm:max-w-xs">
+                    <Search
+                      size={14}
+                      className="absolute left-3 top-1/2 -translate-y-1/2 text-[var(--admin-text-faint)] pointer-events-none"
+                    />
+                    <Input
+                      placeholder="Search by ticket ID, scope, branch..."
+                      value={ticketSearchQuery}
+                      onChange={(e) => {
+                        setTicketSearchQuery(e.target.value);
+                        setCurrentPage(1);
+                      }}
+                      className="pl-8 text-xs h-8 bg-[var(--admin-surface)]"
+                    />
+                  </div>
+
+                  {/* Right: Showing Count & SLA benchmark */}
+                  <div className="flex flex-wrap items-center gap-3 sm:ml-auto">
+                    <span className="text-xs text-[var(--admin-text-muted)] tabular-nums hidden sm:inline">
+                      Showing <span className="font-semibold text-[var(--admin-text-primary)]">{paginatedTickets.length}</span> of {filteredTickets.length} tickets
+                    </span>
+
+                    <div className="h-4 w-px bg-[var(--admin-border)] hidden sm:block" />
+
+                    <div className="flex items-center gap-2 text-[11px] font-mono text-[var(--admin-text-muted)]">
+                      <span>Dev SLA: ~4h</span>
+                      <span className="text-[var(--admin-text-faint)]">&bull;</span>
+                      <span>Ops SLA: ~12m</span>
+                    </div>
+                  </div>
                 </div>
 
                 <Table density="comfortable">
@@ -1426,30 +1433,22 @@ export default function HelpAndSupportPage() {
                             onClick={() => setSelectedTicket(tkt)}
                             className="hover:bg-[var(--admin-surface-hover)] transition-colors cursor-pointer group"
                           >
-                            {/* 1. Ticket ID */}
+                            {/* 1. Ticket ID - Clean uniform monospace badge */}
                             <TD className="align-middle">
-                              <span
-                                className={cn(
-                                  "font-mono text-xs font-bold px-2 py-0.5 rounded-[5px] border inline-flex items-center gap-1",
-                                  isDev
-                                    ? "bg-purple-500/10 text-purple-300 border-purple-500/30"
-                                    : "bg-emerald-500/10 text-emerald-300 border-emerald-500/30"
-                                )}
-                              >
+                              <span className="font-mono text-xs font-semibold text-[var(--admin-text-primary)] px-2 py-0.5 rounded-[5px] bg-[var(--admin-surface-2)] border border-[var(--admin-border)] inline-block">
                                 {tkt.id}
                               </span>
                             </TD>
 
-                            {/* 2. Routing & Type */}
+                            {/* 2. Routing & Type - High contrast readable typography */}
                             <TD className="align-middle">
                               <div className="flex flex-col gap-0.5">
-                                <span
-                                  className={cn(
-                                    "inline-flex items-center gap-1 text-[11px] font-semibold w-fit",
-                                    isDev ? "text-purple-400" : "text-emerald-400"
+                                <span className="inline-flex items-center gap-1.5 text-xs font-medium text-[var(--admin-text-primary)]">
+                                  {isDev ? (
+                                    <Code2 size={13} className="text-[var(--admin-text-muted)] shrink-0" />
+                                  ) : (
+                                    <Headphones size={13} className="text-[var(--admin-text-muted)] shrink-0" />
                                   )}
-                                >
-                                  {isDev ? <Code2 size={12} /> : <Headphones size={12} />}
                                   <span>{isDev ? "Developer Task" : "Operations Desk"}</span>
                                 </span>
                                 <span className="text-[11px] text-[var(--admin-text-muted)] line-clamp-1">
@@ -1460,7 +1459,7 @@ export default function HelpAndSupportPage() {
                               </div>
                             </TD>
 
-                            {/* 3. Subject & Scope */}
+                            {/* 3. Subject & Scope - Clean, legible typography and subtle scope chips */}
                             <TD className="align-middle">
                               <div className="flex flex-col gap-1 py-1">
                                 <span className="text-[13px] font-semibold text-[var(--admin-text-primary)] leading-snug line-clamp-1 group-hover:text-[var(--admin-primary)] transition-colors">
@@ -1470,20 +1469,21 @@ export default function HelpAndSupportPage() {
                                   {isDev ? (
                                     <>
                                       {tkt.devScope && (
-                                        <span className="font-mono text-[10px] text-[var(--admin-text-muted)] bg-[var(--admin-surface-2)] px-1.5 py-0.2 rounded border border-[var(--admin-border)]">
+                                        <span className="font-mono text-[10px] text-[var(--admin-text-muted)] bg-[var(--admin-surface-2)] px-1.5 py-0.5 rounded border border-[var(--admin-border)]">
                                           {tkt.devScope}
                                         </span>
                                       )}
                                       {tkt.devEnvironment && (
-                                        <span
-                                          className={cn(
-                                            "text-[10px] font-mono font-medium px-1.5 py-0.2 rounded",
-                                            tkt.devEnvironment === "staging_sandbox"
-                                              ? "bg-amber-500/10 text-amber-300 border border-amber-500/20"
-                                              : "bg-emerald-500/10 text-emerald-300 border border-emerald-500/20"
-                                          )}
-                                        >
-                                          {tkt.devEnvironment === "staging_sandbox" ? "Staging" : "Prod"}
+                                        <span className="inline-flex items-center gap-1 text-[10px] font-mono font-medium text-[var(--admin-text-muted)] px-1.5 py-0.5 rounded bg-[var(--admin-surface-2)] border border-[var(--admin-border)]">
+                                          <span
+                                            className={cn(
+                                              "w-1.5 h-1.5 rounded-full shrink-0",
+                                              tkt.devEnvironment === "staging_sandbox"
+                                                ? "bg-amber-500"
+                                                : "bg-emerald-500"
+                                            )}
+                                          />
+                                          <span>{tkt.devEnvironment === "staging_sandbox" ? "Staging" : "Prod"}</span>
                                         </span>
                                       )}
                                     </>
@@ -1511,27 +1511,44 @@ export default function HelpAndSupportPage() {
                               </span>
                             </TD>
 
-                            {/* 5. Priority with Live Dot */}
+                            {/* 5. Priority - Subtle dot with high-contrast text */}
                             <TD className="align-middle text-center">
-                              <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[11px] font-semibold border border-[var(--admin-border)] bg-[var(--admin-surface-2)]">
+                              <div className="inline-flex items-center gap-1.5 justify-center">
                                 <span
                                   className={cn(
-                                    "w-1.5 h-1.5 rounded-full",
-                                    tkt.priority === "urgent" && "bg-red-500 animate-pulse",
+                                    "w-1.5 h-1.5 rounded-full shrink-0",
+                                    tkt.priority === "urgent" && "bg-rose-500",
                                     tkt.priority === "high" && "bg-amber-500",
-                                    tkt.priority === "normal" && "bg-sky-500",
-                                    tkt.priority === "low" && "bg-slate-400"
+                                    tkt.priority === "normal" && "bg-slate-400",
+                                    tkt.priority === "low" && "bg-slate-300"
                                   )}
                                 />
-                                <span className="capitalize">{tkt.priority}</span>
-                              </span>
+                                <span className="text-xs font-medium text-[var(--admin-text-primary)] capitalize">
+                                  {tkt.priority}
+                                </span>
+                              </div>
                             </TD>
 
-                            {/* 6. Status */}
+                            {/* 6. Status - Accessible, harmonious badges */}
                             <TD className="align-middle text-center">
-                              {tkt.status === "open" && <Badge variant="info">Open</Badge>}
-                              {tkt.status === "in_progress" && <Badge variant="warning">In Progress</Badge>}
-                              {tkt.status === "resolved" && <Badge variant="success">Resolved</Badge>}
+                              {tkt.status === "open" && (
+                                <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-xs font-medium bg-[var(--admin-surface-2)] text-[var(--admin-text-primary)] border border-[var(--admin-border)]">
+                                  <span className="w-1.5 h-1.5 rounded-full bg-[var(--admin-text-muted)]" />
+                                  <span>Open</span>
+                                </span>
+                              )}
+                              {tkt.status === "in_progress" && (
+                                <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-xs font-medium bg-amber-500/10 text-amber-800 dark:text-amber-300 border border-amber-500/20">
+                                  <span className="w-1.5 h-1.5 rounded-full bg-amber-500" />
+                                  <span>In Progress</span>
+                                </span>
+                              )}
+                              {tkt.status === "resolved" && (
+                                <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-xs font-medium bg-emerald-500/10 text-emerald-800 dark:text-emerald-300 border border-emerald-500/20">
+                                  <span className="w-1.5 h-1.5 rounded-full bg-emerald-500" />
+                                  <span>Resolved</span>
+                                </span>
+                              )}
                             </TD>
 
                             {/* 7. Last Update */}
@@ -1959,15 +1976,8 @@ export default function HelpAndSupportPage() {
                 <Badge variant={selectedTicket.status === "resolved" ? "success" : "warning"}>
                   {selectedTicket.status.toUpperCase()}
                 </Badge>
-                <span
-                  className={cn(
-                    "font-mono text-[11px] px-2 py-0.5 rounded-[5px] border font-bold inline-flex items-center gap-1",
-                    selectedTicket.targetTeam === "developer"
-                      ? "bg-purple-500/10 text-purple-300 border-purple-500/30"
-                      : "bg-emerald-500/10 text-emerald-300 border-emerald-500/30"
-                  )}
-                >
-                  {selectedTicket.targetTeam === "developer" ? <Code2 size={11} /> : <Headphones size={11} />}
+                <span className="font-mono text-[11px] px-2 py-0.5 rounded-[5px] border border-[var(--admin-border)] bg-[var(--admin-surface)] text-[var(--admin-text-primary)] font-semibold inline-flex items-center gap-1">
+                  {selectedTicket.targetTeam === "developer" ? <Code2 size={11} className="text-[var(--admin-text-muted)]" /> : <Headphones size={11} className="text-[var(--admin-text-muted)]" />}
                   <span>{selectedTicket.targetTeam === "developer" ? "Developer Ticket" : "Operations Desk"}</span>
                 </span>
               </div>
@@ -1981,21 +1991,22 @@ export default function HelpAndSupportPage() {
 
             {/* If Developer Task, Show Technical Specification Card */}
             {selectedTicket.targetTeam === "developer" && (
-              <div className="p-4 rounded-[12px] border border-purple-500/20 bg-purple-500/5 space-y-3">
-                <div className="flex items-center justify-between border-b border-purple-500/15 pb-2.5">
-                  <div className="flex items-center gap-2 text-purple-300 font-semibold text-xs">
-                    <Terminal size={14} />
+              <div className="p-4 rounded-[12px] border border-[var(--admin-border)] bg-[var(--admin-surface-2)]/40 space-y-3">
+                <div className="flex items-center justify-between border-b border-[var(--admin-border)] pb-2.5">
+                  <div className="flex items-center gap-2 text-[var(--admin-text-primary)] font-semibold text-xs">
+                    <Terminal size={14} className="text-[var(--admin-text-muted)]" />
                     <span>Technical Modification Specification</span>
                   </div>
-                  <span
-                    className={cn(
-                      "font-mono text-[10px] font-semibold px-2 py-0.5 rounded border",
-                      selectedTicket.devEnvironment === "staging_sandbox"
-                        ? "bg-amber-500/10 text-amber-300 border-amber-500/30"
-                        : "bg-emerald-500/10 text-emerald-300 border-emerald-500/30"
-                    )}
-                  >
-                    {selectedTicket.devEnvironment === "staging_sandbox" ? "Staging Sandbox" : "Production"}
+                  <span className="inline-flex items-center gap-1 font-mono text-[10px] font-semibold px-2 py-0.5 rounded border border-[var(--admin-border)] bg-[var(--admin-surface)] text-[var(--admin-text-primary)]">
+                    <span
+                      className={cn(
+                        "w-1.5 h-1.5 rounded-full shrink-0",
+                        selectedTicket.devEnvironment === "staging_sandbox"
+                          ? "bg-amber-500"
+                          : "bg-emerald-500"
+                      )}
+                    />
+                    <span>{selectedTicket.devEnvironment === "staging_sandbox" ? "Staging Sandbox" : "Production"}</span>
                   </span>
                 </div>
 
@@ -2021,7 +2032,7 @@ export default function HelpAndSupportPage() {
                   <div>
                     <span className="text-[11px] text-[var(--admin-text-muted)] block">Git Branch Reference:</span>
                     <div className="flex items-center gap-1.5 mt-0.5">
-                      <span className="font-mono text-[11px] text-purple-300 bg-purple-500/15 px-2 py-0.5 rounded border border-purple-500/30 truncate max-w-[200px]">
+                      <span className="font-mono text-[11px] text-[var(--admin-text-primary)] bg-[var(--admin-surface-2)] px-2 py-0.5 rounded border border-[var(--admin-border)] truncate max-w-[200px]">
                         {selectedTicket.devGitReference || "branch: feat/custom-mod"}
                       </span>
                       {selectedTicket.devGitReference && (
@@ -2031,7 +2042,7 @@ export default function HelpAndSupportPage() {
                           className="p-1 rounded hover:bg-[var(--admin-surface-2)] text-[var(--admin-text-muted)] hover:text-[var(--admin-text-primary)] cursor-pointer transition-colors"
                           title="Copy Git Branch"
                         >
-                          {copiedKey === selectedTicket.id ? <Check size={12} className="text-emerald-400" /> : <Copy size={12} />}
+                          {copiedKey === selectedTicket.id ? <Check size={12} className="text-emerald-500" /> : <Copy size={12} />}
                         </button>
                       )}
                     </div>
@@ -2056,17 +2067,17 @@ export default function HelpAndSupportPage() {
                       className={cn(
                         "p-3.5 rounded-[10px] border text-xs space-y-1.5",
                         isDevMsg
-                          ? "border-purple-500/30 bg-purple-500/5 text-[var(--admin-text-primary)]"
+                          ? "border-[var(--admin-border-strong)] bg-[var(--admin-surface-2)]/50 text-[var(--admin-text-primary)]"
                           : isSupportMsg
-                          ? "border-[var(--admin-primary)]/30 bg-[var(--admin-info-soft)] text-[var(--admin-text-primary)]"
+                          ? "border-[var(--admin-primary)]/20 bg-[var(--admin-info-soft)] text-[var(--admin-text-primary)]"
                           : "border-[var(--admin-border)] bg-[var(--admin-surface)] text-[var(--admin-text-primary)]"
                       )}
                     >
                       <div className="flex items-center justify-between font-semibold">
                         <div className="flex items-center gap-1.5">
                           {isDevMsg ? (
-                            <span className="inline-flex items-center gap-1 text-purple-400 font-bold">
-                              <Code2 size={12} />
+                            <span className="inline-flex items-center gap-1 text-[var(--admin-text-primary)] font-bold">
+                              <Code2 size={12} className="text-[var(--admin-text-muted)]" />
                               {msg.senderName}
                             </span>
                           ) : isSupportMsg ? (
@@ -2156,10 +2167,7 @@ export default function HelpAndSupportPage() {
                 variant="primary"
                 size="sm"
                 onClick={handleCreateTicket}
-                className={cn(
-                  "cursor-pointer shadow-sm gap-1.5",
-                  newTicketForm.targetTeam === "developer" && "bg-purple-600 hover:bg-purple-700 text-white"
-                )}
+                className="cursor-pointer shadow-xs gap-1.5 bg-[var(--admin-text-primary)] hover:bg-[var(--admin-text-primary)]/90 text-[var(--admin-surface)] border border-transparent font-medium"
               >
                 {newTicketForm.targetTeam === "developer" ? (
                   <>
@@ -2189,14 +2197,16 @@ export default function HelpAndSupportPage() {
                   className={cn(
                     "p-3 rounded-[10px] border text-left transition-all cursor-pointer flex items-start gap-3",
                     newTicketForm.targetTeam === "developer"
-                      ? "border-purple-500 bg-purple-500/10 text-[var(--admin-text-primary)] ring-1 ring-purple-500"
+                      ? "border-[var(--admin-text-primary)] bg-[var(--admin-surface-2)] text-[var(--admin-text-primary)] ring-1 ring-[var(--admin-text-primary)]"
                       : "border-[var(--admin-border)] bg-[var(--admin-surface)] hover:bg-[var(--admin-surface-hover)] text-[var(--admin-text-muted)]"
                   )}
                 >
                   <div
                     className={cn(
                       "p-2 rounded-[8px] shrink-0",
-                      newTicketForm.targetTeam === "developer" ? "bg-purple-500/20 text-purple-300" : "bg-[var(--admin-surface-2)] text-[var(--admin-text-muted)]"
+                      newTicketForm.targetTeam === "developer"
+                        ? "bg-[var(--admin-surface)] text-[var(--admin-text-primary)] shadow-xs border border-[var(--admin-border)]"
+                        : "bg-[var(--admin-surface-2)] text-[var(--admin-text-muted)]"
                     )}
                   >
                     <Code2 size={18} />
@@ -2204,7 +2214,9 @@ export default function HelpAndSupportPage() {
                   <div>
                     <div className="text-xs font-bold text-[var(--admin-text-primary)] flex items-center gap-1.5">
                       <span>Engineering Team</span>
-                      <span className="text-[10px] font-mono px-1.5 py-0.2 bg-purple-500/20 text-purple-300 rounded font-semibold">DEV</span>
+                      <span className="text-[10px] font-mono px-1.5 py-0.5 bg-[var(--admin-surface)] text-[var(--admin-text-primary)] border border-[var(--admin-border)] rounded font-semibold">
+                        DEV
+                      </span>
                     </div>
                     <p className="text-[11px] text-[var(--admin-text-muted)] mt-0.5 leading-snug">
                       Custom code, storefront CSS, checkout logic, components &amp; bug fixes
@@ -2218,14 +2230,16 @@ export default function HelpAndSupportPage() {
                   className={cn(
                     "p-3 rounded-[10px] border text-left transition-all cursor-pointer flex items-start gap-3",
                     newTicketForm.targetTeam === "operations"
-                      ? "border-emerald-500 bg-emerald-500/10 text-[var(--admin-text-primary)] ring-1 ring-emerald-500"
+                      ? "border-[var(--admin-text-primary)] bg-[var(--admin-surface-2)] text-[var(--admin-text-primary)] ring-1 ring-[var(--admin-text-primary)]"
                       : "border-[var(--admin-border)] bg-[var(--admin-surface)] hover:bg-[var(--admin-surface-hover)] text-[var(--admin-text-muted)]"
                   )}
                 >
                   <div
                     className={cn(
                       "p-2 rounded-[8px] shrink-0",
-                      newTicketForm.targetTeam === "operations" ? "bg-emerald-500/20 text-emerald-300" : "bg-[var(--admin-surface-2)] text-[var(--admin-text-muted)]"
+                      newTicketForm.targetTeam === "operations"
+                        ? "bg-[var(--admin-surface)] text-[var(--admin-text-primary)] shadow-xs border border-[var(--admin-border)]"
+                        : "bg-[var(--admin-surface-2)] text-[var(--admin-text-muted)]"
                     )}
                   >
                     <Headphones size={18} />
@@ -2233,7 +2247,9 @@ export default function HelpAndSupportPage() {
                   <div>
                     <div className="text-xs font-bold text-[var(--admin-text-primary)] flex items-center gap-1.5">
                       <span>Operations Desk</span>
-                      <span className="text-[10px] font-mono px-1.5 py-0.2 bg-emerald-500/20 text-emerald-300 rounded font-semibold">OPS</span>
+                      <span className="text-[10px] font-mono px-1.5 py-0.5 bg-[var(--admin-surface)] text-[var(--admin-text-primary)] border border-[var(--admin-border)] rounded font-semibold">
+                        OPS
+                      </span>
                     </div>
                     <p className="text-[11px] text-[var(--admin-text-muted)] mt-0.5 leading-snug">
                       Orders, couriers, payment reconciliations, refunds &amp; store setup
@@ -2318,25 +2334,27 @@ export default function HelpAndSupportPage() {
                         type="button"
                         onClick={() => setNewTicketForm((prev) => ({ ...prev, devEnvironment: "staging_sandbox" }))}
                         className={cn(
-                          "px-2.5 py-1.5 rounded-[6px] text-xs font-medium border text-center transition-all cursor-pointer",
+                          "px-2.5 py-1.5 rounded-[6px] text-xs font-medium border text-center transition-all cursor-pointer flex items-center justify-center gap-1.5",
                           newTicketForm.devEnvironment === "staging_sandbox"
-                            ? "bg-amber-500/10 border-amber-500/40 text-amber-300 font-semibold"
-                            : "bg-[var(--admin-surface)] border-[var(--admin-border)] text-[var(--admin-text-muted)]"
+                            ? "bg-[var(--admin-surface-2)] border-[var(--admin-text-primary)] text-[var(--admin-text-primary)] font-semibold ring-1 ring-[var(--admin-text-primary)]"
+                            : "bg-[var(--admin-surface)] border-[var(--admin-border)] text-[var(--admin-text-muted)] hover:border-[var(--admin-border-strong)]"
                         )}
                       >
-                        Staging Sandbox
+                        <span className="w-1.5 h-1.5 rounded-full bg-amber-500" />
+                        <span>Staging Sandbox</span>
                       </button>
                       <button
                         type="button"
                         onClick={() => setNewTicketForm((prev) => ({ ...prev, devEnvironment: "production" }))}
                         className={cn(
-                          "px-2.5 py-1.5 rounded-[6px] text-xs font-medium border text-center transition-all cursor-pointer",
+                          "px-2.5 py-1.5 rounded-[6px] text-xs font-medium border text-center transition-all cursor-pointer flex items-center justify-center gap-1.5",
                           newTicketForm.devEnvironment === "production"
-                            ? "bg-emerald-500/10 border-emerald-500/40 text-emerald-300 font-semibold"
-                            : "bg-[var(--admin-surface)] border-[var(--admin-border)] text-[var(--admin-text-muted)]"
+                            ? "bg-[var(--admin-surface-2)] border-[var(--admin-text-primary)] text-[var(--admin-text-primary)] font-semibold ring-1 ring-[var(--admin-text-primary)]"
+                            : "bg-[var(--admin-surface)] border-[var(--admin-border)] text-[var(--admin-text-muted)] hover:border-[var(--admin-border-strong)]"
                         )}
                       >
-                        Production Live
+                        <span className="w-1.5 h-1.5 rounded-full bg-emerald-500" />
+                        <span>Production Live</span>
                       </button>
                     </div>
                   </div>
