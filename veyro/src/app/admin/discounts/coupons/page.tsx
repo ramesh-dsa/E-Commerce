@@ -1,7 +1,6 @@
 "use client";
 
 import React, { useState, useMemo, useEffect } from "react";
-import Link from "next/link";
 import {
   Tag,
   Plus,
@@ -11,8 +10,6 @@ import {
   Percent,
   Truck,
   DollarSign,
-  Calendar,
-  AlertCircle,
   Pause,
   Play,
   Trash2,
@@ -21,14 +18,12 @@ import {
   CheckCircle2,
   Sparkles,
   ShoppingBag,
-  ExternalLink,
-  ShieldCheck,
-  UserCheck,
-  Clock,
-  ArrowRight,
   RefreshCw,
+  ChevronLeft,
+  ChevronRight,
+  Info,
 } from "lucide-react";
-import { useUser, type OrderRecord } from "@/context/UserContext";
+import { useUser } from "@/context/UserContext";
 import {
   PageHeader,
   StatCard,
@@ -39,6 +34,7 @@ import {
   IconButton,
   Input,
   Drawer,
+  cn,
 } from "@/components/admin/ui";
 import {
   Table,
@@ -48,6 +44,7 @@ import {
   TH,
   TD,
 } from "@/components/admin/ui/table";
+import { AdminSelect } from "@/components/admin/AdminSelect";
 import {
   downloadCouponsCSV,
   type CouponsExportData,
@@ -201,14 +198,13 @@ const DEFAULT_COUPONS: CouponRule[] = [
 
 const STORAGE_KEY = "veyro_admin_coupons_v2";
 
-type StatusTab = "ALL" | "active" | "scheduled" | "exhausted" | "paused";
+type StatusTab = "ALL" | "active" | "scheduled" | "paused" | "exhausted";
 
-const STATUS_TABS = [
-  { value: "ALL", label: "All Campaigns" },
-  { value: "active", label: "Active Live" },
-  { value: "scheduled", label: "Scheduled" },
-  { value: "paused", label: "Paused" },
-  { value: "exhausted", label: "Exhausted" },
+const TYPE_OPTIONS = [
+  { value: "ALL", label: "All Mechanisms" },
+  { value: "percentage", label: "Percentage (%)" },
+  { value: "fixed_amount", label: "Fixed Amount (₹)" },
+  { value: "free_shipping", label: "Free Shipping" },
 ];
 
 function formatCurrency(amount: number): string {
@@ -219,16 +215,35 @@ function formatCurrency(amount: number): string {
   }).format(amount);
 }
 
+function formatDisplayDate(dateStr: string): string {
+  if (!dateStr) return "—";
+  try {
+    const [year, month, day] = dateStr.split("-").map(Number);
+    if (!year || !month || !day) return dateStr;
+    const date = new Date(year, month - 1, day);
+    return date.toLocaleDateString("en-IN", {
+      day: "2-digit",
+      month: "short",
+      year: "numeric",
+    });
+  } catch {
+    return dateStr;
+  }
+}
+
 // ── COMPONENT ────────────────────────────────────────────────────────────────
 
 export default function ActiveCouponsPage() {
   const { orders } = useUser();
   const [coupons, setCoupons] = useState<CouponRule[]>(DEFAULT_COUPONS);
-  const [isHydrated, setIsHydrated] = useState(false);
   const [statusFilter, setStatusFilter] = useState<StatusTab>("ALL");
   const [searchQuery, setSearchQuery] = useState("");
   const [typeFilter, setTypeFilter] = useState<string>("ALL");
   const [copiedCode, setCopiedCode] = useState<string | null>(null);
+
+  // Pagination state (default: 5 per page to keep table compact & eliminate excessive scrolling)
+  const [currentPage, setCurrentPage] = useState(1);
+  const [pageSize, setPageSize] = useState(5);
 
   // Drawer state for Create / Edit
   const [isDrawerOpen, setIsDrawerOpen] = useState(false);
@@ -263,7 +278,6 @@ export default function ActiveCouponsPage() {
     } catch (e) {
       console.warn("Could not load coupons from storage", e);
     }
-    setIsHydrated(true);
   }, []);
 
   // Save to localStorage on change
@@ -324,6 +338,25 @@ export default function ActiveCouponsPage() {
     };
   }, [coupons, orderStats]);
 
+  // Status Tab Counts for high-clarity filtering
+  const statusCounts = useMemo(() => {
+    return {
+      ALL: coupons.length,
+      active: coupons.filter((c) => c.status === "active").length,
+      scheduled: coupons.filter((c) => c.status === "scheduled").length,
+      paused: coupons.filter((c) => c.status === "paused").length,
+      exhausted: coupons.filter((c) => c.status === "exhausted").length,
+    };
+  }, [coupons]);
+
+  const statusTabs = useMemo(() => [
+    { value: "ALL", label: `All Campaigns (${statusCounts.ALL})` },
+    { value: "active", label: `Active Live (${statusCounts.active})` },
+    { value: "scheduled", label: `Scheduled (${statusCounts.scheduled})` },
+    { value: "paused", label: `Paused (${statusCounts.paused})` },
+    { value: "exhausted", label: `Exhausted (${statusCounts.exhausted})` },
+  ], [statusCounts]);
+
   // Filtered coupons list for UI
   const filteredCoupons = useMemo(() => {
     let list = [...coupons];
@@ -350,6 +383,18 @@ export default function ActiveCouponsPage() {
 
     return list;
   }, [coupons, statusFilter, typeFilter, searchQuery]);
+
+  // Reset pagination to page 1 whenever filters change
+  useEffect(() => {
+    setCurrentPage(1);
+  }, [statusFilter, typeFilter, searchQuery]);
+
+  // Paginated data slice
+  const totalPages = Math.ceil(filteredCoupons.length / pageSize) || 1;
+  const paginatedCoupons = useMemo(() => {
+    const start = (currentPage - 1) * pageSize;
+    return filteredCoupons.slice(start, start + pageSize);
+  }, [filteredCoupons, currentPage, pageSize]);
 
   // Copy code to clipboard with 2-second visual feedback
   const handleCopyCode = (code: string) => {
@@ -541,12 +586,27 @@ export default function ActiveCouponsPage() {
     downloadCouponsCSV(exportData);
   };
 
+  // Live simulation calculation for drawer preview (based on ₹3,500 sample luxury cart)
+  const sampleCartSubtotal = 3500;
+  const simulatedDiscount = useMemo(() => {
+    if (formData.discountType === "percentage") {
+      const raw = Math.round(sampleCartSubtotal * (Number(formData.discountValue || 0) / 100));
+      return formData.maxDiscountCap ? Math.min(raw, Number(formData.maxDiscountCap)) : raw;
+    }
+    if (formData.discountType === "fixed_amount") {
+      return Math.min(Number(formData.discountValue || 0), sampleCartSubtotal);
+    }
+    return 99; // Standard shipping waiver value
+  }, [formData.discountType, formData.discountValue, formData.maxDiscountCap]);
+
+  const simulatedCheckoutTotal = Math.max(0, sampleCartSubtotal - simulatedDiscount);
+
   return (
     <div className="space-y-6 pb-16">
-      {/* ── HEADER ──────────────────────────────────────────────────────── */}
+      {/* ── 1. HEADER ──────────────────────────────────────────────────────── */}
       <PageHeader
-        eyebrow="Commercial Promotions &amp; Campaigns"
-        title="Active Coupons &amp; Promo Engine"
+        eyebrow="Commercial Promotions & Campaigns"
+        title="Active Coupons & Promo Engine"
         subtitle="Campaign code management, redemption budget tracking, cart minimum constraints, and discount liability analytics."
         actions={
           <div className="flex flex-wrap items-center gap-2">
@@ -572,7 +632,7 @@ export default function ActiveCouponsPage() {
         }
       />
 
-      {/* ── STATCARDS ──────────────────────────────────────────────────── */}
+      {/* ── 2. STATCARDS ──────────────────────────────────────────────────── */}
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
         <StatCard
           label="Active Live Campaigns"
@@ -600,29 +660,24 @@ export default function ActiveCouponsPage() {
         />
       </div>
 
-      {/* ── TOOLBAR / FILTERS ─────────────────────────────────────────── */}
+      {/* ── 3. TOOLBAR / FILTERS ─────────────────────────────────────────── */}
       <div className="space-y-3">
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-[var(--admin-border)] pb-3">
           <Tabs
-            items={STATUS_TABS}
+            items={statusTabs}
             value={statusFilter}
             onValueChange={(val) => setStatusFilter(val as StatusTab)}
             ariaLabel="Coupon status filter"
           />
           <div className="flex items-center gap-2">
-            <span className="text-[11px] font-medium uppercase tracking-wider text-[var(--admin-text-faint)]">
-              Discount Type:
-            </span>
-            <select
+            <AdminSelect
               value={typeFilter}
-              onChange={(e) => setTypeFilter(e.target.value)}
-              className="h-8 rounded-lg border border-[var(--admin-border)] bg-[var(--admin-surface)] px-2.5 text-xs text-[var(--admin-text-primary)] focus:outline-none focus:ring-1 focus:ring-[var(--admin-primary)] cursor-pointer"
-            >
-              <option value="ALL">All Mechanisms</option>
-              <option value="percentage">Percentage (%)</option>
-              <option value="fixed_amount">Fixed Amount (₹)</option>
-              <option value="free_shipping">Free Shipping</option>
-            </select>
+              onValueChange={(val) => setTypeFilter(val)}
+              options={TYPE_OPTIONS}
+              prefix="Mechanism:"
+              className="w-[195px]"
+              aria-label="Filter by discount mechanism"
+            />
           </div>
         </div>
 
@@ -651,9 +706,9 @@ export default function ActiveCouponsPage() {
         </Toolbar>
       </div>
 
-      {/* ── COUPONS MASTER TABLE ───────────────────────────────────────── */}
-      <div className="overflow-hidden rounded-xl border border-[var(--admin-border)] bg-[var(--admin-surface)]">
-        <div className="px-5 py-3.5 border-b border-[var(--admin-border)] flex items-center justify-between">
+      {/* ── 4. COUPONS MASTER TABLE ───────────────────────────────────────── */}
+      <div className="overflow-hidden rounded-xl border border-[var(--admin-border)] bg-[var(--admin-surface)] shadow-xs">
+        <div className="px-5 py-3.5 border-b border-[var(--admin-border)] bg-[var(--admin-surface-2)]/40 flex items-center justify-between">
           <div className="flex items-center gap-2">
             <h3 className="text-sm font-semibold text-[var(--admin-text-primary)]">
               Promotional Campaigns &amp; Voucher Ledger
@@ -667,54 +722,73 @@ export default function ActiveCouponsPage() {
           </span>
         </div>
 
-        <Table>
+        <Table density="comfortable">
           <THead>
             <TR>
-              <TH>Coupon Code &amp; Campaign</TH>
-              <TH>Discount Mechanic</TH>
-              <TH>Cart Constraint</TH>
-              <TH className="text-center">Redemptions &amp; Cap</TH>
-              <TH className="text-right">Savings Granted</TH>
-              <TH>Validity Range</TH>
-              <TH className="text-center">Status</TH>
-              <TH className="text-right">Actions</TH>
+              <TH className="w-[240px]">Coupon Code &amp; Campaign</TH>
+              <TH className="w-[160px]">Discount Mechanic</TH>
+              <TH className="w-[140px]">Cart Constraint</TH>
+              <TH className="w-[180px] text-center">Redemptions &amp; Cap</TH>
+              <TH className="w-[160px] text-right">Savings Granted</TH>
+              <TH className="w-[160px]">Validity Period</TH>
+              <TH className="w-[110px] text-center">Status</TH>
+              <TH className="w-[120px] text-right">Actions</TH>
             </TR>
           </THead>
           <TBody>
-            {filteredCoupons.length === 0 ? (
+            {paginatedCoupons.length === 0 ? (
               <TR>
                 <TD colSpan={8} className="py-12 text-center text-sm text-[var(--admin-text-muted)]">
-                  No promotional coupons found matching your filter criteria.
+                  <div className="flex flex-col items-center justify-center gap-2">
+                    <Info size={20} className="text-[var(--admin-text-faint)]" />
+                    <span>No promotional coupons found matching your filter criteria.</span>
+                    {(searchQuery || statusFilter !== "ALL" || typeFilter !== "ALL") && (
+                      <Button
+                        variant="secondary"
+                        size="sm"
+                        onClick={() => {
+                          setSearchQuery("");
+                          setStatusFilter("ALL");
+                          setTypeFilter("ALL");
+                        }}
+                        className="mt-2 text-xs"
+                      >
+                        Reset All Filters
+                      </Button>
+                    )}
+                  </div>
                 </TD>
               </TR>
             ) : (
-              filteredCoupons.map((coupon) => {
+              paginatedCoupons.map((coupon) => {
                 const percentUsed = Math.min(
                   100,
                   Math.round((coupon.usageCount / Math.max(1, coupon.usageLimit)) * 100)
                 );
                 const isCopied = copiedCode === coupon.code;
+                const remainingRedemptions = Math.max(0, coupon.usageLimit - coupon.usageCount);
 
                 return (
                   <TR
                     key={coupon.id}
                     className="hover:bg-[var(--admin-surface-hover)] transition-colors"
                   >
-                    {/* Code & Campaign Name */}
-                    <TD>
-                      <div className="flex flex-col gap-1">
+                    {/* 1. Code & Campaign Name */}
+                    <TD className="align-middle">
+                      <div className="flex flex-col gap-1 py-1">
                         <div className="flex items-center gap-2">
-                          <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-md font-mono text-xs font-bold bg-[var(--admin-surface-2)] text-[var(--admin-primary)] border border-[var(--admin-border)] select-all">
+                          <span className="inline-flex items-center px-2 py-0.5 rounded-[6px] font-mono text-xs font-bold bg-[var(--admin-surface-2)] text-[var(--admin-primary)] border border-[var(--admin-border-strong)] select-all">
                             {coupon.code}
                           </span>
                           <button
                             type="button"
                             onClick={() => handleCopyCode(coupon.code)}
                             title="Copy code to clipboard"
-                            className="text-[var(--admin-text-muted)] hover:text-[var(--admin-text-primary)] transition-colors cursor-pointer"
+                            aria-label={`Copy coupon code ${coupon.code}`}
+                            className="p-1 rounded text-[var(--admin-text-muted)] hover:text-[var(--admin-text-primary)] hover:bg-[var(--admin-surface-2)] transition-colors cursor-pointer"
                           >
                             {isCopied ? (
-                              <span className="flex items-center gap-0.5 text-[10px] font-semibold text-emerald-600">
+                              <span className="flex items-center gap-1 text-[11px] font-semibold text-[var(--admin-success)]">
                                 <Check size={12} />
                                 <span>Copied</span>
                               </span>
@@ -723,156 +797,178 @@ export default function ActiveCouponsPage() {
                             )}
                           </button>
                         </div>
-                        <span className="text-xs font-medium text-[var(--admin-text-primary)]">
+                        <span className="text-[13px] font-semibold text-[var(--admin-text-primary)] leading-snug line-clamp-1">
                           {coupon.campaignName}
                         </span>
                         <div className="flex items-center gap-1.5 mt-0.5">
-                          <span
-                            className={`inline-block px-1.5 py-0.2 rounded text-[10px] font-medium uppercase ${
-                              coupon.customerEligibility === "vip_only"
-                                ? "bg-amber-100 text-amber-800"
-                                : coupon.customerEligibility === "first_time"
-                                ? "bg-blue-100 text-blue-800"
-                                : "bg-neutral-100 text-neutral-700"
-                            }`}
-                          >
-                            {coupon.customerEligibility === "vip_only"
-                              ? "VIP Atelier"
-                              : coupon.customerEligibility === "first_time"
-                              ? "First Order"
-                              : "All Shoppers"}
-                          </span>
+                          {coupon.customerEligibility === "vip_only" && (
+                            <span className="inline-flex items-center gap-1 rounded-[5px] bg-[var(--admin-warning-soft)] px-1.5 py-0.5 text-[11px] font-semibold text-[var(--admin-warning)]">
+                              VIP Atelier
+                            </span>
+                          )}
+                          {coupon.customerEligibility === "first_time" && (
+                            <span className="inline-flex items-center gap-1 rounded-[5px] bg-[var(--admin-info-soft)] px-1.5 py-0.5 text-[11px] font-semibold text-[var(--admin-primary)]">
+                              First Order
+                            </span>
+                          )}
+                          {coupon.customerEligibility === "all" && (
+                            <span className="inline-flex items-center gap-1 rounded-[5px] bg-[var(--admin-surface-2)] px-1.5 py-0.5 text-[11px] font-medium text-[var(--admin-text-muted)]">
+                              All Shoppers
+                            </span>
+                          )}
                         </div>
                       </div>
                     </TD>
 
-                    {/* Discount Mechanism */}
-                    <TD>
-                      <div className="flex flex-col">
+                    {/* 2. Discount Mechanism */}
+                    <TD className="align-middle">
+                      <div className="flex flex-col gap-0.5">
                         <div className="flex items-center gap-1.5">
                           {coupon.discountType === "percentage" ? (
-                            <span className="font-mono font-bold text-xs text-[var(--admin-text-primary)]">
+                            <span className="font-mono font-bold text-[13px] text-[var(--admin-text-primary)]">
                               {coupon.discountValue}% OFF
                             </span>
                           ) : coupon.discountType === "fixed_amount" ? (
-                            <span className="font-mono font-bold text-xs text-[var(--admin-text-primary)]">
+                            <span className="font-mono font-bold text-[13px] text-[var(--admin-text-primary)]">
                               Flat {formatCurrency(coupon.discountValue)} OFF
                             </span>
                           ) : (
-                            <span className="font-mono font-bold text-xs text-emerald-700 flex items-center gap-1">
-                              <Truck size={13} />
+                            <span className="font-mono font-bold text-[13px] text-[var(--admin-success)] flex items-center gap-1">
+                              <Truck size={14} />
                               <span>Free Shipping</span>
                             </span>
                           )}
                         </div>
-                        {coupon.maxDiscountCap && (
-                          <span className="text-[11px] text-[var(--admin-text-muted)] mt-0.5">
-                            Max Cap: {formatCurrency(coupon.maxDiscountCap)}
-                          </span>
-                        )}
+                        <span className="text-[11px] text-[var(--admin-text-muted)]">
+                          {coupon.maxDiscountCap
+                            ? `Max Cap: ${formatCurrency(coupon.maxDiscountCap)}`
+                            : coupon.discountType === "free_shipping"
+                            ? "Standard Delivery Waiver"
+                            : "Order-level discount"}
+                        </span>
                       </div>
                     </TD>
 
-                    {/* Cart Constraint (MOV) */}
-                    <TD>
-                      <span className="font-mono text-xs text-[var(--admin-text-primary)]">
-                        {coupon.minOrderValue > 0 ? (
-                          `Min. ${formatCurrency(coupon.minOrderValue)}`
-                        ) : (
-                          <span className="text-[var(--admin-text-muted)] font-sans">No Minimum</span>
-                        )}
-                      </span>
+                    {/* 3. Cart Constraint (MOV) */}
+                    <TD className="align-middle">
+                      <div className="flex flex-col gap-0.5">
+                        <span className="font-mono text-[13px] font-medium text-[var(--admin-text-primary)]">
+                          {coupon.minOrderValue > 0 ? (
+                            `Min. ${formatCurrency(coupon.minOrderValue)}`
+                          ) : (
+                            "No Minimum"
+                          )}
+                        </span>
+                        <span className="text-[11px] text-[var(--admin-text-muted)]">
+                          {coupon.minOrderValue > 0 ? "Basket threshold" : "Any order value"}
+                        </span>
+                      </div>
                     </TD>
 
-                    {/* Redemptions & Progress Pacing */}
-                    <TD className="text-center">
-                      <div className="flex flex-col items-center gap-1 min-w-[120px]">
-                        <span className="font-mono text-xs font-medium text-[var(--admin-text-primary)]">
+                    {/* 4. Redemptions & Progress Pacing */}
+                    <TD className="align-middle text-center">
+                      <div className="flex flex-col items-center gap-1.5 min-w-[140px] max-w-[160px] mx-auto">
+                        <span className="font-mono text-xs font-semibold tabular-nums text-[var(--admin-text-primary)]">
                           {coupon.usageCount} / {coupon.usageLimit}{" "}
-                          <span className="text-[10px] text-[var(--admin-text-muted)]">
+                          <span className="text-[11px] font-normal text-[var(--admin-text-muted)]">
                             ({percentUsed}%)
                           </span>
                         </span>
-                        <div className="w-24 h-1.5 bg-[var(--admin-surface-3)] rounded-full overflow-hidden">
+                        <div className="w-full h-1.5 bg-[var(--admin-surface-2)] rounded-full overflow-hidden">
                           <div
-                            className={`h-full rounded-full transition-all duration-300 ${
+                            className={cn(
+                              "h-full rounded-full transition-all duration-300",
                               percentUsed >= 90
-                                ? "bg-rose-500"
+                                ? "bg-[var(--admin-danger)]"
                                 : percentUsed >= 60
-                                ? "bg-amber-500"
+                                ? "bg-[var(--admin-warning)]"
                                 : "bg-[var(--admin-primary)]"
-                            }`}
+                            )}
                             style={{ width: `${percentUsed}%` }}
                           />
                         </div>
-                      </div>
-                    </TD>
-
-                    {/* Savings Granted */}
-                    <TD className="text-right">
-                      <div className="font-mono font-bold text-xs text-[var(--admin-text-primary)]">
-                        {formatCurrency(coupon.totalDiscountAmountGranted)}
-                      </div>
-                      <div className="text-[10px] text-[var(--admin-text-muted)]">
-                        GMV: {formatCurrency(coupon.associatedRevenue)}
-                      </div>
-                    </TD>
-
-                    {/* Validity Range */}
-                    <TD>
-                      <div className="flex flex-col text-xs text-[var(--admin-text-muted)] font-mono">
-                        <span>{coupon.startDate}</span>
-                        <span className="text-[10px] text-[var(--admin-text-faint)]">to</span>
-                        <span className="text-[var(--admin-text-primary)] font-medium">
-                          {coupon.endDate}
+                        <span className="text-[10px] text-[var(--admin-text-faint)]">
+                          {remainingRedemptions > 0 ? `${remainingRedemptions} redemptions left` : "Cap reached"}
                         </span>
                       </div>
                     </TD>
 
-                    {/* Status Pill */}
-                    <TD className="text-center">
-                      <span
-                        className={`inline-block px-2.5 py-0.5 rounded-full text-[11px] font-semibold ${
-                          coupon.status === "active"
-                            ? "bg-emerald-100 text-emerald-800"
-                            : coupon.status === "scheduled"
-                            ? "bg-blue-100 text-blue-800"
-                            : coupon.status === "paused"
-                            ? "bg-amber-100 text-amber-800"
-                            : "bg-neutral-200 text-neutral-800"
-                        }`}
-                      >
-                        {coupon.status.toUpperCase()}
-                      </span>
+                    {/* 5. Savings Granted */}
+                    <TD className="align-middle text-right">
+                      <div className="flex flex-col items-end gap-0.5">
+                        <span className="font-mono font-bold text-[13px] tabular-nums text-[var(--admin-text-primary)]">
+                          {formatCurrency(coupon.totalDiscountAmountGranted)}
+                        </span>
+                        <span className="text-[11px] font-mono tabular-nums text-[var(--admin-text-muted)]">
+                          GMV: {formatCurrency(coupon.associatedRevenue)}
+                        </span>
+                      </div>
                     </TD>
 
-                    {/* Actions */}
-                    <TD className="text-right">
+                    {/* 6. Validity Range */}
+                    <TD className="align-middle">
+                      <div className="flex flex-col text-xs font-mono gap-0.5">
+                        <span className="text-[var(--admin-text-primary)] font-medium tabular-nums">
+                          {formatDisplayDate(coupon.startDate)}
+                        </span>
+                        <span className="text-[11px] text-[var(--admin-text-muted)] tabular-nums">
+                          Expires {formatDisplayDate(coupon.endDate)}
+                        </span>
+                      </div>
+                    </TD>
+
+                    {/* 7. Status Pill */}
+                    <TD className="align-middle text-center">
+                      {coupon.status === "active" && (
+                        <Badge variant="success" dot>Active</Badge>
+                      )}
+                      {coupon.status === "scheduled" && (
+                        <Badge variant="info" dot>Scheduled</Badge>
+                      )}
+                      {coupon.status === "paused" && (
+                        <Badge variant="warning" dot>Paused</Badge>
+                      )}
+                      {coupon.status === "exhausted" && (
+                        <Badge variant="danger" dot>Exhausted</Badge>
+                      )}
+                      {coupon.status === "expired" && (
+                        <Badge variant="neutral" dot>Expired</Badge>
+                      )}
+                    </TD>
+
+                    {/* 8. Actions */}
+                    <TD className="align-middle text-right">
                       <div className="flex items-center justify-end gap-1">
-                        <button
-                          type="button"
+                        <IconButton
+                          aria-label={coupon.status === "active" ? "Pause Campaign" : "Activate Campaign"}
+                          size="sm"
+                          variant="ghost"
                           onClick={() => handleToggleStatus(coupon.id)}
                           title={coupon.status === "active" ? "Pause Campaign" : "Activate Campaign"}
-                          className="p-1 rounded text-[var(--admin-text-muted)] hover:text-[var(--admin-text-primary)] hover:bg-[var(--admin-surface-2)] transition-colors cursor-pointer"
+                          className="cursor-pointer"
                         >
                           {coupon.status === "active" ? <Pause size={14} /> : <Play size={14} />}
-                        </button>
-                        <button
-                          type="button"
+                        </IconButton>
+                        <IconButton
+                          aria-label="Edit Campaign Details"
+                          size="sm"
+                          variant="ghost"
                           onClick={() => handleOpenEditDrawer(coupon)}
                           title="Edit Campaign Details"
-                          className="p-1 rounded text-[var(--admin-text-muted)] hover:text-[var(--admin-text-primary)] hover:bg-[var(--admin-surface-2)] transition-colors cursor-pointer"
+                          className="cursor-pointer"
                         >
                           <Edit2 size={14} />
-                        </button>
-                        <button
-                          type="button"
+                        </IconButton>
+                        <IconButton
+                          aria-label="Delete Coupon"
+                          size="sm"
+                          variant="danger"
                           onClick={() => handleDeleteCoupon(coupon.id)}
                           title="Delete Coupon"
-                          className="p-1 rounded text-[var(--admin-text-muted)] hover:text-rose-600 hover:bg-rose-50 transition-colors cursor-pointer"
+                          className="cursor-pointer"
                         >
                           <Trash2 size={14} />
-                        </button>
+                        </IconButton>
                       </div>
                     </TD>
                   </TR>
@@ -881,16 +977,101 @@ export default function ActiveCouponsPage() {
             )}
           </TBody>
         </Table>
+
+        {/* ── 5. CLEAN TABLE FOOTER WITH INTEGRATED PAGINATION ─────────── */}
+        <div className="flex flex-col sm:flex-row items-center justify-between gap-3 border-t border-[var(--admin-border)] bg-[var(--admin-surface-2)]/60 px-5 py-3 text-xs">
+          <div className="text-[var(--admin-text-muted)]">
+            Showing{" "}
+            <span className="font-semibold text-[var(--admin-text-primary)] tabular-nums">
+              {filteredCoupons.length === 0 ? 0 : (currentPage - 1) * pageSize + 1}
+            </span>
+            –
+            <span className="font-semibold text-[var(--admin-text-primary)] tabular-nums">
+              {Math.min(currentPage * pageSize, filteredCoupons.length)}
+            </span>{" "}
+            of{" "}
+            <span className="font-semibold text-[var(--admin-text-primary)] tabular-nums">
+              {filteredCoupons.length}
+            </span>{" "}
+            campaigns
+          </div>
+
+          {/* Pagination Controls */}
+          <div className="flex items-center gap-3">
+            <div className="flex items-center gap-1.5 text-[var(--admin-text-muted)]">
+              <span className="text-[11px]">Rows per page:</span>
+              <select
+                value={pageSize.toString()}
+                onChange={(e) => {
+                  setPageSize(Number(e.target.value));
+                  setCurrentPage(1);
+                }}
+                className="rounded-[6px] border border-[var(--admin-border-strong)] bg-[var(--admin-surface)] px-2 py-0.5 text-xs font-semibold text-[var(--admin-text-primary)] focus:outline-hidden cursor-pointer"
+                aria-label="Rows per page"
+              >
+                <option value="5">5</option>
+                <option value="10">10</option>
+                <option value="20">20</option>
+              </select>
+            </div>
+
+            {totalPages > 1 && (
+              <div className="flex items-center gap-1">
+                <button
+                  type="button"
+                  onClick={() => setCurrentPage((p) => Math.max(1, p - 1))}
+                  disabled={currentPage === 1}
+                  className="inline-flex h-7 w-7 items-center justify-center rounded-[6px] border border-[var(--admin-border-strong)] bg-[var(--admin-surface)] text-[var(--admin-text-muted)] hover:text-[var(--admin-text-primary)] hover:bg-[var(--admin-surface-hover)] disabled:opacity-30 disabled:pointer-events-none cursor-pointer transition-colors"
+                  aria-label="Previous Page"
+                >
+                  <ChevronLeft size={13} />
+                </button>
+
+                {Array.from({ length: totalPages }).map((_, i) => {
+                  const pageNum = i + 1;
+                  const isActive = currentPage === pageNum;
+                  return (
+                    <button
+                      key={pageNum}
+                      type="button"
+                      onClick={() => setCurrentPage(pageNum)}
+                      className={cn(
+                        "inline-flex h-7 min-w-7 px-1.5 items-center justify-center rounded-[6px] border text-xs font-semibold tabular-nums transition-colors cursor-pointer",
+                        isActive
+                          ? "border-[var(--admin-primary)] bg-[var(--admin-primary)] text-white"
+                          : "border-[var(--admin-border-strong)] bg-[var(--admin-surface)] text-[var(--admin-text-primary)] hover:bg-[var(--admin-surface-hover)]"
+                      )}
+                      aria-label={`Page ${pageNum}`}
+                      aria-current={isActive ? "page" : undefined}
+                    >
+                      {pageNum}
+                    </button>
+                  );
+                })}
+
+                <button
+                  type="button"
+                  onClick={() => setCurrentPage((p) => Math.min(totalPages, p + 1))}
+                  disabled={currentPage === totalPages}
+                  className="inline-flex h-7 w-7 items-center justify-center rounded-[6px] border border-[var(--admin-border-strong)] bg-[var(--admin-surface)] text-[var(--admin-text-muted)] hover:text-[var(--admin-text-primary)] hover:bg-[var(--admin-surface-hover)] disabled:opacity-30 disabled:pointer-events-none cursor-pointer transition-colors"
+                  aria-label="Next Page"
+                >
+                  <ChevronRight size={13} />
+                </button>
+              </div>
+            )}
+          </div>
+        </div>
       </div>
 
-      {/* ── CREATE / EDIT COUPON DRAWER ─────────────────────────────────── */}
+      {/* ── 6. CREATE / EDIT COUPON DRAWER ─────────────────────────────────── */}
       {isDrawerOpen && (
         <Drawer
           open={isDrawerOpen}
           onClose={() => setIsDrawerOpen(false)}
           size="lg"
-          title={editingCoupon ? `Edit Coupon: ${editingCoupon.code}` : "Deploy New Promo Campaign"}
-          description="Configure discount mechanics, eligibility, minimum order value constraints, and budget caps."
+          title={editingCoupon ? `Edit Coupon: ${editingCoupon.code}` : "Deploy Promotional Coupon"}
+          description="Configure campaign mechanics, threshold constraints, audience eligibility, and budget caps."
           footer={
             <div className="flex items-center justify-end gap-2 w-full">
               <Button
@@ -907,163 +1088,214 @@ export default function ActiveCouponsPage() {
                 onClick={handleSaveCoupon}
                 className="cursor-pointer"
               >
-                {editingCoupon ? "Save Changes" : "Deploy Promo Code"}
+                {editingCoupon ? "Save Coupon Changes" : "Deploy Promo Code"}
               </Button>
             </div>
           }
         >
-          <form onSubmit={handleSaveCoupon} className="space-y-5 text-sm">
-            {/* Promo Code & Auto-generator */}
-            <div>
-              <label className="block text-xs font-semibold text-[var(--admin-text-primary)] mb-1">
-                Coupon Code *
-              </label>
-              <div className="flex items-center gap-2">
-                <Input
-                  required
-                  placeholder="e.g. VEYRO20"
-                  value={formData.code}
-                  onChange={(e) =>
-                    setFormData((prev) => ({
-                      ...prev,
-                      code: e.target.value.toUpperCase().replace(/\s+/g, ""),
-                    }))
-                  }
-                  className="font-mono font-bold tracking-wider text-sm uppercase"
-                />
-                <Button
-                  type="button"
-                  variant="secondary"
-                  size="sm"
-                  onClick={handleGenerateCode}
-                  className="gap-1 whitespace-nowrap text-xs cursor-pointer"
-                >
-                  <RefreshCw size={13} />
-                  <span>Generate</span>
-                </Button>
+          <form onSubmit={handleSaveCoupon} className="space-y-6 text-sm">
+            {/* SECTION 1: CAMPAIGN IDENTITY */}
+            <div className="space-y-3">
+              <div className="flex items-center justify-between pb-1.5 border-b border-[var(--admin-border)]">
+                <span className="text-[12px] font-bold uppercase tracking-wider text-[var(--admin-text-primary)]">
+                  1. Campaign Identity &amp; Code
+                </span>
+                <span className="text-[11px] text-[var(--admin-text-muted)]">Required</span>
               </div>
-              <p className="text-[11px] text-[var(--admin-text-muted)] mt-1">
-                Customers enter this code at checkout. Uppercase alphanumeric only.
-              </p>
-            </div>
 
-            {/* Campaign Name */}
-            <div>
-              <label className="block text-xs font-semibold text-[var(--admin-text-primary)] mb-1">
-                Internal Campaign Name *
-              </label>
-              <Input
-                required
-                placeholder="e.g. Winter Solstice VIP Preview Drop"
-                value={formData.campaignName}
-                onChange={(e) =>
-                  setFormData((prev) => ({ ...prev, campaignName: e.target.value }))
-                }
-              />
-            </div>
-
-            {/* Discount Type Radio / Tabs */}
-            <div>
-              <label className="block text-xs font-semibold text-[var(--admin-text-primary)] mb-2">
-                Discount Mechanism *
-              </label>
-              <div className="grid grid-cols-3 gap-2">
-                <button
-                  type="button"
-                  onClick={() =>
-                    setFormData((prev) => ({ ...prev, discountType: "percentage" }))
-                  }
-                  className={`flex flex-col items-center justify-center p-3 rounded-lg border text-xs font-medium transition-colors cursor-pointer ${
-                    formData.discountType === "percentage"
-                      ? "border-[var(--admin-primary)] bg-[var(--admin-surface-2)] text-[var(--admin-primary)] font-bold"
-                      : "border-[var(--admin-border)] bg-[var(--admin-surface)] text-[var(--admin-text-muted)] hover:bg-[var(--admin-surface-hover)]"
-                  }`}
-                >
-                  <Percent size={16} className="mb-1" />
-                  <span>Percentage %</span>
-                </button>
-                <button
-                  type="button"
-                  onClick={() =>
-                    setFormData((prev) => ({ ...prev, discountType: "fixed_amount" }))
-                  }
-                  className={`flex flex-col items-center justify-center p-3 rounded-lg border text-xs font-medium transition-colors cursor-pointer ${
-                    formData.discountType === "fixed_amount"
-                      ? "border-[var(--admin-primary)] bg-[var(--admin-surface-2)] text-[var(--admin-primary)] font-bold"
-                      : "border-[var(--admin-border)] bg-[var(--admin-surface)] text-[var(--admin-text-muted)] hover:bg-[var(--admin-surface-hover)]"
-                  }`}
-                >
-                  <DollarSign size={16} className="mb-1" />
-                  <span>Fixed INR (₹)</span>
-                </button>
-                <button
-                  type="button"
-                  onClick={() =>
-                    setFormData((prev) => ({ ...prev, discountType: "free_shipping" }))
-                  }
-                  className={`flex flex-col items-center justify-center p-3 rounded-lg border text-xs font-medium transition-colors cursor-pointer ${
-                    formData.discountType === "free_shipping"
-                      ? "border-[var(--admin-primary)] bg-[var(--admin-surface-2)] text-[var(--admin-primary)] font-bold"
-                      : "border-[var(--admin-border)] bg-[var(--admin-surface)] text-[var(--admin-text-muted)] hover:bg-[var(--admin-surface-hover)]"
-                  }`}
-                >
-                  <Truck size={16} className="mb-1" />
-                  <span>Free Shipping</span>
-                </button>
-              </div>
-            </div>
-
-            {/* Discount Value & Max Cap */}
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
               <div>
                 <label className="block text-xs font-semibold text-[var(--admin-text-primary)] mb-1">
-                  {formData.discountType === "percentage"
-                    ? "Discount Rate (%)"
-                    : formData.discountType === "fixed_amount"
-                    ? "Flat Discount (₹)"
-                    : "Waiver Value (₹)"}
+                  Coupon Code *
                 </label>
-                <Input
-                  type="number"
-                  min="1"
-                  required
-                  value={formData.discountValue}
-                  onChange={(e) =>
-                    setFormData((prev) => ({
-                      ...prev,
-                      discountValue: Number(e.target.value),
-                    }))
-                  }
-                  className="font-mono"
-                />
-              </div>
-
-              {formData.discountType === "percentage" ? (
-                <div>
-                  <label className="block text-xs font-semibold text-[var(--admin-text-primary)] mb-1">
-                    Max Discount Cap (₹)
-                  </label>
+                <div className="flex items-center gap-2">
                   <Input
-                    type="number"
-                    min="50"
-                    placeholder="e.g. 500"
-                    value={formData.maxDiscountCap}
+                    required
+                    placeholder="e.g. VEYRO20"
+                    value={formData.code}
                     onChange={(e) =>
                       setFormData((prev) => ({
                         ...prev,
-                        maxDiscountCap: Number(e.target.value),
+                        code: e.target.value.toUpperCase().replace(/\s+/g, ""),
                       }))
                     }
-                    className="font-mono"
+                    className="font-mono font-bold tracking-wider text-sm uppercase"
                   />
-                  <span className="text-[10px] text-[var(--admin-text-muted)] mt-1 block">
-                    Protects margins on large orders
-                  </span>
+                  <Button
+                    type="button"
+                    variant="secondary"
+                    size="sm"
+                    onClick={handleGenerateCode}
+                    className="gap-1.5 whitespace-nowrap text-xs cursor-pointer"
+                  >
+                    <RefreshCw size={13} />
+                    <span>Auto-Generate</span>
+                  </Button>
                 </div>
-              ) : (
+                <p className="text-[11px] text-[var(--admin-text-muted)] mt-1">
+                  Customers enter this code at checkout. Uppercase alphanumeric format.
+                </p>
+              </div>
+
+              <div>
+                <label className="block text-xs font-semibold text-[var(--admin-text-primary)] mb-1">
+                  Campaign Title *
+                </label>
+                <Input
+                  required
+                  placeholder="e.g. Winter Solstice VIP Preview Drop"
+                  value={formData.campaignName}
+                  onChange={(e) =>
+                    setFormData((prev) => ({ ...prev, campaignName: e.target.value }))
+                  }
+                />
+              </div>
+
+              <div>
+                <label className="block text-xs font-semibold text-[var(--admin-text-primary)] mb-1.5">
+                  Target Audience Eligibility
+                </label>
+                <div className="grid grid-cols-3 gap-2">
+                  {[
+                    { value: "all" as CustomerEligibility, label: "All Shoppers" },
+                    { value: "first_time" as CustomerEligibility, label: "First-Time" },
+                    { value: "vip_only" as CustomerEligibility, label: "VIP Atelier" },
+                  ].map((tier) => {
+                    const isSelected = formData.customerEligibility === tier.value;
+                    return (
+                      <button
+                        key={tier.value}
+                        type="button"
+                        onClick={() => setFormData((prev) => ({ ...prev, customerEligibility: tier.value }))}
+                        className={cn(
+                          "rounded-[8px] border px-2.5 py-1.5 text-center text-xs font-medium transition-colors cursor-pointer",
+                          isSelected
+                            ? "border-[var(--admin-primary)] bg-[var(--admin-info-soft)] text-[var(--admin-primary)] font-semibold"
+                            : "border-[var(--admin-border)] bg-[var(--admin-surface)] text-[var(--admin-text-muted)] hover:bg-[var(--admin-surface-hover)]"
+                        )}
+                      >
+                        {tier.label}
+                      </button>
+                    );
+                  })}
+                </div>
+              </div>
+            </div>
+
+            {/* SECTION 2: DISCOUNT MECHANISM & THRESHOLDS */}
+            <div className="space-y-3 pt-2">
+              <div className="flex items-center justify-between pb-1.5 border-b border-[var(--admin-border)]">
+                <span className="text-[12px] font-bold uppercase tracking-wider text-[var(--admin-text-primary)]">
+                  2. Discount Mechanism &amp; Thresholds
+                </span>
+                <span className="text-[11px] text-[var(--admin-text-muted)]">Rule Engine</span>
+              </div>
+
+              <div>
+                <label className="block text-xs font-semibold text-[var(--admin-text-primary)] mb-1.5">
+                  Mechanism Type *
+                </label>
+                <div className="grid grid-cols-3 gap-2">
+                  {[
+                    { type: "percentage" as CouponDiscountType, label: "Percentage (%)", icon: Percent },
+                    { type: "fixed_amount" as CouponDiscountType, label: "Fixed INR (₹)", icon: DollarSign },
+                    { type: "free_shipping" as CouponDiscountType, label: "Free Shipping", icon: Truck },
+                  ].map((item) => {
+                    const Icon = item.icon;
+                    const isSelected = formData.discountType === item.type;
+                    return (
+                      <button
+                        key={item.type}
+                        type="button"
+                        onClick={() => setFormData((prev) => ({ ...prev, discountType: item.type }))}
+                        className={cn(
+                          "flex items-center justify-center gap-2 rounded-[8px] border px-2.5 py-2 text-xs font-semibold transition-colors cursor-pointer",
+                          isSelected
+                            ? "border-[var(--admin-primary)] bg-[var(--admin-primary)] text-white shadow-xs"
+                            : "border-[var(--admin-border-strong)] bg-[var(--admin-surface)] text-[var(--admin-text-muted)] hover:bg-[var(--admin-surface-hover)] hover:text-[var(--admin-text-primary)]"
+                        )}
+                      >
+                        <Icon size={14} className={isSelected ? "text-white" : "text-[var(--admin-text-muted)]"} />
+                        <span>{item.label}</span>
+                      </button>
+                    );
+                  })}
+                </div>
+              </div>
+
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                 <div>
                   <label className="block text-xs font-semibold text-[var(--admin-text-primary)] mb-1">
-                    Minimum Order Value (MOV)
+                    {formData.discountType === "percentage"
+                      ? "Discount Rate (%)"
+                      : formData.discountType === "fixed_amount"
+                      ? "Flat Savings (₹)"
+                      : "Shipping Waiver Value (₹)"}
+                  </label>
+                  <Input
+                    type="number"
+                    min="1"
+                    required
+                    value={formData.discountValue}
+                    onChange={(e) =>
+                      setFormData((prev) => ({
+                        ...prev,
+                        discountValue: Number(e.target.value),
+                      }))
+                    }
+                    className="font-mono text-xs"
+                  />
+                </div>
+
+                {formData.discountType === "percentage" ? (
+                  <div>
+                    <label className="block text-xs font-semibold text-[var(--admin-text-primary)] mb-1">
+                      Max Discount Cap (₹)
+                    </label>
+                    <Input
+                      type="number"
+                      min="50"
+                      placeholder="e.g. 500"
+                      value={formData.maxDiscountCap}
+                      onChange={(e) =>
+                        setFormData((prev) => ({
+                          ...prev,
+                          maxDiscountCap: Number(e.target.value),
+                        }))
+                      }
+                      className="font-mono text-xs"
+                    />
+                    <span className="text-[10px] text-[var(--admin-text-muted)] mt-0.5 block">
+                      Protects gross margins on high-value carts
+                    </span>
+                  </div>
+                ) : (
+                  <div>
+                    <label className="block text-xs font-semibold text-[var(--admin-text-primary)] mb-1">
+                      Per-Customer Redemption Cap
+                    </label>
+                    <Input
+                      type="number"
+                      min="1"
+                      value={formData.perUserLimit}
+                      onChange={(e) =>
+                        setFormData((prev) => ({
+                          ...prev,
+                          perUserLimit: Number(e.target.value),
+                        }))
+                      }
+                      className="font-mono text-xs"
+                    />
+                    <span className="text-[10px] text-[var(--admin-text-muted)] mt-0.5 block">
+                      Maximum allowed uses per account
+                    </span>
+                  </div>
+                )}
+              </div>
+
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                <div>
+                  <label className="block text-xs font-semibold text-[var(--admin-text-primary)] mb-1">
+                    Minimum Order Value (MOV) (₹)
                   </label>
                   <Input
                     type="number"
@@ -1075,141 +1307,178 @@ export default function ActiveCouponsPage() {
                         minOrderValue: Number(e.target.value),
                       }))
                     }
-                    className="font-mono"
+                    className="font-mono text-xs"
                   />
-                  <span className="text-[10px] text-[var(--admin-text-muted)] mt-1 block">
-                    Zero means no cart minimum required
+                  <span className="text-[10px] text-[var(--admin-text-muted)] mt-0.5 block">
+                    Zero implies no cart minimum required
                   </span>
                 </div>
-              )}
+
+                {formData.discountType === "percentage" && (
+                  <div>
+                    <label className="block text-xs font-semibold text-[var(--admin-text-primary)] mb-1">
+                      Per-Customer Redemption Cap
+                    </label>
+                    <Input
+                      type="number"
+                      min="1"
+                      value={formData.perUserLimit}
+                      onChange={(e) =>
+                        setFormData((prev) => ({
+                          ...prev,
+                          perUserLimit: Number(e.target.value),
+                        }))
+                      }
+                      className="font-mono text-xs"
+                    />
+                    <span className="text-[10px] text-[var(--admin-text-muted)] mt-0.5 block">
+                      Maximum allowed uses per account
+                    </span>
+                  </div>
+                )}
+              </div>
             </div>
 
-            {/* If percentage was chosen, show MOV here */}
-            {formData.discountType === "percentage" && (
-              <div>
-                <label className="block text-xs font-semibold text-[var(--admin-text-primary)] mb-1">
-                  Minimum Order Value (MOV) (₹)
-                </label>
-                <Input
-                  type="number"
-                  min="0"
-                  value={formData.minOrderValue}
-                  onChange={(e) =>
-                    setFormData((prev) => ({
-                      ...prev,
-                      minOrderValue: Number(e.target.value),
-                    }))
-                  }
-                  className="font-mono"
-                />
+            {/* SECTION 3: USAGE LIMITS & SCHEDULE */}
+            <div className="space-y-3 pt-2">
+              <div className="flex items-center justify-between pb-1.5 border-b border-[var(--admin-border)]">
+                <span className="text-[12px] font-bold uppercase tracking-wider text-[var(--admin-text-primary)]">
+                  3. Schedule &amp; Usage Limits
+                </span>
+                <span className="text-[11px] text-[var(--admin-text-muted)]">Budget Control</span>
               </div>
-            )}
 
-            {/* Usage Limits & Customer Tier */}
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-              <div>
-                <label className="block text-xs font-semibold text-[var(--admin-text-primary)] mb-1">
-                  Global Redemption Cap
-                </label>
-                <Input
-                  type="number"
-                  min="1"
-                  required
-                  value={formData.usageLimit}
-                  onChange={(e) =>
-                    setFormData((prev) => ({
-                      ...prev,
-                      usageLimit: Number(e.target.value),
-                    }))
-                  }
-                  className="font-mono"
-                />
-                <span className="text-[10px] text-[var(--admin-text-muted)] mt-1 block">
-                  Total uses across all shoppers
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                <div>
+                  <label className="block text-xs font-semibold text-[var(--admin-text-primary)] mb-1">
+                    Global Redemption Limit
+                  </label>
+                  <Input
+                    type="number"
+                    min="1"
+                    required
+                    value={formData.usageLimit}
+                    onChange={(e) =>
+                      setFormData((prev) => ({
+                        ...prev,
+                        usageLimit: Number(e.target.value),
+                      }))
+                    }
+                    className="font-mono text-xs"
+                  />
+                  <span className="text-[10px] text-[var(--admin-text-muted)] mt-0.5 block">
+                    Total allowable coupon usages across the store
+                  </span>
+                </div>
+
+                <div>
+                  <label className="block text-xs font-semibold text-[var(--admin-text-primary)] mb-1.5">
+                    Campaign Initial Status
+                  </label>
+                  <div className="grid grid-cols-3 gap-1.5">
+                    {[
+                      { value: "active" as CouponStatus, label: "Active" },
+                      { value: "scheduled" as CouponStatus, label: "Scheduled" },
+                      { value: "paused" as CouponStatus, label: "Paused" },
+                    ].map((st) => {
+                      const isSelected = formData.status === st.value;
+                      return (
+                        <button
+                          key={st.value}
+                          type="button"
+                          onClick={() => setFormData((prev) => ({ ...prev, status: st.value }))}
+                          className={cn(
+                            "rounded-[6px] border px-2 py-1.5 text-center text-xs font-medium transition-colors cursor-pointer",
+                            isSelected
+                              ? "border-[var(--admin-primary)] bg-[var(--admin-surface-2)] text-[var(--admin-text-primary)] font-semibold"
+                              : "border-[var(--admin-border)] bg-[var(--admin-surface)] text-[var(--admin-text-muted)] hover:bg-[var(--admin-surface-hover)]"
+                          )}
+                        >
+                          {st.label}
+                        </button>
+                      );
+                    })}
+                  </div>
+                </div>
+              </div>
+
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                <div>
+                  <label className="block text-xs font-semibold text-[var(--admin-text-primary)] mb-1">
+                    Start Date
+                  </label>
+                  <Input
+                    type="date"
+                    required
+                    value={formData.startDate}
+                    onChange={(e) =>
+                      setFormData((prev) => ({ ...prev, startDate: e.target.value }))
+                    }
+                    className="font-mono text-xs"
+                  />
+                </div>
+                <div>
+                  <label className="block text-xs font-semibold text-[var(--admin-text-primary)] mb-1">
+                    Expiry Date
+                  </label>
+                  <Input
+                    type="date"
+                    required
+                    value={formData.endDate}
+                    onChange={(e) =>
+                      setFormData((prev) => ({ ...prev, endDate: e.target.value }))
+                    }
+                    className="font-mono text-xs"
+                  />
+                </div>
+              </div>
+            </div>
+
+            {/* SECTION 4: LIVE STOREFRONT CHECKOUT SIMULATION */}
+            <div className="rounded-[12px] border border-[var(--admin-border)] bg-[var(--admin-surface-2)]/70 p-4 space-y-3">
+              <div className="flex items-center justify-between pb-2 border-b border-[var(--admin-border)]">
+                <div className="flex items-center gap-1.5 text-xs font-semibold text-[var(--admin-text-primary)]">
+                  <Sparkles size={14} className="text-[var(--admin-primary)]" />
+                  <span>Storefront Checkout Simulation</span>
+                </div>
+                <span className="text-[11px] font-mono text-[var(--admin-text-muted)]">
+                  Based on ₹3,500 Sample Cart
                 </span>
               </div>
-              <div>
-                <label className="block text-xs font-semibold text-[var(--admin-text-primary)] mb-1">
-                  Audience Eligibility
-                </label>
-                <select
-                  value={formData.customerEligibility}
-                  onChange={(e) =>
-                    setFormData((prev) => ({
-                      ...prev,
-                      customerEligibility: e.target.value as CustomerEligibility,
-                    }))
-                  }
-                  className="w-full h-9 rounded-lg border border-[var(--admin-border)] bg-[var(--admin-surface)] px-3 text-xs text-[var(--admin-text-primary)] focus:outline-none focus:ring-1 focus:ring-[var(--admin-primary)] cursor-pointer"
-                >
-                  <option value="all">All Shoppers (Public)</option>
-                  <option value="first_time">First-Time Buyers Only</option>
-                  <option value="vip_only">VIP Atelier Members Only</option>
-                </select>
-              </div>
-            </div>
 
-            {/* Start and End Date */}
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-              <div>
-                <label className="block text-xs font-semibold text-[var(--admin-text-primary)] mb-1">
-                  Launch Date
-                </label>
-                <Input
-                  type="date"
-                  required
-                  value={formData.startDate}
-                  onChange={(e) =>
-                    setFormData((prev) => ({ ...prev, startDate: e.target.value }))
-                  }
-                  className="font-mono text-xs"
-                />
-              </div>
-              <div>
-                <label className="block text-xs font-semibold text-[var(--admin-text-primary)] mb-1">
-                  Expiry Date
-                </label>
-                <Input
-                  type="date"
-                  required
-                  value={formData.endDate}
-                  onChange={(e) =>
-                    setFormData((prev) => ({ ...prev, endDate: e.target.value }))
-                  }
-                  className="font-mono text-xs"
-                />
-              </div>
-            </div>
+              <div className="space-y-2 text-xs">
+                <div className="flex items-center justify-between">
+                  <span className="text-[var(--admin-text-muted)]">Sample Order Subtotal:</span>
+                  <span className="font-mono font-medium text-[var(--admin-text-primary)]">
+                    {formatCurrency(sampleCartSubtotal)}
+                  </span>
+                </div>
 
-            {/* Live Checkout Preview Card */}
-            <div className="p-4 rounded-xl border border-[var(--admin-border)] bg-[var(--admin-surface-2)]">
-              <div className="flex items-center gap-1.5 text-xs font-bold text-[var(--admin-text-primary)] uppercase tracking-wider mb-2">
-                <Sparkles size={14} className="text-amber-500" />
-                <span>Storefront Customer Checkout Preview</span>
-              </div>
-              <div className="p-3 rounded-lg border border-[var(--admin-border)] bg-[var(--admin-surface)] space-y-1.5">
                 <div className="flex items-center justify-between">
                   <div className="flex items-center gap-1.5">
-                    <CheckCircle2 size={14} className="text-emerald-600" />
-                    <span className="font-mono font-bold text-xs text-[var(--admin-primary)]">
+                    <CheckCircle2 size={13} className="text-[var(--admin-success)]" />
+                    <span className="font-mono font-bold text-[var(--admin-primary)]">
                       {formData.code || "PROMOCODE"}
                     </span>
                   </div>
-                  <span className="text-[11px] font-semibold text-emerald-600">
-                    {formData.discountType === "percentage"
-                      ? `${formData.discountValue}% OFF APPLIED`
-                      : formData.discountType === "fixed_amount"
-                      ? `₹${formData.discountValue} OFF APPLIED`
-                      : "FREE EXPRESS DELIVERY"}
+                  <span className="font-mono font-semibold text-[var(--admin-success)]">
+                    {formData.discountType === "free_shipping"
+                      ? "FREE SHIPPING (-₹99)"
+                      : `-₹${simulatedDiscount}`}
                   </span>
                 </div>
-                <p className="text-[11px] text-[var(--admin-text-muted)]">
-                  {formData.campaignName || "Special promotional privilege applied to basket"}
-                </p>
+
+                <div className="flex items-center justify-between pt-2 border-t border-[var(--admin-border)] font-semibold">
+                  <span className="text-[var(--admin-text-primary)]">Simulated Checkout Total:</span>
+                  <span className="font-mono text-sm font-bold text-[var(--admin-text-primary)]">
+                    {formatCurrency(simulatedCheckoutTotal)}
+                  </span>
+                </div>
+
                 {formData.minOrderValue > 0 && (
-                  <p className="text-[10px] text-[var(--admin-text-faint)]">
-                    Valid on orders above {formatCurrency(formData.minOrderValue)}
-                  </p>
+                  <div className="pt-1 text-[11px] text-[var(--admin-text-muted)]">
+                    Constraint: Requires minimum cart subtotal of {formatCurrency(formData.minOrderValue)}.
+                  </div>
                 )}
               </div>
             </div>
