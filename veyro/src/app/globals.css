@@ -1469,8 +1469,8 @@ footer input:-webkit-autofill:active,
 
 /* ─── Radix / shadcn Portals under Admin (Dialogs, Select, Dropdown, Popover) ─── */
 body.admin-theme [data-radix-popper-content-wrapper] > div,
-body.admin-theme [role="dialog"],
-body.admin-theme [data-slot="dialog-content"],
+body.admin-theme [role="dialog"]:not([data-drawer="true"]),
+body.admin-theme [data-slot="dialog-content"]:not([data-drawer="true"]),
 body.admin-theme [data-slot="popover-content"],
 body.admin-theme [data-slot="select-content"],
 body.admin-theme [data-slot="dropdown-menu-content"] {
@@ -1479,6 +1479,28 @@ body.admin-theme [data-slot="dropdown-menu-content"] {
   border: 1px solid var(--admin-border-strong) !important;
   border-radius: var(--admin-radius-card) !important;
   box-shadow: var(--admin-shadow-popover) !important;
+}
+
+/* Explicit full-height slide-over drawer overrides: Zero corner radius on the screen rail edge to prevent white corner gaps */
+body.admin-theme [data-drawer="true"],
+body.admin-theme [data-slot="drawer-content"] {
+  border-radius: 0 !important;
+  border-top-right-radius: 0 !important;
+  border-bottom-right-radius: 0 !important;
+  border-right: none !important;
+  border-top: none !important;
+  border-bottom: none !important;
+  box-shadow: -8px 0 32px rgba(0, 0, 0, 0.16), -2px 0 8px rgba(0, 0, 0, 0.08) !important;
+}
+
+@media (min-width: 640px) {
+  body.admin-theme [data-drawer="true"] {
+    border-top-left-radius: 20px !important;
+    border-bottom-left-radius: 20px !important;
+    border-top-right-radius: 0 !important;
+    border-bottom-right-radius: 0 !important;
+    border-left: 1px solid var(--admin-border) !important;
+  }
 }
 
 body.admin-theme [data-radix-popper-content-wrapper] [role="option"],

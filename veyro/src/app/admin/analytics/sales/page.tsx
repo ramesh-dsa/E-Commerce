@@ -18,7 +18,9 @@ import {
   BarChart2,
   CheckCircle2,
   Filter,
+  X,
 } from "lucide-react";
+import { cn } from "@/components/admin/ui";
 import { useUser, type OrderRecord } from "@/context/UserContext";
 import {
   PageHeader,
@@ -65,6 +67,9 @@ function formatCurrency(amount: number): string {
 export default function SalesOverviewPage() {
   const { orders } = useUser();
   const [timeframe, setTimeframe] = useState<TimeframeKey>("30d");
+  const [selectedVelocityDayIndex, setSelectedVelocityDayIndex] = useState<number | null>(6); // Default to Sunday (peak)
+  const [velocityMetric, setVelocityMetric] = useState<"revenue" | "orders" | "aov">("revenue");
+  const [hoveredVelocityDay, setHoveredVelocityDay] = useState<number | null>(null);
 
   // Multiplier simulation for selected window
   const multiplier = useMemo(() => {
@@ -265,64 +270,187 @@ export default function SalesOverviewPage() {
       </Toolbar>
 
       {/* ── 4. SECTION 1: DAILY DEMAND VELOCITY RUNWAY ───────────────────────── */}
-      <div className="overflow-hidden rounded-[var(--admin-radius-card,18px)] border border-[var(--admin-border)] bg-[var(--admin-surface)] p-5 shadow-[var(--admin-shadow-card)]">
+      <div className="overflow-hidden rounded-[var(--admin-radius-card,18px)] border border-[var(--admin-border)] bg-[var(--admin-surface)] p-5 shadow-[var(--admin-shadow-card)] space-y-6">
         <div className="flex flex-wrap items-start justify-between gap-4 border-b border-[var(--admin-border)] pb-4">
           <div>
-            <h3 className="font-heading text-[15px] font-semibold tracking-tight text-[var(--admin-text-primary)]">
-              Daily Demand Trajectory &amp; Sales Run-Rate
-            </h3>
+            <div className="flex items-center gap-2">
+              <h3 className="font-heading text-[15px] font-semibold tracking-tight text-[var(--admin-text-primary)]">
+                Daily Demand Trajectory &amp; Sales Run-Rate
+              </h3>
+              {selectedVelocityDayIndex !== null && (
+                <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-[var(--admin-primary)]/10 border border-[var(--admin-primary)]/20 text-[11px] font-semibold text-[var(--admin-primary)] animate-in fade-in duration-150">
+                  <span>Selected: {metrics.dailyVelocity[selectedVelocityDayIndex]?.dayName}</span>
+                  <button
+                    type="button"
+                    onClick={() => setSelectedVelocityDayIndex(null)}
+                    className="hover:opacity-70 cursor-pointer ml-0.5"
+                    aria-label="Clear day selection"
+                  >
+                    <X size={11} />
+                  </button>
+                </span>
+              )}
+            </div>
             <p className="mt-0.5 text-[12px] text-[var(--admin-text-muted)]">
-              Revenue distribution and peak purchasing cadence across {timeframeLabel}.
+              Revenue distribution and peak purchasing cadence across {timeframeLabel}. Click any day column to inspect.
             </p>
           </div>
 
-          <div className="flex flex-wrap items-center gap-4 text-[12px]">
-            <div>
-              <span className="text-[var(--admin-text-muted)]">Daily Run-Rate: </span>
-              <span className="tabular-nums font-semibold text-[var(--admin-text-primary)]">
-                {formatCurrency(metrics.dailyRunRate)}/day
-              </span>
+          <div className="flex flex-wrap items-center gap-3">
+            {/* Metric Mode Toggle */}
+            <div className="flex items-center p-0.5 rounded-[8px] bg-[var(--admin-surface-2)] border border-[var(--admin-border-strong)] text-[11px]">
+              <button
+                type="button"
+                onClick={() => setVelocityMetric("revenue")}
+                className={`px-2.5 py-1 rounded-[6px] font-semibold transition-colors cursor-pointer ${
+                  velocityMetric === "revenue"
+                    ? "bg-[var(--admin-surface)] text-[var(--admin-text-primary)] shadow-xs"
+                    : "text-[var(--admin-text-muted)] hover:text-[var(--admin-text-primary)]"
+                }`}
+              >
+                Revenue (₹)
+              </button>
+              <button
+                type="button"
+                onClick={() => setVelocityMetric("orders")}
+                className={`px-2.5 py-1 rounded-[6px] font-semibold transition-colors cursor-pointer ${
+                  velocityMetric === "orders"
+                    ? "bg-[var(--admin-surface)] text-[var(--admin-text-primary)] shadow-xs"
+                    : "text-[var(--admin-text-muted)] hover:text-[var(--admin-text-primary)]"
+                }`}
+              >
+                Orders Count
+              </button>
+              <button
+                type="button"
+                onClick={() => setVelocityMetric("aov")}
+                className={`px-2.5 py-1 rounded-[6px] font-semibold transition-colors cursor-pointer ${
+                  velocityMetric === "aov"
+                    ? "bg-[var(--admin-surface)] text-[var(--admin-text-primary)] shadow-xs"
+                    : "text-[var(--admin-text-muted)] hover:text-[var(--admin-text-primary)]"
+                }`}
+              >
+                Avg. Basket (AOV)
+              </button>
             </div>
-            <div>
-              <span className="text-[var(--admin-text-muted)]">Peak Window: </span>
-              <span className="font-semibold text-[var(--admin-primary)]">
-                {metrics.peakDay.dayName} ({formatCurrency(metrics.peakDay.revenue)})
-              </span>
+
+            {/* Run-Rate & Peak Badges */}
+            <div className="hidden sm:flex items-center gap-3 text-[12px] pl-2 border-l border-[var(--admin-border)]">
+              <div>
+                <span className="text-[var(--admin-text-muted)]">Run-Rate: </span>
+                <span className="tabular-nums font-semibold text-[var(--admin-text-primary)]">
+                  {formatCurrency(metrics.dailyRunRate)}/day
+                </span>
+              </div>
+              <div>
+                <span className="text-[var(--admin-text-muted)]">Peak: </span>
+                <span className="font-semibold text-[var(--admin-primary)]">
+                  {metrics.peakDay.dayName}
+                </span>
+              </div>
             </div>
           </div>
         </div>
 
-        {/* Visual Velocity Bar Chart */}
-        <div className="mt-6">
-          <div className="grid grid-cols-7 gap-3 sm:gap-4">
-            {metrics.dailyVelocity.map((day) => {
-              const maxRev = metrics.peakDay.revenue || 1;
-              const heightPct = Math.max(14, Math.round((day.revenue / maxRev) * 100));
+        {/* Visual Velocity Bar Chart Canvas */}
+        <div className="relative pt-6">
+          <div className="grid grid-cols-7 gap-2 sm:gap-4 h-[180px] items-end">
+            {metrics.dailyVelocity.map((day, idx) => {
+              const getDayVal = () => {
+                if (velocityMetric === "orders") return day.orders;
+                if (velocityMetric === "aov") return Math.round(day.revenue / Math.max(1, day.orders));
+                return day.revenue;
+              };
+              const currentVal = getDayVal();
+              const maxVal = Math.max(
+                ...metrics.dailyVelocity.map((d) => {
+                  if (velocityMetric === "orders") return d.orders;
+                  if (velocityMetric === "aov") return Math.round(d.revenue / Math.max(1, d.orders));
+                  return d.revenue;
+                }),
+                1
+              );
+              const heightPct = Math.max(18, Math.min(92, Math.round((currentVal / maxVal) * 92)));
+              const isSelected = selectedVelocityDayIndex === idx;
+              const isHovered = hoveredVelocityDay === idx;
               const isPeak = day.dayName === metrics.peakDay.dayName;
+              const showPill = isSelected || isHovered;
 
               return (
-                <div key={day.date} className="flex flex-col items-center gap-2">
-                  <span className="tabular-nums text-[11px] font-medium text-[var(--admin-text-muted)]">
-                    {formatCurrency(day.revenue)}
-                  </span>
-
-                  <div className="flex h-36 w-full items-end justify-center rounded-[8px] bg-[var(--admin-surface-2)] p-1.5">
+                <div
+                  key={day.date}
+                  className="flex flex-col items-center justify-end h-full relative group cursor-pointer focus:outline-hidden"
+                  role="button"
+                  tabIndex={0}
+                  aria-pressed={isSelected}
+                  onClick={() => setSelectedVelocityDayIndex(isSelected ? null : idx)}
+                  onMouseEnter={() => setHoveredVelocityDay(idx)}
+                  onMouseLeave={() => setHoveredVelocityDay(null)}
+                  onFocus={() => setHoveredVelocityDay(idx)}
+                  onBlur={() => setHoveredVelocityDay(null)}
+                  onKeyDown={(e) => {
+                    if (e.key === "Enter" || e.key === " ") {
+                      e.preventDefault();
+                      setSelectedVelocityDayIndex(isSelected ? null : idx);
+                    } else if (e.key === "ArrowLeft") {
+                      e.preventDefault();
+                      setSelectedVelocityDayIndex((idx + 6) % 7);
+                    } else if (e.key === "ArrowRight") {
+                      e.preventDefault();
+                      setSelectedVelocityDayIndex((idx + 1) % 7);
+                    }
+                  }}
+                >
+                  {/* Anchored Precision Floating Pill */}
+                  {showPill && (
                     <div
-                      className={`w-full max-w-[38px] rounded-[6px] transition-all duration-300 ${
-                        isPeak
+                      style={{ bottom: `calc(${heightPct}% + 6px)` }}
+                      className="absolute left-1/2 -translate-x-1/2 flex flex-col items-center pointer-events-none z-30 animate-in fade-in duration-150 whitespace-nowrap"
+                    >
+                      <span className="rounded-full bg-[var(--admin-surface)] px-2.5 py-0.5 text-[10.5px] font-bold font-mono text-[var(--admin-primary)] border border-[var(--admin-border-strong)] shadow-xs tabular-nums">
+                        {velocityMetric === "revenue"
+                          ? formatCurrency(day.revenue)
+                          : velocityMetric === "orders"
+                          ? `${day.orders} orders`
+                          : formatCurrency(Math.round(day.revenue / Math.max(1, day.orders)))}
+                      </span>
+                      <span className="w-1.5 h-1 border-x-3 border-x-transparent border-t-3 border-t-[var(--admin-border-strong)] -mt-px" />
+                    </div>
+                  )}
+
+                  {/* Ambient Capsule Bar Container */}
+                  <div className="flex h-36 w-full items-end justify-center rounded-[10px] bg-[var(--admin-surface-2)] p-1.5 transition-colors">
+                    <div
+                      className={cn(
+                        "w-full max-w-[38px] rounded-[7px] transition-all duration-300 ease-out",
+                        isSelected
                           ? "bg-[var(--admin-primary)] shadow-sm"
-                          : "bg-[var(--admin-primary)]/40 hover:bg-[var(--admin-primary)]/70"
-                      }`}
+                          : isHovered
+                          ? "bg-[var(--admin-primary)]/75"
+                          : isPeak
+                          ? "bg-[var(--admin-primary)]/60"
+                          : "bg-[var(--admin-primary)]/30"
+                      )}
                       style={{ height: `${heightPct}%` }}
                     />
                   </div>
 
-                  <div className="text-center">
-                    <span className="block text-[12px] font-semibold text-[var(--admin-text-primary)]">
+                  {/* X-Axis Label */}
+                  <div className="text-center mt-2">
+                    <span
+                      className={cn(
+                        "block text-[12px] transition-colors",
+                        isSelected
+                          ? "font-bold text-[var(--admin-primary)]"
+                          : isHovered
+                          ? "font-bold text-[var(--admin-text-primary)]"
+                          : "font-semibold text-[var(--admin-text-primary)]/85"
+                      )}
+                    >
                       {day.dayName}
                     </span>
-                    <span className="block text-[10px] text-[var(--admin-text-faint)]">
-                      {day.orders} orders
+                    <span className="block text-[10px] text-[var(--admin-text-faint)] tabular-nums">
+                      {day.date}
                     </span>
                   </div>
                 </div>
@@ -330,6 +458,72 @@ export default function SalesOverviewPage() {
             })}
           </div>
         </div>
+
+        {/* Selected Day Velocity Deep Dive Panel */}
+        {selectedVelocityDayIndex !== null && metrics.dailyVelocity[selectedVelocityDayIndex] && (() => {
+          const selDay = metrics.dailyVelocity[selectedVelocityDayIndex];
+          return (
+            <div className="rounded-[12px] border border-[var(--admin-border)] bg-[var(--admin-surface-2)]/60 p-4 space-y-3 animate-in fade-in duration-200">
+              <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[var(--admin-border)] pb-2.5">
+                <div className="flex items-center gap-2">
+                  <span className="text-xs font-bold text-[var(--admin-text-primary)]">
+                    {selDay.dayName}, {selDay.date}
+                  </span>
+                  {selDay.dayName === metrics.peakDay.dayName ? (
+                    <Badge variant="primary" className="text-[10px]">
+                      Peak Day of Period
+                    </Badge>
+                  ) : (
+                    <Badge variant="neutral" className="text-[10px]">
+                      Standard Runway
+                    </Badge>
+                  )}
+                </div>
+
+                <div className="flex items-center gap-2 text-xs">
+                  <span className="text-[var(--admin-text-muted)]">
+                    Contribution: <strong className="text-[var(--admin-text-primary)]">{((selDay.revenue / Math.max(1, metrics.totalSales)) * 100).toFixed(1)}%</strong> of period revenue
+                  </span>
+                  <button
+                    type="button"
+                    onClick={() => setSelectedVelocityDayIndex(null)}
+                    className="text-[11px] text-[var(--admin-text-muted)] hover:text-[var(--admin-text-primary)] hover:underline cursor-pointer"
+                  >
+                    Clear Selection
+                  </button>
+                </div>
+              </div>
+
+              {/* 4 KPIs for Selected Day */}
+              <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 text-xs">
+                <div className="p-2.5 rounded-[8px] bg-[var(--admin-surface)] border border-[var(--admin-border)]">
+                  <p className="text-[11px] text-[var(--admin-text-muted)]">Day Revenue</p>
+                  <p className="text-sm font-bold font-mono text-[var(--admin-text-primary)] mt-0.5 tabular-nums">
+                    {formatCurrency(selDay.revenue)}
+                  </p>
+                </div>
+                <div className="p-2.5 rounded-[8px] bg-[var(--admin-surface)] border border-[var(--admin-border)]">
+                  <p className="text-[11px] text-[var(--admin-text-muted)]">Orders Fulfilled</p>
+                  <p className="text-sm font-bold font-mono text-[var(--admin-text-primary)] mt-0.5 tabular-nums">
+                    {selDay.orders} orders
+                  </p>
+                </div>
+                <div className="p-2.5 rounded-[8px] bg-[var(--admin-surface)] border border-[var(--admin-border)]">
+                  <p className="text-[11px] text-[var(--admin-text-muted)]">Average Basket (AOV)</p>
+                  <p className="text-sm font-bold font-mono text-[var(--admin-text-primary)] mt-0.5 tabular-nums">
+                    {formatCurrency(Math.round(selDay.revenue / Math.max(1, selDay.orders)))}
+                  </p>
+                </div>
+                <div className="p-2.5 rounded-[8px] bg-[var(--admin-surface)] border border-[var(--admin-border)]">
+                  <p className="text-[11px] text-[var(--admin-text-muted)]">Pace vs. Daily Run-Rate</p>
+                  <p className="text-sm font-bold font-mono text-emerald-600 mt-0.5 tabular-nums">
+                    {Math.round((selDay.revenue / Math.max(1, metrics.dailyRunRate)) * 100)}%
+                  </p>
+                </div>
+              </div>
+            </div>
+          );
+        })()}
       </div>
 
       {/* ── 5. SECTION 2: CONVERSION FUNNEL & BASKET DYNAMICS (2-COL) ────────── */}

@@ -36,6 +36,7 @@ import {
   IconButton,
   Input,
   Drawer,
+  Toolbar,
   cn,
 } from "@/components/admin/ui";
 import {
@@ -654,33 +655,9 @@ export default function TopProductsPage() {
       <PageHeader
         eyebrow="Commercial Intelligence"
         title="Top Products & Merchandising Velocity"
-        subtitle={`SKU-level performance rankings, realized gross margins, inventory depletion runway, and return friction calculated against ${timeframeLabel} volumes.`}
+        subtitle="SKU-level performance rankings, realized gross margins, inventory depletion runway, and return friction."
         actions={
-          <div className="flex flex-wrap items-center gap-2.5">
-            {/* Global Timeframe Selector */}
-            <div className="inline-flex items-center p-0.5 rounded-lg bg-[var(--admin-surface-2)] border border-[var(--admin-border)] gap-0.5">
-              {TIMEFRAME_TABS.map((tab) => {
-                const active = timeframe === tab.value;
-                return (
-                  <button
-                    key={tab.value}
-                    type="button"
-                    onClick={() => handleTimeframeChange(tab.value as TimeframeKey)}
-                    className={cn(
-                      "px-3 py-1.5 text-xs rounded-md font-medium transition-all cursor-pointer",
-                      active
-                        ? "bg-[var(--admin-surface)] text-[var(--admin-text-primary)] font-semibold shadow-xs"
-                        : "text-[var(--admin-text-muted)] hover:text-[var(--admin-text-primary)]"
-                    )}
-                  >
-                    {tab.label}
-                  </button>
-                );
-              })}
-            </div>
-
-            <div className="h-5 w-px bg-[var(--admin-border)] hidden sm:block" />
-
+          <div className="flex items-center gap-2">
             <Button
               variant="secondary"
               size="sm"
@@ -703,6 +680,49 @@ export default function TopProductsPage() {
           </div>
         }
       />
+
+      {/* ── TIMEFRAME SELECTOR TOOLBAR ────────────────────────────────────── */}
+      <Toolbar
+        className="-mt-2 mb-2"
+        actions={
+          <div className="flex items-center gap-2 text-xs text-[var(--admin-text-muted)]">
+            <Clock size={13} className="text-[var(--admin-text-faint)]" />
+            <span>
+              Telemetry calibrated against{" "}
+              <span className="font-semibold text-[var(--admin-text-primary)]">
+                {timeframeLabel}
+              </span>{" "}
+              order volumes
+            </span>
+          </div>
+        }
+      >
+        <div className="flex flex-wrap items-center gap-2.5">
+          <span className="text-[11px] font-semibold uppercase tracking-wider text-[var(--admin-text-muted)]">
+            Time Horizon:
+          </span>
+          <div className="inline-flex items-center p-0.5 rounded-lg bg-[var(--admin-surface-2)] border border-[var(--admin-border)] gap-0.5">
+            {TIMEFRAME_TABS.map((tab) => {
+              const active = timeframe === tab.value;
+              return (
+                <button
+                  key={tab.value}
+                  type="button"
+                  onClick={() => handleTimeframeChange(tab.value as TimeframeKey)}
+                  className={cn(
+                    "px-3 py-1.5 text-xs rounded-md font-medium transition-all cursor-pointer",
+                    active
+                      ? "bg-[var(--admin-surface)] text-[var(--admin-text-primary)] font-semibold shadow-xs"
+                      : "text-[var(--admin-text-muted)] hover:text-[var(--admin-text-primary)]"
+                  )}
+                >
+                  {tab.label}
+                </button>
+              );
+            })}
+          </div>
+        </div>
+      </Toolbar>
 
       {/* ── STATCARDS ──────────────────────────────────────────────────── */}
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">

@@ -1746,6 +1746,8 @@ export default function AdminDashboard() {
 
   // Selected Order Status filter from Donut Chart
   const [selectedStatusFilter, setSelectedStatusFilter] = useState<string | null>(null);
+  // Selected Day of Week filter from Most Active Days Card (0 = Mon, ..., 6 = Sun)
+  const [selectedDayFilter, setSelectedDayFilter] = useState<number | null>(null);
   const [donutKey, setDonutKey] = useState(0);
 
   const handleRefreshDonut = () => {
@@ -1914,12 +1916,25 @@ export default function AdminDashboard() {
       });
     }
 
+    if (selectedDayFilter !== null) {
+      list = list.filter((o) => {
+        try {
+          const d = new Date(o.date || Date.now());
+          if (isNaN(d.getTime())) return true;
+          const isoIdx = (d.getDay() + 6) % 7; // 0 = Mon, ..., 6 = Sun
+          return isoIdx === selectedDayFilter;
+        } catch {
+          return true;
+        }
+      });
+    }
+
     if (searchQuery.trim()) {
       list = searchOrders(list, searchQuery);
     }
 
     return list;
-  }, [dateFilteredOrders, recentOrdersStatusFilter, selectedStatusFilter, searchQuery]);
+  }, [dateFilteredOrders, recentOrdersStatusFilter, selectedStatusFilter, selectedDayFilter, searchQuery]);
 
   const RECENT_ORDERS_PAGE_SIZE = 5;
   const TOP_PRODUCTS_VISIBLE = 10;
@@ -2243,7 +2258,12 @@ export default function AdminDashboard() {
           >
             {activeWidgetIds.includes("orders_performance") && (
               <motion.div layout key="widget-orders-performance" className="h-full">
-                <MostActiveDaysCard orders={orders} className="h-full" />
+                <MostActiveDaysCard
+                  orders={orders}
+                  selectedDayIndex={selectedDayFilter}
+                  onSelectDay={(dayIdx) => setSelectedDayFilter(dayIdx)}
+                  className="h-full"
+                />
               </motion.div>
             )}
             {activeWidgetIds.includes("trend_analysis") && (
@@ -2284,12 +2304,31 @@ export default function AdminDashboard() {
               <div className="flex items-center gap-3 min-w-0">
                 <AdminIconBadge variant="section" icon={ShoppingCart} />
                 <div className="min-w-0">
-                  <h2 className="text-[17px] sm:text-[18px] font-bold text-[var(--admin-text-primary)] leading-tight tracking-tight">
-                    Recent Orders
-                  </h2>
+                  <div className="flex items-center gap-2">
+                    <h2 className="text-[17px] sm:text-[18px] font-bold text-[var(--admin-text-primary)] leading-tight tracking-tight">
+                      Recent Orders
+                    </h2>
+                    {selectedDayFilter !== null && (
+                      <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-[var(--admin-primary)]/10 border border-[var(--admin-primary)]/20 text-[11px] font-semibold text-[var(--admin-primary)] animate-in fade-in duration-200">
+                        <span>Day: {["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"][selectedDayFilter]}</span>
+                        <button
+                          type="button"
+                          onClick={() => setSelectedDayFilter(null)}
+                          className="hover:opacity-75 cursor-pointer ml-0.5"
+                          aria-label="Clear day filter"
+                        >
+                          <X size={11} />
+                        </button>
+                      </span>
+                    )}
+                  </div>
                   <p className="text-[12px] text-[var(--admin-text-muted)] font-normal mt-0.5 flex items-center gap-1.5 truncate">
                     <CalendarDays size={12} className="text-[var(--admin-text-muted)] shrink-0" />
-                    <span>Showing 5 latest orders placed</span>
+                    <span>
+                      {selectedDayFilter !== null
+                        ? `Filtered to ${["Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday"][selectedDayFilter]} orders (${allFilteredRecentOrders.length} match)`
+                        : "Showing 5 latest orders placed"}
+                    </span>
                   </p>
                 </div>
               </div>
