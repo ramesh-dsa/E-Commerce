@@ -2,6 +2,7 @@
 
 import React, { useState, useCallback, useRef, useEffect } from "react";
 import Image from "next/image";
+import Link from "next/link";
 import {
   Plus,
   X,
@@ -38,6 +39,7 @@ import {
   CornerDownLeft,
   ChevronRight,
   CheckCircle2,
+  ExternalLink,
 } from "lucide-react";
 import { motion, AnimatePresence } from "motion/react";
 import {
@@ -1886,146 +1888,302 @@ function SectionEditor({
     <div>
       {toast && <AdminToast message={toast.message} type={toast.type} onClose={() => setToast(null)} />}
 
-      {/* Header */}
-      <div className="flex items-center gap-3 mb-6">
-        <button
-          onClick={onBack}
-          className="p-2 text-[var(--admin-text-muted)] hover:text-[var(--admin-text-primary)] hover:bg-[var(--admin-surface-hover)] rounded-[6px] transition-colors cursor-pointer"
-          aria-label="Back to sections"
-        >
-          <ArrowLeft size={18} />
-        </button>
-        <div>
-          <h2 className="text-[20px] font-heading font-bold text-[var(--admin-text-primary)] tracking-tight">Edit: {currentSection.name}</h2>
-          <p className="text-xs text-[var(--admin-text-muted)] mt-0.5">
-            /{currentSection.slug} · {currentSection.isActive ? "Live" : "Draft"}
-          </p>
+      {/* Header with Title on Left and Anchored Actions on Right */}
+      <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 mb-6">
+        <div className="flex items-center gap-3">
+          <button
+            onClick={onBack}
+            className="p-2 text-[var(--admin-text-muted)] hover:text-[var(--admin-text-primary)] hover:bg-[var(--admin-surface-hover)] rounded-[8px] border border-[var(--admin-border)] transition-colors cursor-pointer"
+            aria-label="Back to sections"
+          >
+            <ArrowLeft size={16} />
+          </button>
+          <div>
+            <div className="flex items-center gap-2.5">
+              <h2 className="text-[22px] font-heading font-semibold text-[var(--admin-text-primary)] tracking-tight">
+                {currentSection.name || "Untitled Section"}
+              </h2>
+              <span
+                className={cn(
+                  "inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[11px] font-medium border",
+                  currentSection.isActive
+                    ? "bg-emerald-500/10 text-emerald-800 dark:text-emerald-300 border-emerald-500/20"
+                    : "bg-[var(--admin-surface-2)] text-[var(--admin-text-muted)] border-[var(--admin-border)]"
+                )}
+              >
+                <span
+                  className={cn(
+                    "w-1.5 h-1.5 rounded-full",
+                    currentSection.isActive ? "bg-emerald-500" : "bg-[var(--admin-text-muted)]"
+                  )}
+                />
+                <span>{currentSection.isActive ? "Live on Storefront" : "Draft"}</span>
+              </span>
+            </div>
+            <p className="text-xs text-[var(--admin-text-muted)] mt-1 font-mono">
+              /section/{currentSection.slug}
+            </p>
+          </div>
+        </div>
+
+        <div className="flex items-center gap-2.5 shrink-0">
+          <Link
+            href={`/section/${currentSection.slug}`}
+            target="_blank"
+            className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium text-[var(--admin-text-muted)] hover:text-[var(--admin-text-primary)] bg-[var(--admin-surface)] hover:bg-[var(--admin-surface-hover)] border border-[var(--admin-border)] rounded-[8px] transition-colors cursor-pointer"
+          >
+            <ExternalLink size={13} />
+            <span>Preview</span>
+          </Link>
+          <Button
+            variant="primary"
+            size="sm"
+            onClick={handleSaveDetails}
+            className="gap-1.5 font-semibold bg-[var(--admin-text-primary)] hover:bg-[var(--admin-text-primary)]/90 text-[var(--admin-surface)] border border-transparent shadow-xs cursor-pointer"
+          >
+            <Save size={14} />
+            <span>Save Details</span>
+          </Button>
         </div>
       </div>
 
-      {/* Tabs */}
-      <div className="flex items-center gap-1 bg-[var(--admin-surface)] border border-[var(--admin-border)] p-1 rounded-full mb-6 overflow-x-auto admin-scroll" role="tablist">
-        {tabs.map((tab) => (
-          <button
-            key={tab.key}
-            onClick={() => setActiveTab(tab.key)}
-            role="tab"
-            aria-selected={activeTab === tab.key}
-            className={`flex items-center gap-1.5 px-4 py-2.5 rounded-[6px] text-xs font-semibold transition-all whitespace-nowrap cursor-pointer ${
-              activeTab === tab.key
-                ? "bg-[var(--admin-primary)] text-[var(--admin-on-primary)]"
-                : "text-[var(--admin-text-muted)] hover:text-[var(--admin-text-primary)] hover:bg-[var(--admin-surface-hover)]"
-            }`}
-          >
-            <tab.icon size={14} />
-            {tab.label}
-            {tab.key === "carousel" && (
-              <span className={`ml-1 text-[11px] px-1.5 py-0.5 rounded-full font-bold ${activeTab === tab.key ? "bg-[var(--admin-text-primary)]/20 text-[var(--admin-text-primary)]" : "bg-[var(--admin-surface-hover)] text-[var(--admin-text-muted)]"}`}>
-                {currentSection.carouselImages.length}
-              </span>
-            )}
-            {tab.key === "products" && (
-              <span className={`ml-1 text-[11px] px-1.5 py-0.5 rounded-full font-bold ${activeTab === tab.key ? "bg-[var(--admin-text-primary)]/20 text-[var(--admin-text-primary)]" : "bg-[var(--admin-surface-hover)] text-[var(--admin-text-muted)]"}`}>
-                {currentSection.products.length}
-              </span>
-            )}
-            {tab.key === "filters" && (
-              <span className={`ml-1 text-[11px] px-1.5 py-0.5 rounded-full font-bold ${activeTab === tab.key ? "bg-[var(--admin-text-primary)]/20 text-[var(--admin-text-primary)]" : "bg-[var(--admin-surface-hover)] text-[var(--admin-text-muted)]"}`}>
-                {currentSection.filters.length}
-              </span>
-            )}
-          </button>
-        ))}
-      </div>
+      {/* ── Main Workstation Card Container ── */}
+      <div className="overflow-hidden rounded-xl border border-[var(--admin-border)] bg-[var(--admin-surface)] shadow-xs">
+        {/* Card Top Strip: Framer Motion Sliding Underline Tabs */}
+        <div className="border-b border-[var(--admin-border)] px-4 sm:px-6 pt-2 pb-0 flex items-center justify-between gap-3 bg-[var(--admin-surface)]">
+          <div className="flex items-center gap-1 sm:gap-2 -mb-px overflow-x-auto scrollbar-none" role="tablist">
+            {tabs.map((tab) => {
+              const active = activeTab === tab.key;
+              const count =
+                tab.key === "carousel"
+                  ? currentSection.carouselImages.length
+                  : tab.key === "products"
+                  ? currentSection.products.length
+                  : tab.key === "filters"
+                  ? currentSection.filters.length
+                  : null;
 
-      {/* Tab Content */}
-      <div role="tabpanel">
+              return (
+                <button
+                  key={tab.key}
+                  onClick={() => setActiveTab(tab.key)}
+                  role="tab"
+                  aria-selected={active}
+                  className={cn(
+                    "relative pb-3 pt-2 px-3.5 text-xs font-medium transition-colors cursor-pointer flex items-center gap-2 whitespace-nowrap",
+                    active
+                      ? "text-[var(--admin-text-primary)] font-semibold"
+                      : "text-[var(--admin-text-muted)] hover:text-[var(--admin-text-primary)]"
+                  )}
+                >
+                  <tab.icon size={14} />
+                  <span>{tab.label}</span>
+                  {count !== null && (
+                    <span
+                      className={cn(
+                        "px-1.5 py-0.5 rounded-full text-[10px] tabular-nums font-mono transition-colors",
+                        active
+                          ? "bg-[var(--admin-text-primary)]/10 text-[var(--admin-text-primary)] font-semibold"
+                          : "bg-[var(--admin-surface-2)] text-[var(--admin-text-muted)]"
+                      )}
+                    >
+                      {count}
+                    </span>
+                  )}
+                  {active && (
+                    <motion.div
+                      layoutId="section-editor-active-indicator"
+                      className="absolute bottom-0 left-0 right-0 h-[2px] bg-[var(--admin-text-primary)] rounded-full"
+                      transition={{ type: "tween", ease: [0.16, 1, 0.3, 1], duration: 0.28 }}
+                    />
+                  )}
+                </button>
+              );
+            })}
+          </div>
+
+          <div className="hidden sm:flex items-center gap-2 pb-3 text-xs text-[var(--admin-text-muted)]">
+            <span className="text-[11px] font-mono text-[var(--admin-text-faint)]">
+              Section ID: {currentSection.id}
+            </span>
+          </div>
+        </div>
+
+        {/* Tab Body */}
+        <div className="p-6" role="tabpanel">
         {/* ─── Details Tab ─────────────────────────────────────────── */}
         {activeTab === "details" && (
-          <div className="bg-[var(--admin-surface)] rounded-[var(--admin-radius-card)] border border-[var(--admin-border)] p-6 space-y-5">
-            <div>
-              <label className="block text-xs font-semibold text-[var(--admin-text-primary)]/90 mb-1.5">
-                Section Name <span className="text-[var(--admin-danger)]">*</span>
-              </label>
-              <input
-                type="text"
-                value={sectionName}
-                onChange={(e) => setSectionName(e.target.value)}
-                className="w-full px-4 py-3 bg-[var(--admin-surface-2)] border border-[var(--admin-border-strong)] rounded-[12px] text-sm text-[var(--admin-text-primary)] placeholder-[var(--admin-text-muted)] focus:outline-none focus:border-[var(--admin-primary)]"
-                placeholder="e.g. Accessories"
-              />
-              <p className="text-[11px] text-[var(--admin-text-muted)] mt-1">
-                URL: /{sectionName.toLowerCase().trim().replace(/[^\w\s-]/g, "").replace(/[\s_]+/g, "-").replace(/^-+|-+$/g, "") || "section-name"}
-              </p>
-            </div>
-            <div>
-              <label className="block text-xs font-semibold text-[var(--admin-text-primary)]/90 mb-1.5">Description</label>
-              <textarea
-                value={sectionDescription}
-                onChange={(e) => setSectionDescription(e.target.value)}
-                rows={3}
-                className="w-full px-4 py-3 bg-[var(--admin-surface-2)] border border-[var(--admin-border-strong)] rounded-[12px] text-sm text-[var(--admin-text-primary)] placeholder-[var(--admin-text-muted)] focus:outline-none focus:border-[var(--admin-primary)] resize-none"
-                placeholder="Describe this section..."
-              />
-            </div>
-            <div>
-              <label className="block text-xs font-semibold text-[var(--admin-text-primary)]/90 mb-1.5">Meta Title (SEO)</label>
-              <input
-                type="text"
-                value={metaTitle}
-                onChange={(e) => setMetaTitle(e.target.value)}
-                className="w-full px-4 py-3 bg-[var(--admin-surface-2)] border border-[var(--admin-border-strong)] rounded-[12px] text-sm text-[var(--admin-text-primary)] placeholder-[var(--admin-text-muted)] focus:outline-none focus:border-[var(--admin-primary)]"
-                placeholder="Page title for search engines"
-              />
-            </div>
-            <div>
-              <label className="block text-xs font-semibold text-[var(--admin-text-primary)]/90 mb-1.5">Meta Description (SEO)</label>
-              <textarea
-                value={metaDescription}
-                onChange={(e) => setMetaDescription(e.target.value)}
-                rows={2}
-                className="w-full px-4 py-3 bg-[var(--admin-surface-2)] border border-[var(--admin-border-strong)] rounded-[12px] text-sm text-[var(--admin-text-primary)] placeholder-[var(--admin-text-muted)] focus:outline-none focus:border-[var(--admin-primary)] resize-none"
-                placeholder="Brief description for search engine results"
-              />
-            </div>
+          <div className="space-y-6 max-w-3xl">
+            {/* Section Identity & URL */}
+            <div className="space-y-4">
+              <div>
+                <label className="block text-xs font-semibold text-[var(--admin-text-primary)] mb-1.5">
+                  Section Name <span className="text-[var(--admin-danger)]">*</span>
+                </label>
+                <Input
+                  type="text"
+                  value={sectionName}
+                  onChange={(e) => setSectionName(e.target.value)}
+                  className="w-full text-xs h-9 bg-[var(--admin-surface)] rounded-[8px]"
+                  placeholder="e.g. Curated Accessories & Timepieces"
+                />
+                <p className="text-[11px] text-[var(--admin-text-muted)] mt-1.5 font-mono flex items-center gap-1.5">
+                  <span className="text-[var(--admin-text-faint)]">Storefront URL:</span>
+                  <span className="text-[var(--admin-text-primary)] font-medium">
+                    /section/{sectionName.toLowerCase().trim().replace(/[^\w\s-]/g, "").replace(/[\s_]+/g, "-").replace(/^-+|-+$/g, "") || "section-name"}
+                  </span>
+                </p>
+              </div>
 
-            {/* Carousel Banner Height */}
-            <div>
-              <label className="block text-xs font-semibold text-[var(--admin-text-primary)]/90 mb-1.5">
-                Carousel Banner Height
-              </label>
-              <div className="grid grid-cols-3 gap-3">
-                {[
-                  { key: "compact", label: "Compact", desc: "Sleek banner (~300px)" },
-                  { key: "medium", label: "Medium", desc: "Standard (~400px)" },
-                  { key: "large", label: "Large", desc: "Hero showcase (~520px)" },
-                ].map((item) => (
-                  <button
-                    key={item.key}
-                    type="button"
-                    onClick={() => handleUpdateCarouselHeight(item.key as any)}
-                    className={`p-3 rounded-[12px] border text-left transition-all cursor-pointer ${
-                      carouselHeight === item.key
-                        ? "border-[var(--admin-primary)] bg-[var(--admin-surface-hover)] text-[var(--admin-text-primary)]"
-                        : "border-[var(--admin-border-strong)] bg-[var(--admin-surface-2)] text-[var(--admin-text-muted)] hover:border-[var(--admin-border-strong)] hover:bg-[var(--admin-surface-hover)]"
-                    }`}
-                  >
-                    <div className="text-xs font-heading font-bold">{item.label}</div>
-                    <div className={`text-[11px] ${carouselHeight === item.key ? "text-[var(--admin-text-muted)]" : "text-[var(--admin-text-muted)]"}`}>
-                      {item.desc}
-                    </div>
-                  </button>
-                ))}
+              <div>
+                <label className="block text-xs font-semibold text-[var(--admin-text-primary)] mb-1.5">
+                  Editorial Description
+                </label>
+                <textarea
+                  value={sectionDescription}
+                  onChange={(e) => setSectionDescription(e.target.value)}
+                  rows={3}
+                  className="w-full px-3.5 py-2.5 bg-[var(--admin-surface)] border border-[var(--admin-border-strong)] rounded-[8px] text-xs text-[var(--admin-text-primary)] placeholder-[var(--admin-text-muted)] focus:outline-none focus:ring-1 focus:ring-[var(--admin-primary)] resize-none"
+                  placeholder="Describe the aesthetic and curated focus of this section..."
+                />
               </div>
             </div>
 
-            <button
-              onClick={handleSaveDetails}
-              className="flex items-center gap-2 px-5 py-2.5 bg-[var(--admin-primary)] hover:bg-[var(--admin-primary-hover)] text-[var(--admin-on-primary)] text-sm font-semibold rounded-[6px] transition-colors cursor-pointer"
-            >
-              <Save size={14} />
-              Save Details
-            </button>
+            {/* Carousel Banner Height (Aspect-Ratio Micro-Interactive Tiles) */}
+            <div className="pt-5 border-t border-[var(--admin-border)]">
+              <div className="flex items-center justify-between mb-3">
+                <div>
+                  <label className="block text-xs font-semibold text-[var(--admin-text-primary)]">
+                    Storefront Carousel Banner Height
+                  </label>
+                  <p className="text-[11px] text-[var(--admin-text-muted)] mt-0.5">
+                    Controls the desktop vertical scale and presence of hero banners
+                  </p>
+                </div>
+              </div>
+
+              <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                {[
+                  {
+                    key: "compact",
+                    label: "Compact",
+                    height: "300px",
+                    desc: "Sleek banner, ideal for high-density catalog navigation",
+                    barHeight: "h-3.5",
+                  },
+                  {
+                    key: "medium",
+                    label: "Medium",
+                    height: "400px",
+                    desc: "Standard balanced editorial showcase",
+                    barHeight: "h-6",
+                  },
+                  {
+                    key: "large",
+                    label: "Large",
+                    height: "520px",
+                    desc: "Cinematic full-bleed hero presentation",
+                    barHeight: "h-9",
+                  },
+                ].map((item) => {
+                  const isSelected = carouselHeight === item.key;
+                  return (
+                    <button
+                      key={item.key}
+                      type="button"
+                      onClick={() => handleUpdateCarouselHeight(item.key as any)}
+                      className={cn(
+                        "p-3.5 rounded-[10px] border text-left transition-all cursor-pointer relative group flex flex-col justify-between gap-3",
+                        isSelected
+                          ? "border-[var(--admin-text-primary)] bg-[var(--admin-surface-2)]/60 ring-1 ring-[var(--admin-text-primary)]"
+                          : "border-[var(--admin-border)] bg-[var(--admin-surface)] hover:border-[var(--admin-border-strong)] hover:bg-[var(--admin-surface-hover)]"
+                      )}
+                    >
+                      <div className="w-full h-12 rounded-[6px] bg-[var(--admin-surface-2)] border border-[var(--admin-border)] flex items-center justify-center p-1.5 overflow-hidden">
+                        <div
+                          className={cn(
+                            "w-full rounded-[4px] transition-all duration-200",
+                            item.barHeight,
+                            isSelected
+                              ? "bg-[var(--admin-text-primary)]"
+                              : "bg-[var(--admin-border-strong)] group-hover:bg-[var(--admin-text-muted)]"
+                          )}
+                        />
+                      </div>
+
+                      <div>
+                        <div className="flex items-center justify-between">
+                          <span className="text-xs font-bold text-[var(--admin-text-primary)]">
+                            {item.label}
+                          </span>
+                          <span className="text-[10px] font-mono px-1.5 py-0.5 rounded bg-[var(--admin-surface)] border border-[var(--admin-border)] text-[var(--admin-text-muted)]">
+                            ~{item.height}
+                          </span>
+                        </div>
+                        <p className="text-[11px] text-[var(--admin-text-muted)] mt-1 leading-snug">
+                          {item.desc}
+                        </p>
+                      </div>
+                    </button>
+                  );
+                })}
+              </div>
+            </div>
+
+            {/* SEO Section with Character Meters */}
+            <div className="pt-5 border-t border-[var(--admin-border)] space-y-4">
+              <div>
+                <div className="flex items-center justify-between mb-1.5">
+                  <label className="text-xs font-semibold text-[var(--admin-text-primary)]">
+                    Meta Title (SEO)
+                  </label>
+                  <span className="text-[11px] font-mono text-[var(--admin-text-muted)]">
+                    {metaTitle.length} / 60
+                  </span>
+                </div>
+                <Input
+                  type="text"
+                  value={metaTitle}
+                  onChange={(e) => setMetaTitle(e.target.value)}
+                  className="w-full text-xs h-9 bg-[var(--admin-surface)] rounded-[8px]"
+                  placeholder="Page title for search engine results"
+                />
+              </div>
+
+              <div>
+                <div className="flex items-center justify-between mb-1.5">
+                  <label className="text-xs font-semibold text-[var(--admin-text-primary)]">
+                    Meta Description (SEO)
+                  </label>
+                  <span className="text-[11px] font-mono text-[var(--admin-text-muted)]">
+                    {metaDescription.length} / 160
+                  </span>
+                </div>
+                <textarea
+                  value={metaDescription}
+                  onChange={(e) => setMetaDescription(e.target.value)}
+                  rows={2}
+                  className="w-full px-3.5 py-2.5 bg-[var(--admin-surface)] border border-[var(--admin-border-strong)] rounded-[8px] text-xs text-[var(--admin-text-primary)] placeholder-[var(--admin-text-muted)] focus:outline-none focus:ring-1 focus:ring-[var(--admin-primary)] resize-none"
+                  placeholder="Brief description for search engine listings..."
+                />
+              </div>
+            </div>
+
+            {/* Bottom Action Footer */}
+            <div className="pt-4 border-t border-[var(--admin-border)] flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+              <span className="text-xs text-[var(--admin-text-muted)]">
+                Changes take effect across the storefront catalog upon saving.
+              </span>
+              <Button
+                variant="primary"
+                size="sm"
+                onClick={handleSaveDetails}
+                className="gap-1.5 font-semibold bg-[var(--admin-text-primary)] hover:bg-[var(--admin-text-primary)]/90 text-[var(--admin-surface)] border border-transparent shadow-xs cursor-pointer self-end sm:self-auto"
+              >
+                <Save size={14} />
+                <span>Save Details</span>
+              </Button>
+            </div>
           </div>
         )}
 
@@ -2033,31 +2191,45 @@ function SectionEditor({
         {activeTab === "carousel" && (
           <div className="space-y-5">
             {/* Height selector bar */}
-            <div className="bg-[var(--admin-surface)] rounded-[var(--admin-radius-card)] border border-[var(--admin-border)] p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+            <div className="bg-[var(--admin-surface-2)]/40 rounded-[10px] border border-[var(--admin-border)] p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
               <div>
-                <h4 className="text-xs font-heading font-bold text-[var(--admin-text-primary)]">Carousel Banner Size</h4>
-                <p className="text-[11px] text-[var(--admin-text-muted)]">Choose how prominent the banner appears on the storefront</p>
+                <h4 className="text-xs font-heading font-semibold text-[var(--admin-text-primary)]">
+                  Carousel Banner Scale
+                </h4>
+                <p className="text-[11px] text-[var(--admin-text-muted)]">
+                  Current height mode: <span className="font-semibold text-[var(--admin-text-primary)] capitalize">{carouselHeight}</span>
+                </p>
               </div>
-              <div className="flex items-center gap-2">
-                {(["compact", "medium", "large"] as const).map((h) => (
-                  <button
-                    key={h}
-                    type="button"
-                    onClick={() => handleUpdateCarouselHeight(h)}
-                    className={`px-3.5 py-1.5 rounded-[6px] text-xs font-bold uppercase tracking-wider transition-all cursor-pointer ${
-                      carouselHeight === h
-                        ? "bg-[var(--admin-primary)] text-[var(--admin-on-primary)]"
-                        : "bg-[var(--admin-surface-2)] border border-[var(--admin-border-strong)] text-[var(--admin-text-muted)] hover:text-[var(--admin-text-primary)]"
-                    }`}
-                  >
-                    {h}
-                  </button>
-                ))}
+              <div className="inline-flex items-center p-0.5 rounded-lg bg-[var(--admin-surface-2)] border border-[var(--admin-border)] gap-0.5">
+                {(["compact", "medium", "large"] as const).map((h) => {
+                  const active = carouselHeight === h;
+                  return (
+                    <button
+                      key={h}
+                      type="button"
+                      onClick={() => handleUpdateCarouselHeight(h)}
+                      className={cn(
+                        "px-3 py-1.5 text-xs rounded-md font-medium transition-all cursor-pointer capitalize",
+                        active
+                          ? "bg-[var(--admin-surface)] text-[var(--admin-text-primary)] font-semibold shadow-xs"
+                          : "text-[var(--admin-text-muted)] hover:text-[var(--admin-text-primary)]"
+                      )}
+                    >
+                      {h}
+                    </button>
+                  );
+                })}
               </div>
             </div>
 
             {/* Drag & Drop Upload Zone */}
-            <input ref={carouselFileInputRef} type="file" accept="image/*" className="hidden" onChange={handleCarouselUpload} />
+            <input
+              ref={carouselFileInputRef}
+              type="file"
+              accept="image/*"
+              className="hidden"
+              onChange={handleCarouselUpload}
+            />
             <div
               tabIndex={0}
               role="button"
@@ -2081,33 +2253,36 @@ function SectionEditor({
               }}
               onDragLeave={() => setIsCarouselDragging(false)}
               onDrop={handleCarouselDrop}
-              className={`rounded-[12px] border-2 border-dashed p-6 transition-all text-center flex flex-col items-center justify-center gap-2 cursor-pointer ${
+              className={cn(
+                "rounded-[12px] border-2 border-dashed p-8 transition-all text-center flex flex-col items-center justify-center gap-2 cursor-pointer",
                 currentSection.carouselImages.length >= maxCarouselImages
                   ? "bg-[var(--admin-surface-2)] border-[var(--admin-border)] opacity-50 cursor-not-allowed"
                   : isCarouselDragging
-                  ? "border-[var(--admin-primary)] bg-[var(--admin-primary)]/10 scale-[1.01]"
-                  : "border-[var(--admin-border-strong)] bg-[var(--admin-surface)] hover:border-[var(--admin-border-strong)] hover:bg-[var(--admin-surface-hover)] focus:border-[var(--admin-primary)] focus:outline-none"
-              }`}
+                  ? "border-[var(--admin-text-primary)] bg-[var(--admin-surface-2)]/60 scale-[1.005]"
+                  : "border-[var(--admin-border-strong)] bg-[var(--admin-surface)] hover:border-[var(--admin-text-primary)]/40 hover:bg-[var(--admin-surface-hover)] focus:outline-none focus:ring-1 focus:ring-[var(--admin-text-primary)]"
+              )}
             >
-              <ImagePlus size={32} className={isCarouselDragging ? "text-[var(--admin-primary)]" : "text-[var(--admin-text-muted)]"} />
+              <div className="p-3 rounded-full bg-[var(--admin-surface-2)] border border-[var(--admin-border)] text-[var(--admin-text-primary)]">
+                <ImagePlus size={24} />
+              </div>
               <div className="text-xs font-semibold text-[var(--admin-text-primary)]">
                 {currentSection.carouselImages.length >= maxCarouselImages
                   ? `Maximum ${maxCarouselImages} carousel images reached`
                   : isCarouselDragging
-                  ? "Drop your banner image here"
-                  : "Drag & Drop carousel image or Click to browse"}
+                  ? "Drop banner image to upload"
+                  : "Drag & drop banner image or click to browse"}
               </div>
               <p className="text-[11px] text-[var(--admin-text-muted)]">
-                Press Enter or Click to select image • Supports PNG, JPG, WEBP (Max 5MB) • {currentSection.carouselImages.length} / {maxCarouselImages} images
+                Supports WEBP, PNG, JPG up to 5MB · {currentSection.carouselImages.length} of {maxCarouselImages} banners uploaded
               </p>
             </div>
 
             {/* Direct URL paste bar */}
             {currentSection.carouselImages.length < maxCarouselImages && (
               <div className="flex gap-2">
-                <input
+                <Input
                   type="url"
-                  placeholder="Or paste banner image URL and hit Enter..."
+                  placeholder="Or paste external banner image URL..."
                   value={carouselUrlInput}
                   onChange={(e) => setCarouselUrlInput(e.target.value)}
                   onKeyDown={(e) => {
@@ -2116,35 +2291,48 @@ function SectionEditor({
                       handleCarouselUrlAdd();
                     }
                   }}
-                  className="flex-1 px-4 py-2.5 bg-[var(--admin-surface-2)] border border-[var(--admin-border-strong)] rounded-[12px] text-xs text-[var(--admin-text-primary)] placeholder-[var(--admin-text-muted)] focus:outline-none focus:border-[var(--admin-primary)]"
+                  className="flex-1 text-xs h-9 bg-[var(--admin-surface)] rounded-[8px]"
                 />
-                <button
+                <Button
                   type="button"
+                  variant="primary"
+                  size="sm"
                   onClick={handleCarouselUrlAdd}
-                  className="px-4 py-2.5 bg-[var(--admin-primary)] hover:bg-[var(--admin-primary-hover)] text-[var(--admin-on-primary)] rounded-[6px] text-xs font-semibold transition-colors cursor-pointer"
+                  className="gap-1.5 font-semibold bg-[var(--admin-text-primary)] hover:bg-[var(--admin-text-primary)]/90 text-[var(--admin-surface)] border border-transparent shadow-xs cursor-pointer"
                 >
                   Add Banner
-                </button>
+                </Button>
               </div>
             )}
 
             {/* Carousel Images Grid */}
             {currentSection.carouselImages.length === 0 ? (
-              <div className="bg-[var(--admin-surface)] rounded-[var(--admin-radius-card)] border border-[var(--admin-border)] p-8 text-center">
-                <p className="text-xs text-[var(--admin-text-muted)]">No carousel banners added yet. Drop an image above to get started.</p>
+              <div className="bg-[var(--admin-surface)] rounded-[10px] border border-dashed border-[var(--admin-border)] p-8 text-center">
+                <p className="text-xs text-[var(--admin-text-muted)]">
+                  No carousel banners added yet. Drop an image above to showcase on the storefront.
+                </p>
               </div>
             ) : (
-              <div className="grid grid-cols-2 lg:grid-cols-3 gap-4">
+              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
                 {currentSection.carouselImages.map((img, index) => (
-                  <div key={img.id} className="relative group rounded-[12px] overflow-hidden bg-[var(--admin-surface-2)] border border-[var(--admin-border-strong)] aspect-[16/9]">
-                    <Image src={img.src} alt={img.alt} fill className="object-cover" unoptimized={img.src?.startsWith("data:")} />
+                  <div
+                    key={img.id}
+                    className="relative group rounded-[10px] overflow-hidden bg-[var(--admin-surface-2)] border border-[var(--admin-border)] aspect-[16/9]"
+                  >
+                    <Image
+                      src={img.src}
+                      alt={img.alt}
+                      fill
+                      className="object-cover"
+                      unoptimized={img.src?.startsWith("data:")}
+                    />
                     <div className="absolute inset-0 bg-black/0 group-hover:bg-black/30 transition-colors" />
-                    <div className="absolute top-2 left-2 px-2.5 py-0.5 bg-black/60 rounded-full text-[11px] font-bold text-[var(--admin-on-primary)] ">
+                    <div className="absolute top-2 left-2 px-2.5 py-0.5 bg-black/70 backdrop-blur-xs rounded-full text-[11px] font-mono font-medium text-white">
                       Banner {index + 1}
                     </div>
                     <button
                       onClick={() => removeCarouselImage(section.id, img.id)}
-                      className="absolute top-2 right-2 p-1.5 bg-[var(--admin-danger)]/80 text-[var(--admin-on-primary)] rounded-[6px] opacity-0 group-hover:opacity-100 transition-opacity hover:bg-[var(--admin-danger)] cursor-pointer"
+                      className="absolute top-2 right-2 p-1.5 bg-black/70 hover:bg-rose-600 text-white rounded-[6px] opacity-0 group-hover:opacity-100 transition-all cursor-pointer"
                       aria-label={`Remove image ${index + 1}`}
                     >
                       <Trash2 size={12} />
@@ -2161,56 +2349,88 @@ function SectionEditor({
           <div className="space-y-4">
             <div className="flex items-center justify-between">
               <p className="text-xs text-[var(--admin-text-muted)]">
-                {currentSection.products.length} product{currentSection.products.length !== 1 ? "s" : ""}
+                Showing <span className="font-semibold text-[var(--admin-text-primary)]">{currentSection.products.length}</span> product{currentSection.products.length !== 1 ? "s" : ""} in this section
               </p>
-              <button
+              <Button
+                variant="primary"
+                size="sm"
                 onClick={() => setProductModal({ open: true })}
-                className="flex items-center gap-1.5 px-4 py-2 bg-[var(--admin-primary)] hover:bg-[var(--admin-primary-hover)] text-[var(--admin-on-primary)] text-xs font-semibold rounded-[6px] transition-colors cursor-pointer"
+                className="gap-1.5 font-semibold bg-[var(--admin-text-primary)] hover:bg-[var(--admin-text-primary)]/90 text-[var(--admin-surface)] border border-transparent shadow-xs cursor-pointer"
               >
                 <Plus size={14} />
-                Add Product
-              </button>
+                <span>Add Product</span>
+              </Button>
             </div>
 
             {currentSection.products.length === 0 ? (
-              <div className="bg-[var(--admin-surface)] rounded-[var(--admin-radius-card)] border border-dashed border-[var(--admin-border-strong)] p-12 text-center">
-                <ShoppingBag size={40} className="mx-auto text-[var(--admin-text-muted)] mb-3" />
-                <p className="text-sm font-medium text-[var(--admin-text-primary)]">No products yet</p>
-                <p className="text-xs text-[var(--admin-text-muted)] mt-1">Add products that will appear in this section&apos;s catalog</p>
+              <div className="bg-[var(--admin-surface)] rounded-[10px] border border-dashed border-[var(--admin-border)] p-12 text-center">
+                <ShoppingBag size={36} className="mx-auto text-[var(--admin-text-muted)] mb-3" />
+                <p className="text-sm font-semibold text-[var(--admin-text-primary)]">No products linked</p>
+                <p className="text-xs text-[var(--admin-text-muted)] mt-1">
+                  Add merchandise that will appear in this section&apos;s storefront grid
+                </p>
               </div>
             ) : (
               <div className="space-y-2">
                 {currentSection.products.map((product) => (
-                  <div key={product.id} className="flex items-center gap-4 bg-[var(--admin-surface)] rounded-[var(--admin-radius-card)] border border-[var(--admin-border)] p-3 hover:border-[var(--admin-border-strong)] transition-colors">
-                    <div className="relative w-14 h-14 rounded-[8px] overflow-hidden bg-[var(--admin-surface-2)] border border-[var(--admin-border)] shrink-0">
-                      <Image src={product.imageUrl} alt={product.name} fill className="object-cover" unoptimized={product.imageUrl?.startsWith("data:")} />
+                  <div
+                    key={product.id}
+                    className="flex items-center gap-4 bg-[var(--admin-surface)] rounded-[10px] border border-[var(--admin-border)] p-3 hover:border-[var(--admin-border-strong)] transition-colors"
+                  >
+                    <div className="relative w-12 h-12 rounded-[6px] overflow-hidden bg-[var(--admin-surface-2)] border border-[var(--admin-border)] shrink-0">
+                      <Image
+                        src={product.imageUrl}
+                        alt={product.name}
+                        fill
+                        className="object-cover"
+                        unoptimized={product.imageUrl?.startsWith("data:")}
+                      />
                     </div>
                     <div className="flex-1 min-w-0">
-                      <h4 className="text-sm font-semibold text-[var(--admin-text-primary)] truncate">{product.name}</h4>
+                      <h4 className="text-xs font-semibold text-[var(--admin-text-primary)] truncate">
+                        {product.name}
+                      </h4>
                       <div className="flex items-center gap-2 mt-0.5">
-                        <span className="text-xs font-heading font-bold tabular-nums text-[var(--admin-text-primary)]">₹{product.price.toLocaleString("en-IN")}</span>
+                        <span className="text-xs font-heading font-bold tabular-nums text-[var(--admin-text-primary)]">
+                          ₹{product.price.toLocaleString("en-IN")}
+                        </span>
                         {product.originalPrice && product.originalPrice > product.price && (
-                          <span className="text-[11px] text-[var(--admin-text-muted)] line-through">₹{product.originalPrice.toLocaleString("en-IN")}</span>
+                          <span className="text-[11px] text-[var(--admin-text-muted)] line-through">
+                            ₹{product.originalPrice.toLocaleString("en-IN")}
+                          </span>
                         )}
                         {product.badge && (
-                          <span className="text-[9px] bg-[var(--admin-primary)]/20 border border-[var(--admin-primary)]/30 text-[var(--admin-primary)] px-1.5 py-0.5 rounded-full font-bold">{product.badge}</span>
+                          <span className="text-[9px] bg-[var(--admin-surface-2)] border border-[var(--admin-border)] text-[var(--admin-text-primary)] px-1.5 py-0.2 rounded font-semibold font-mono">
+                            {product.badge}
+                          </span>
                         )}
-                        <span className={`text-[11px] font-medium ${product.inStock ? "text-[var(--admin-success)]" : "text-[var(--admin-danger)]"}`}>
-                          {product.inStock ? "In Stock" : "Out of Stock"}
+                        <span
+                          className={cn(
+                            "text-[11px] font-medium flex items-center gap-1",
+                            product.inStock ? "text-emerald-600 dark:text-emerald-400" : "text-rose-600"
+                          )}
+                        >
+                          <span
+                            className={cn(
+                              "w-1.5 h-1.5 rounded-full",
+                              product.inStock ? "bg-emerald-500" : "bg-rose-500"
+                            )}
+                          />
+                          <span>{product.inStock ? "In Stock" : "Out of Stock"}</span>
                         </span>
                       </div>
                     </div>
                     <div className="flex items-center gap-1 shrink-0">
                       <button
                         onClick={() => setProductModal({ open: true, product })}
-                        className="p-2 text-[var(--admin-text-muted)] hover:text-[var(--admin-text-primary)] hover:bg-[var(--admin-surface-hover)] rounded-[6px] transition-colors cursor-pointer"
+                        className="p-1.5 text-[var(--admin-text-muted)] hover:text-[var(--admin-text-primary)] hover:bg-[var(--admin-surface-hover)] rounded-[6px] transition-colors cursor-pointer"
                         aria-label={`Edit ${product.name}`}
                       >
                         <Edit3 size={14} />
                       </button>
                       <button
                         onClick={() => removeProductFromSection(section.id, product.id)}
-                        className="p-2 text-[var(--admin-text-muted)] hover:text-[var(--admin-danger)] hover:bg-[var(--admin-danger)]/15 rounded-[6px] transition-colors cursor-pointer"
+                        className="p-1.5 text-[var(--admin-text-muted)] hover:text-rose-600 hover:bg-rose-500/10 rounded-[6px] transition-colors cursor-pointer"
                         aria-label={`Remove ${product.name}`}
                       >
                         <Trash2 size={14} />
@@ -2229,63 +2449,67 @@ function SectionEditor({
             <div className="flex items-center justify-between">
               <div>
                 <p className="text-xs text-[var(--admin-text-muted)]">
-                  {currentSection.filters.length} filter{currentSection.filters.length !== 1 ? "s" : ""} configured for shoppers
+                  <span className="font-semibold text-[var(--admin-text-primary)]">{currentSection.filters.length}</span> filter{currentSection.filters.length !== 1 ? "s" : ""} active for customers
                 </p>
               </div>
-              <button
+              <Button
                 type="button"
+                variant="primary"
+                size="sm"
                 onClick={() => setFilterModal({ open: true })}
-                className="flex items-center gap-1.5 px-4 py-2 bg-[var(--admin-primary)] hover:bg-[var(--admin-primary-hover)] text-[var(--admin-on-primary)] text-xs font-semibold rounded-[6px] transition-colors cursor-pointer"
+                className="gap-1.5 font-semibold bg-[var(--admin-text-primary)] hover:bg-[var(--admin-text-primary)]/90 text-[var(--admin-surface)] border border-transparent shadow-xs cursor-pointer"
               >
                 <Plus size={14} />
-                Add Filter
-              </button>
+                <span>Add Filter</span>
+              </Button>
             </div>
 
             {currentSection.filters.length === 0 ? (
-              <div className="bg-[var(--admin-surface)] rounded-[var(--admin-radius-card)] border border-dashed border-[var(--admin-border-strong)] p-12 text-center">
-                <SlidersHorizontal size={40} className="mx-auto text-[var(--admin-text-muted)] mb-3" />
-                <p className="text-sm font-medium text-[var(--admin-text-primary)]">No filters configured</p>
+              <div className="bg-[var(--admin-surface)] rounded-[10px] border border-dashed border-[var(--admin-border)] p-12 text-center">
+                <SlidersHorizontal size={36} className="mx-auto text-[var(--admin-text-muted)] mb-3" />
+                <p className="text-sm font-semibold text-[var(--admin-text-primary)]">No filters configured</p>
                 <p className="text-xs text-[var(--admin-text-muted)] mt-1">
-                  Add filters like Size, Color, or Price to help customers find products easily
+                  Add filters like Category, Sizing, or Materials to assist customers
                 </p>
-                <button
+                <Button
                   type="button"
+                  variant="secondary"
+                  size="sm"
                   onClick={() => setFilterModal({ open: true })}
-                  className="mt-4 inline-flex items-center gap-1.5 px-4 py-2 bg-[var(--admin-surface-2)] hover:bg-[var(--admin-surface-hover)] border border-[var(--admin-border-strong)] text-[var(--admin-text-primary)] text-xs font-semibold rounded-[6px] transition-colors cursor-pointer"
+                  className="mt-4 gap-1.5 cursor-pointer"
                 >
                   <Plus size={14} />
-                  Add First Filter
-                </button>
+                  <span>Add First Filter</span>
+                </Button>
               </div>
             ) : (
               <div className="space-y-2.5">
                 {currentSection.filters.map((filter) => (
                   <div
                     key={filter.id}
-                    className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 bg-[var(--admin-surface)] rounded-[var(--admin-radius-card)] border border-[var(--admin-border)] p-4 hover:border-[var(--admin-border-strong)] transition-colors"
+                    className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 bg-[var(--admin-surface)] rounded-[10px] border border-[var(--admin-border)] p-3.5 hover:border-[var(--admin-border-strong)] transition-colors"
                   >
                     <div className="min-w-0 flex-1">
                       <div className="flex items-center gap-2 flex-wrap">
                         <span className="flex h-6 w-6 items-center justify-center rounded-[6px] bg-[var(--admin-surface-2)] border border-[var(--admin-border)] text-[var(--admin-text-primary)] shrink-0">
                           <SlidersHorizontal size={12} />
                         </span>
-                        <h4 className="text-sm font-semibold text-[var(--admin-text-primary)]">
+                        <h4 className="text-xs font-semibold text-[var(--admin-text-primary)]">
                           {filter.label}
                         </h4>
-                        <span className="text-[11px] font-mono px-2 py-0.5 rounded-[4px] bg-[var(--admin-surface-2)] border border-[var(--admin-border)] text-[var(--admin-text-muted)]">
+                        <span className="text-[10px] font-mono px-1.5 py-0.2 rounded bg-[var(--admin-surface-2)] border border-[var(--admin-border)] text-[var(--admin-text-muted)]">
                           {filter.key}
                         </span>
-                        <span className="text-[11px] px-2 py-0.5 rounded-full bg-[var(--admin-accent-soft)] border border-[var(--admin-primary)]/20 text-[var(--admin-primary)] font-medium">
-                          {filter.type === "radio" ? "Radio (Single)" : "Checkbox (Multi)"}
+                        <span className="text-[10px] px-2 py-0.5 rounded-full bg-[var(--admin-surface-2)] border border-[var(--admin-border)] text-[var(--admin-text-primary)] font-medium">
+                          {filter.type === "radio" ? "Single Select" : "Multi Select"}
                         </span>
                       </div>
 
-                      <div className="flex flex-wrap items-center gap-1.5 mt-2.5">
+                      <div className="flex flex-wrap items-center gap-1.5 mt-2">
                         {filter.options.map((opt, i) => (
                           <span
                             key={`${filter.id}-${opt}-${i}`}
-                            className="inline-block text-[11px] px-2 py-0.5 rounded-[5px] bg-[var(--admin-surface-2)] text-[var(--admin-text-primary)] border border-[var(--admin-border)]"
+                            className="inline-block text-[10px] px-2 py-0.5 rounded-[4px] bg-[var(--admin-surface-2)] text-[var(--admin-text-primary)] border border-[var(--admin-border)]"
                           >
                             {opt}
                           </span>
@@ -2297,7 +2521,7 @@ function SectionEditor({
                       <button
                         type="button"
                         onClick={() => setFilterModal({ open: true, filterId: filter.id })}
-                        className="p-2 text-[var(--admin-text-muted)] hover:text-[var(--admin-text-primary)] hover:bg-[var(--admin-surface-hover)] rounded-[6px] transition-colors cursor-pointer"
+                        className="p-1.5 text-[var(--admin-text-muted)] hover:text-[var(--admin-text-primary)] hover:bg-[var(--admin-surface-hover)] rounded-[6px] transition-colors cursor-pointer"
                         aria-label={`Edit ${filter.label}`}
                       >
                         <Edit3 size={14} />
@@ -2305,7 +2529,7 @@ function SectionEditor({
                       <button
                         type="button"
                         onClick={() => handleDeleteFilter(filter.id)}
-                        className="p-2 text-[var(--admin-text-muted)] hover:text-[var(--admin-danger)] hover:bg-[var(--admin-danger)]/15 rounded-[6px] transition-colors cursor-pointer"
+                        className="p-1.5 text-[var(--admin-text-muted)] hover:text-rose-600 hover:bg-rose-500/10 rounded-[6px] transition-colors cursor-pointer"
                         aria-label={`Delete ${filter.label}`}
                       >
                         <Trash2 size={14} />
@@ -2318,6 +2542,7 @@ function SectionEditor({
           </div>
         )}
       </div>
+    </div>
 
       {/* Modals */}
       {productModal.open && (
