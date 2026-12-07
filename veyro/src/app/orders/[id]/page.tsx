@@ -9,7 +9,7 @@ import { useUser } from "@/context/UserContext";
 import { useCart } from "@/context/CartContext";
 import { formatPrice } from "@/lib/utils";
 import { useProducts } from "@/context/ProductsContext";
-import type { OrderRecord, OrderStatus } from "@/types";
+import type { OrderAddress, OrderRecord, OrderStatus } from "@/types";
 import {
   ArrowLeft,
   Package,
@@ -56,6 +56,37 @@ const TIMELINE_ICONS: Record<OrderStatus, React.ReactNode> = {
   Returned: <Package size={16} strokeWidth={2.5} />,
   "Return Requested": <Undo2 size={16} strokeWidth={2.5} />,
 };
+
+/** Strip redundant leading name and trailing pincode from legacy stored address strings. */
+function formatStreetAddress(addr: OrderAddress): string {
+  let text = (addr.address || "").trim();
+  const name = (addr.name || "").trim();
+  const pincode = (addr.pincode || "").trim();
+
+  if (name && text.toLowerCase().startsWith(name.toLowerCase())) {
+    const rest = text.slice(name.length);
+    if (rest.startsWith(",")) {
+      text = rest.slice(1).trim();
+    }
+  }
+
+  if (pincode) {
+    const escapedPin = pincode.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+    text = text.replace(new RegExp(`(?:\\s*[-,]\\s*)${escapedPin}$`), "").trim();
+  }
+
+  return text;
+}
+
+function areAddressesEqual(a?: OrderAddress, b?: OrderAddress): boolean {
+  if (!a || !b) return false;
+  return (
+    a.name.trim().toLowerCase() === b.name.trim().toLowerCase() &&
+    a.phone.trim() === b.phone.trim() &&
+    a.pincode.trim() === b.pincode.trim() &&
+    formatStreetAddress(a).toLowerCase() === formatStreetAddress(b).toLowerCase()
+  );
+}
 
 const PAYMENT_LABELS: Record<string, { label: string; icon: React.ReactNode }> = {
   upi: { label: "UPI / QR Pay", icon: <Smartphone size={16} /> },
@@ -931,7 +962,7 @@ export default function OrderDetailPage() {
                       )}
                     </div>
                     <p className="text-sm font-black text-veyro-black">{order.shippingAddress.name}</p>
-                    <p className="text-sm text-neutral-600 mt-1.5 leading-relaxed">{order.shippingAddress.address}</p>
+                    <p className="text-sm text-neutral-600 mt-1.5 leading-relaxed">{formatStreetAddress(order.shippingAddress)}</p>
                     <p className="text-sm text-neutral-600 mt-1">PIN: {order.shippingAddress.pincode}</p>
                     <div className="mt-3 flex items-center gap-2 flex-wrap">
                       <div className="inline-flex items-center gap-2 bg-neutral-50 px-3 py-1.5 rounded-lg text-xs font-medium text-neutral-600 border border-black/[0.04]">
@@ -958,13 +989,21 @@ export default function OrderDetailPage() {
                         Digital GST Invoice
                       </span>
                     </div>
-                    <p className="text-sm font-black text-veyro-black">{order.billingAddress.name}</p>
-                    <p className="text-sm text-neutral-600 mt-1.5 leading-relaxed">{order.billingAddress.address}</p>
-                    <p className="text-sm text-neutral-600 mt-1">PIN: {order.billingAddress.pincode}</p>
-                    <div className="mt-3 inline-flex items-center gap-2 bg-neutral-50 px-3 py-1.5 rounded-lg text-xs font-medium text-neutral-600 border border-black/[0.04]">
-                      <Smartphone size={12} className="text-neutral-400" />
-                      {order.billingAddress.phone}
-                    </div>
+                    {areAddressesEqual(order.shippingAddress, order.billingAddress) ? (
+                      <p className="text-xs text-neutral-500 mt-1">
+                        Same as {order.isGiftOrder ? "delivery destination" : "shipping destination"}
+                      </p>
+                    ) : (
+                      <>
+                        <p className="text-sm font-black text-veyro-black">{order.billingAddress.name}</p>
+                        <p className="text-sm text-neutral-600 mt-1.5 leading-relaxed">{formatStreetAddress(order.billingAddress)}</p>
+                        <p className="text-sm text-neutral-600 mt-1">PIN: {order.billingAddress.pincode}</p>
+                        <div className="mt-3 inline-flex items-center gap-2 bg-neutral-50 px-3 py-1.5 rounded-lg text-xs font-medium text-neutral-600 border border-black/[0.04]">
+                          <Smartphone size={12} className="text-neutral-400" />
+                          {order.billingAddress.phone}
+                        </div>
+                      </>
+                    )}
                   </div>
                 )}
                 

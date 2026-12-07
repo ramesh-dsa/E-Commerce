@@ -809,10 +809,10 @@ export default function CheckoutPage() {
       });
 
       const fullAddressString = [
-        fullName,
         streetAddress,
         apartment,
-        `${city}, ${stateName} - ${pincode}`,
+        city,
+        stateName,
       ]
         .filter(Boolean)
         .join(", ");
@@ -820,10 +820,10 @@ export default function CheckoutPage() {
       const fullBillingAddressString = billingSameAsShipping
         ? fullAddressString
         : [
-            billingFullName,
             billingStreetAddress,
             billingApartment,
-            `${billingCity}, ${billingStateName} - ${billingPincode}`,
+            billingCity,
+            billingStateName,
           ]
             .filter(Boolean)
             .join(", ");
