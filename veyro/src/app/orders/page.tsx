@@ -211,11 +211,11 @@ const TAB_LABELS: Record<TabKey, string> = {
 // Sidebar filter icons
 const STATUS_FILTER_ICONS: Record<TabKey, React.ReactNode> = {
   all: <Package size={15} />,
-  on_the_way: <YellowDeliveryTruckIcon className="w-4 h-4 shrink-0" />,
-  delivered: <GreenCheckmarkIcon className="w-4 h-4 shrink-0" />,
-  confirmed: <ClipboardCheck size={15} color="#3B82F6" />, // Blue 500
-  cancelled: <Ban size={15} color="#EF4444" />, // Red 500
-  returned: <Undo2 size={15} color="#8B5CF6" />, // Violet 500
+  on_the_way: <Truck size={15} />,
+  delivered: <CheckCircle2 size={15} />,
+  confirmed: <ClipboardCheck size={15} />,
+  cancelled: <Ban size={15} />,
+  returned: <Undo2 size={15} />,
 };
 
 const SORT_OPTIONS: { key: SortKey; label: string; icon: (isSelected: boolean) => React.ReactNode }[] = [
